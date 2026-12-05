@@ -1,0 +1,19 @@
+# The console note of an Outpost OS image (/etc/issue.d/outpost.issue: the
+# banner, where to open Outpost, the setup code while no account exists)
+# and outpost-setup.txt, written again at every start once the first start
+# is done: the addresses and the hotspot may have changed, the setup code
+# may be gone. The first start writes them itself.
+[Unit]
+Description=Outpost: banner and addresses on the console
+ConditionPathExists=/var/lib/outpost-image/firstboot.done
+Wants=network-online.target
+After=network-online.target outpost-firstboot.service hotspot-fallback.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/outpost-firstboot --report
+# waits for core's setup code at most a minute
+TimeoutStartSec=3min
+
+[Install]
+WantedBy=multi-user.target

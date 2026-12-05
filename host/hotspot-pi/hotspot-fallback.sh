@@ -3,7 +3,11 @@
 # hotspot-fallback.sh
 #
 # Tries to connect this Pi to a preferred WLAN. If that WLAN is not in
-# range, falls back to broadcasting a WiFi hotspot on the same interface.
+# range, falls back to broadcasting a WiFi hotspot on the same interface
+# (HOTSPOT_MODE=fallback, the default). With HOTSPOT_MODE=always the
+# hotspot runs on WIFI_IFACE at every boot, and the preferred WLAN, if
+# any, is joined on a second interface, CLIENT_IFACE (the Outpost OS image
+# starts this way, until its setup in the browser chose otherwise).
 #
 # Configuration is read from /etc/hotspot-fallback.env (see
 # hotspot-fallback.env.example for the expected variables).
@@ -12,11 +16,16 @@
 # systemd unit. Started by hand in a terminal, it first asks which WiFi
 # interface to use (default: WIFI_IFACE from the config file).
 #
-# Usage: sudo hotspot-fallback.sh [--iface IFACE] [--hotspot]
+# Usage: sudo hotspot-fallback.sh [--iface IFACE] [--hotspot | --apply]
 #
 #   --iface IFACE   use IFACE without asking (also overrides WIFI_IFACE)
 #   --hotspot       skip the preferred WLAN and start the hotspot right
 #                   away (the hotspot switch of Outpost's Network module)
+#   --apply         apply the config now, as at boot, without asking: the
+#                   preferred WLAN is joined without scanning first (the
+#                   radio may be busy as the hotspot). Exits 3 when it could
+#                   not be joined (in fallback mode the hotspot runs then).
+#                   Used by the Wi-Fi setup of Outpost's Network module.
 
 set -euo pipefail
 
@@ -37,11 +46,12 @@ die() {
 }
 
 usage() {
-    echo "Usage: sudo $0 [--iface IFACE] [--hotspot]"
+    echo "Usage: sudo $0 [--iface IFACE] [--hotspot | --apply]"
 }
 
 IFACE_ARG=""
 FORCE_HOTSPOT=false
+APPLY=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --iface)
@@ -55,6 +65,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --hotspot)
             FORCE_HOTSPOT=true
+            shift
+            ;;
+        --apply)
+            APPLY=true
             shift
             ;;
         -h|--help)
@@ -92,24 +106,29 @@ read_config() {
             value="${BASH_REMATCH[1]}"
         fi
         case "$key" in
-            WIFI_IFACE|PREFERRED_SSID|PREFERRED_PASSWORD|HOTSPOT_SSID|HOTSPOT_PASSWORD)
+            WIFI_IFACE|CLIENT_IFACE|HOTSPOT_MODE|PREFERRED_SSID|PREFERRED_PASSWORD|HOTSPOT_SSID|HOTSPOT_PASSWORD)
                 printf -v "$key" '%s' "$value" ;;
             *) log "WARNING: unknown setting $key in $1 (ignored)" ;;
         esac
     done < "$1"
 }
 
-WIFI_IFACE="" PREFERRED_SSID="" PREFERRED_PASSWORD="" HOTSPOT_SSID="" HOTSPOT_PASSWORD=""
+WIFI_IFACE="" CLIENT_IFACE="" HOTSPOT_MODE="" PREFERRED_SSID="" PREFERRED_PASSWORD="" HOTSPOT_SSID="" HOTSPOT_PASSWORD=""
 read_config "$ENV_FILE"
 
 HOTSPOT_SSID="${HOTSPOT_SSID:-$DEFAULT_HOTSPOT_SSID}"
+HOTSPOT_MODE="${HOTSPOT_MODE:-fallback}"
+case "$HOTSPOT_MODE" in
+    fallback|always) ;;
+    *) die "HOTSPOT_MODE in $ENV_FILE must be fallback or always." ;;
+esac
 
-# PREFERRED_SSID may be empty: no Wi-Fi of its own to look for (an Outpost
-# OS image without one in outpost.conf). A Wi-Fi connection NetworkManager
-# makes by itself (e.g. one set in Raspberry Pi Imager) is then kept, and
-# the hotspot opens only without one.
-if [[ -n "$PREFERRED_SSID" ]]; then
-    : "${PREFERRED_PASSWORD:?PREFERRED_PASSWORD not set in $ENV_FILE}"
+# PREFERRED_SSID may be empty: no Wi-Fi of its own to look for. A Wi-Fi
+# connection NetworkManager makes by itself (e.g. one set in Raspberry Pi
+# Imager) is then kept, and the hotspot opens only without one.
+# PREFERRED_PASSWORD may be empty too: an open network.
+if [[ -n "$PREFERRED_PASSWORD" ]] && (( ${#PREFERRED_PASSWORD} < 8 || ${#PREFERRED_PASSWORD} > 64 )); then
+    die "PREFERRED_PASSWORD in $ENV_FILE must be 8 to 63 characters (or 64 hex digits), or empty for an open network."
 fi
 : "${HOTSPOT_PASSWORD:?HOTSPOT_PASSWORD not set in $ENV_FILE}"
 # the old example value is public: a hotspot with it is open to anyone nearby
@@ -187,7 +206,7 @@ choose_iface() {
 
 if [[ -n "$IFACE_ARG" ]]; then
     WIFI_IFACE="$IFACE_ARG"
-elif [[ -t 0 && -t 1 ]]; then
+elif [[ -t 0 && -t 1 ]] && ! $APPLY; then
     choose_iface
 fi
 
@@ -230,26 +249,46 @@ has_connection() {
     grep -Fxq -- "$1" <<< "$names"
 }
 
+# ensure_preferred_profile IFACE - the profile for PREFERRED_SSID, bound to
+# IFACE; made anew each time, so a change between a secured and an open
+# network leaves nothing of the old one behind.
 ensure_preferred_profile() {
+    local -a security=()
+    [[ -n "$PREFERRED_PASSWORD" ]] && security=(wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PREFERRED_PASSWORD")
     if has_connection "$PREFERRED_CON_NAME"; then
-        nmcli connection modify "$PREFERRED_CON_NAME" \
-            wifi.ssid "$PREFERRED_SSID" \
-            wifi-sec.key-mgmt wpa-psk \
-            wifi-sec.psk "$PREFERRED_PASSWORD" \
-            connection.interface-name "$WIFI_IFACE" \
-            connection.autoconnect yes \
-            connection.autoconnect-priority 100
-    else
-        nmcli connection add \
-            type wifi \
-            ifname "$WIFI_IFACE" \
-            con-name "$PREFERRED_CON_NAME" \
-            ssid "$PREFERRED_SSID" \
-            wifi-sec.key-mgmt wpa-psk \
-            wifi-sec.psk "$PREFERRED_PASSWORD" \
-            connection.autoconnect yes \
-            connection.autoconnect-priority 100
+        nmcli connection delete "$PREFERRED_CON_NAME" >/dev/null 2>&1 || true
     fi
+    nmcli connection add \
+        type wifi \
+        ifname "$1" \
+        con-name "$PREFERRED_CON_NAME" \
+        ssid "$PREFERRED_SSID" \
+        ${security[@]+"${security[@]}"} \
+        connection.autoconnect yes \
+        connection.autoconnect-priority 100 >/dev/null
+}
+
+# join_preferred IFACE - connects IFACE to PREFERRED_SSID now (up to 45 s)
+join_preferred() {
+    ensure_preferred_profile "$1"
+    nmcli --wait 45 connection up "$PREFERRED_CON_NAME" ifname "$1"
+}
+
+# hotspot_on - starts the hotspot on WIFI_IFACE (left alone when it runs there already)
+hotspot_on() {
+    local dev
+    dev="$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: -v c="$HOTSPOT_CON_NAME" '$1==c {print $2; exit}' || true)"
+    if [[ "$dev" == "$WIFI_IFACE" ]]; then
+        ensure_hotspot_profile
+        log "Hotspot '$HOTSPOT_SSID' already runs on $WIFI_IFACE."
+        return 0
+    fi
+    [[ -n "$dev" ]] && deactivate_connection "$HOTSPOT_CON_NAME"
+    log "Starting hotspot '$HOTSPOT_SSID' on $WIFI_IFACE ..."
+    ensure_hotspot_profile
+    nmcli connection up "$HOTSPOT_CON_NAME" ifname "$WIFI_IFACE" \
+        || die "Failed to start hotspot '$HOTSPOT_SSID'."
+    log "Hotspot '$HOTSPOT_SSID' is active."
 }
 
 ensure_hotspot_profile() {
@@ -314,6 +353,45 @@ client_connected() {
     return 1
 }
 
+# HOTSPOT_MODE=always: the hotspot on WIFI_IFACE, a preferred WLAN only on
+# another interface (CLIENT_IFACE)
+if [[ "$HOTSPOT_MODE" == always && $FORCE_HOTSPOT == false ]]; then
+    joined=0
+    # the preferred profile must not hold the hotspot's interface
+    preferred_dev="$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: -v c="$PREFERRED_CON_NAME" '$1==c {print $2; exit}' || true)"
+    [[ "$preferred_dev" == "$WIFI_IFACE" ]] && deactivate_connection "$PREFERRED_CON_NAME"
+    if [[ -n "$PREFERRED_SSID" && -n "$CLIENT_IFACE" && "$CLIENT_IFACE" != "$WIFI_IFACE" ]]; then
+        if iface_exists "$CLIENT_IFACE"; then
+            log "Joining '$PREFERRED_SSID' on $CLIENT_IFACE ..."
+            if join_preferred "$CLIENT_IFACE"; then
+                log "Connected to '$PREFERRED_SSID' on $CLIENT_IFACE."
+            else
+                log "WARNING: Failed to connect to '$PREFERRED_SSID' on $CLIENT_IFACE."
+                joined=3
+            fi
+        else
+            log "WARNING: CLIENT_IFACE '$CLIENT_IFACE' not found: not joining '$PREFERRED_SSID'."
+            joined=3
+        fi
+    fi
+    hotspot_on
+    exit "$joined"
+fi
+
+# --apply in fallback mode: join the preferred WLAN without scanning (the
+# hotspot may hold the radio), else the hotspot again
+if $APPLY && ! $FORCE_HOTSPOT && [[ -n "$PREFERRED_SSID" ]]; then
+    log "Joining '$PREFERRED_SSID' on $WIFI_IFACE ..."
+    deactivate_connection "$HOTSPOT_CON_NAME"
+    if join_preferred "$WIFI_IFACE"; then
+        log "Connected to '$PREFERRED_SSID'."
+        exit 0
+    fi
+    log "WARNING: Failed to connect to '$PREFERRED_SSID'. Falling back to hotspot."
+    hotspot_on
+    exit 3
+fi
+
 if ! $FORCE_HOTSPOT && [[ -z "$PREFERRED_SSID" ]]; then
     if client_connected; then
         exit 0
@@ -329,8 +407,7 @@ fi
 if ! $FORCE_HOTSPOT && scan_for_preferred_ssid; then
     log "Preferred SSID '$PREFERRED_SSID' found. Connecting as client."
     deactivate_connection "$HOTSPOT_CON_NAME"
-    ensure_preferred_profile
-    if nmcli connection up "$PREFERRED_CON_NAME" ifname "$WIFI_IFACE"; then
+    if join_preferred "$WIFI_IFACE"; then
         log "Connected to '$PREFERRED_SSID'."
         exit 0
     else
@@ -340,9 +417,5 @@ elif ! $FORCE_HOTSPOT; then
     log "Preferred SSID '$PREFERRED_SSID' not found."
 fi
 
-log "Starting hotspot '$HOTSPOT_SSID' on $WIFI_IFACE ..."
 deactivate_connection "$PREFERRED_CON_NAME"
-ensure_hotspot_profile
-nmcli connection up "$HOTSPOT_CON_NAME" ifname "$WIFI_IFACE" \
-    || die "Failed to start hotspot '$HOTSPOT_SSID'."
-log "Hotspot '$HOTSPOT_SSID' is active."
+hotspot_on

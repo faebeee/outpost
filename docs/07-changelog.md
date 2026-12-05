@@ -12,6 +12,9 @@ under **Unreleased**.
 ## Unreleased
 
 ### Added
+- Outpost OS image: an Outpost banner on the Pi's screen before the login, with the addresses (updated at every start) and the setup code while no account exists, and after every login (also over SSH) with a short status: whether Outpost runs, its addresses, the hotspot and what setup is still due. Put `outpost-banner.txt` on the card's boot partition to show your own.
+- Outpost OS image: the first start always opens the hotspot, even when the Pi knows a Wi-Fi. Right after the admin account, the setup in the browser asks which Wi-Fi interface runs the hotspot and which joins your Wi-Fi (with its password, from a list of the networks nearby); if the Wi-Fi can't be joined, the previous settings come back. A Wi-Fi from `outpost.conf` or Raspberry Pi Imager is offered there instead of being joined at the first start.
+- Hotspot fallback: `HOTSPOT_MODE=always` (the hotspot at every boot, the preferred Wi-Fi on a second interface, `CLIENT_IFACE`) and `hotspot-fallback.sh --apply`; open networks (empty `PREFERRED_PASSWORD`).
 
 - Home is now a tactical dashboard: a status bar with the condition (green, amber, red) and key figures, a map with saved places and the waypoints of open missions, what needs a look (expired or low supplies, water below your target, active and upcoming missions, open needs; for admins also under-voltage, a full disk, heat, memory and modules that should run but don't), the system's health (power, temperature, CPU, memory, disk, internet, modules, the last hour), a log of what happened (posts, missions, notes, supplies, places, power events; for admins also the activity log), and a short view of the board, missions and supplies. Every app is listed in the status bar with its state, the ones that are not running first; the module tiles are gone from Home.
 

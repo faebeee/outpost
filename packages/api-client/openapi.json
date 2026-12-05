@@ -1716,6 +1716,99 @@
         ]
       }
     },
+    "/api/network/wifi-setup": {
+      "get": {
+        "operationId": "networkWifiSetupState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WifiSetupState"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "network"
+        ]
+      },
+      "post": {
+        "operationId": "networkWifiSetupApply",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WifiSetupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WifiSetupState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The Wi-Fi step's choice: which interface runs the hotspot and which\njoins a Wi-Fi. Only while the step is due (409 after); the host helper\napplies it a few seconds later and puts the previous settings back when\nthe Wi-Fi can't be joined. Admins.",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/api/network/wifi-setup/scan": {
+      "post": {
+        "operationId": "networkWifiSetupScan",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WifiSetupState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Looks for Wi-Fi networks nearby again (only while the Wi-Fi step is due). Admins.",
+        "tags": [
+          "network"
+        ]
+      }
+    },
     "/api/files/status": {
       "get": {
         "operationId": "filesStatus",
@@ -6672,6 +6765,173 @@
             "nullable": true,
             "description": "the device's name, up to 40 characters; null or empty removes it",
             "maxLength": 40
+          }
+        }
+      },
+      "WifiInterface": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "wlan0"
+          },
+          "state": {
+            "type": "string",
+            "description": "connected, disconnected, unavailable, ..."
+          },
+          "connection": {
+            "type": "string",
+            "nullable": true,
+            "description": "the profile it runs, e.g. pi-hotspot; null when none"
+          },
+          "hotspot": {
+            "type": "boolean",
+            "description": "it runs the hotspot now"
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "connection",
+          "hotspot"
+        ]
+      },
+      "WifiNetwork": {
+        "type": "object",
+        "properties": {
+          "ssid": {
+            "type": "string"
+          },
+          "signal": {
+            "type": "number",
+            "description": "0 to 100"
+          },
+          "secure": {
+            "type": "boolean",
+            "description": "needs a password"
+          }
+        },
+        "required": [
+          "ssid",
+          "signal",
+          "secure"
+        ]
+      },
+      "WifiSetupState": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "boolean",
+            "description": "the step is due: the first start opened the hotspot and nobody chose yet"
+          },
+          "helper": {
+            "type": "boolean",
+            "description": "the host helper (host/network-guard) has reported"
+          },
+          "applying": {
+            "type": "boolean",
+            "description": "a choice was sent and the host helper has not applied it yet"
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WifiInterface"
+            }
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WifiNetwork"
+            }
+          },
+          "hotspotInterface": {
+            "type": "string",
+            "nullable": true,
+            "description": "the interface of the hotspot now (its settings)"
+          },
+          "hotspotMode": {
+            "nullable": true,
+            "description": "always: runs at every start; fallback: only when the joined Wi-Fi is out of range",
+            "enum": [
+              "always",
+              "fallback"
+            ],
+            "type": "string"
+          },
+          "hotspotSsid": {
+            "type": "string",
+            "nullable": true
+          },
+          "joinInterface": {
+            "type": "string",
+            "nullable": true,
+            "description": "the interface that joins a Wi-Fi, and its name (a saved password stays on the Pi)"
+          },
+          "joinSsid": {
+            "type": "string",
+            "nullable": true
+          },
+          "hostname": {
+            "type": "string",
+            "nullable": true,
+            "description": "the Pi's host name: <hostname>.local on the joined Wi-Fi"
+          },
+          "port": {
+            "type": "number",
+            "description": "Outpost's port (PORT): http://<hostname>.local:<port> on the joined Wi-Fi"
+          },
+          "appliedAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "unix seconds of the host helper's last report"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "what went wrong with the last choice"
+          }
+        },
+        "required": [
+          "pending",
+          "helper",
+          "applying",
+          "interfaces",
+          "networks",
+          "hotspotInterface",
+          "hotspotMode",
+          "hotspotSsid",
+          "joinInterface",
+          "joinSsid",
+          "hostname",
+          "port",
+          "appliedAt",
+          "error"
+        ]
+      },
+      "WifiSetupRequest": {
+        "type": "object",
+        "properties": {
+          "hotspotInterface": {
+            "type": "string",
+            "nullable": true,
+            "description": "the interface that runs the hotspot; null: only as a fallback of the joined one",
+            "pattern": "^[A-Za-z0-9._-]{1,15}$"
+          },
+          "joinInterface": {
+            "type": "string",
+            "nullable": true,
+            "description": "the interface that joins a Wi-Fi; null: none",
+            "pattern": "^[A-Za-z0-9._-]{1,15}$"
+          },
+          "ssid": {
+            "type": "string",
+            "description": "the Wi-Fi to join",
+            "maxLength": 32
+          },
+          "password": {
+            "type": "string",
+            "description": "its password (WPA2: 8 to 63 characters); empty: saved or open",
+            "maxLength": 64
           }
         }
       },

@@ -1,0 +1,21 @@
+# The banner of an Outpost OS image: shown before the console login
+# (/etc/issue.d/outpost.issue) and after a login (/etc/update-motd.d).
+# Lines starting with # are left out. To use your own, put a file named
+# outpost-banner.txt on the card's boot partition (bootfs); it is picked
+# up at the next start. No backslashes: the console's login prompt reads
+# them as escapes.
+                    .   '   .
+                 '  ((( * )))  '
+                        |
+                       [|]
+            _          [|]           _
+       _   | |   ___   [|]   __     | |    _
+   ___| |__| |__|   |__[#]__|  |____| |___| |__
+  ===============================================
+  #####  #   #  #####  ####   #####  #####  #####
+  #   #  #   #    #    #   #  #   #  #        #
+  #   #  #   #    #    ####   #   #  #####    #
+  #   #  #   #    #    #      #   #      #    #
+  #####  #####    #    #      #####  #####    #
+  ===============================================
+  FIELD TERMINAL . OFFLINE BASE ON A RASPBERRY PI

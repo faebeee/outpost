@@ -108,6 +108,11 @@ off. It is switched on the Pi:
   you are installing over.
 - `./manage.sh network hotspot on` or `off`, any time; `on wlan1` starts it
   on that Wi-Fi interface.
+- On the Outpost OS image, the first setup in the browser asks once,
+  right after the admin account, which Wi-Fi interface runs the hotspot
+  and which joins a Wi-Fi ([Choose the Wi-Fi](../02-installation/05-os-image.md#choose-the-wi-fi)).
+  It is the only time the browser switches the hotspot: once applied, the
+  step is closed.
 
 - **Off**: every device on the hotspot loses its connection. The Pi joins
   its preferred Wi-Fi if it is in range. You need another way to reach the

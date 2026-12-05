@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { ModulesService } from '../../../platform/modules/modules.service';
 import { MODULE_BINS, MODULE_DIRS } from '../../../platform/storage/module-dirs';
-import type { HotspotClient, HotspotState, NetworkStatus } from '../domain/network.dto';
+import type { HotspotClient, HotspotState, NetworkStatus, WifiSetupRequest, WifiSetupState } from '../domain/network.dto';
 import { iwRunner } from '../infrastructure/sources';
 import { Network } from './network';
 
@@ -81,6 +81,20 @@ export class NetworkService implements OnApplicationBootstrap, OnApplicationShut
     const h = await this.network().switchHotspot(on, iface);
     this.logger.log(`hotspot ${on ? 'on' : 'off'}${iface ? ` (${iface})` : ''} requested`);
     return h;
+  }
+
+  wifiSetup(): WifiSetupState {
+    return this.network().wifiSetup();
+  }
+
+  applyWifiSetup(body: WifiSetupRequest): WifiSetupState {
+    const state = this.network().applyWifiSetup(body);
+    this.logger.log(`Wi-Fi setup requested: hotspot ${body.hotspotInterface || '(fallback only)'}, join ${body.joinInterface || '(none)'}`);
+    return state;
+  }
+
+  scanWifi(): WifiSetupState {
+    return this.network().scanWifi();
   }
 
   /** The hotspot's network name and password (host helper's report); null when not installed or not reported. */

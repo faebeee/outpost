@@ -303,3 +303,8 @@ export * from './vitalsInternet';
 export * from './waypoint';
 export * from './waypointKind';
 export * from './wifiInfo';
+export * from './wifiInterface';
+export * from './wifiNetwork';
+export * from './wifiSetupRequest';
+export * from './wifiSetupState';
+export * from './wifiSetupStateHotspotMode';

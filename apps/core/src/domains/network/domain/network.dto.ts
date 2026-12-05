@@ -138,3 +138,88 @@ export class HotspotSwitchRequest {
   @Matches(/^[A-Za-z0-9._-]{1,15}$/)
   interface?: string;
 }
+
+/** One of the Pi's Wi-Fi interfaces, as NetworkManager sees it. */
+export class WifiInterface {
+  /** wlan0 */
+  name!: string;
+  /** connected, disconnected, unavailable, ... */
+  state!: string;
+  /** the profile it runs, e.g. pi-hotspot; null when none */
+  connection!: string | null;
+  /** it runs the hotspot now */
+  hotspot!: boolean;
+}
+
+/** A Wi-Fi network seen nearby (the last scan). */
+export class WifiNetwork {
+  ssid!: string;
+  /** 0 to 100 */
+  signal!: number;
+  /** needs a password */
+  secure!: boolean;
+}
+
+/**
+ * The Wi-Fi step of the first setup (Outpost OS image): which interface
+ * runs the hotspot and which joins a Wi-Fi. From the host helper's report
+ * (hotspot.json); passwords never leave the Pi's root files.
+ */
+export class WifiSetupState {
+  /** the step is due: the first start opened the hotspot and nobody chose yet */
+  pending!: boolean;
+  /** the host helper (host/network-guard) has reported */
+  helper!: boolean;
+  /** a choice was sent and the host helper has not applied it yet */
+  applying!: boolean;
+  interfaces!: WifiInterface[];
+  networks!: WifiNetwork[];
+  /** the interface of the hotspot now (its settings) */
+  hotspotInterface!: string | null;
+  /** always: runs at every start; fallback: only when the joined Wi-Fi is out of range */
+  hotspotMode!: 'always' | 'fallback' | null;
+  hotspotSsid!: string | null;
+  /** the interface that joins a Wi-Fi, and its name (a saved password stays on the Pi) */
+  joinInterface!: string | null;
+  joinSsid!: string | null;
+  /** the Pi's host name: <hostname>.local on the joined Wi-Fi */
+  hostname!: string | null;
+  /** Outpost's port (PORT): http://<hostname>.local:<port> on the joined Wi-Fi */
+  port!: number;
+  /** unix seconds of the host helper's last report */
+  appliedAt!: number | null;
+  /** what went wrong with the last choice */
+  error!: string | null;
+}
+
+/**
+ * The Wi-Fi step's choice. At least one interface; not the same one for
+ * both. An empty password with a Wi-Fi name the Pi already knows (from
+ * Raspberry Pi Imager or outpost.conf) uses the saved one; otherwise it is
+ * an open network.
+ */
+export class WifiSetupRequest {
+  /** the interface that runs the hotspot; null: only as a fallback of the joined one */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9._-]{1,15}$/)
+  hotspotInterface?: string | null;
+
+  /** the interface that joins a Wi-Fi; null: none */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9._-]{1,15}$/)
+  joinInterface?: string | null;
+
+  /** the Wi-Fi to join */
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  ssid?: string;
+
+  /** its password (WPA2: 8 to 63 characters); empty: saved or open */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  password?: string;
+}

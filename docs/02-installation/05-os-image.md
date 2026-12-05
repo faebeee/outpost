@@ -44,9 +44,11 @@ cosign verify-blob --bundle outpost-os-*.img.xz.sigstore.json \
    partition".
 2. Imager asks whether to apply OS customisation. Use it to set your own
    login (user name and password, or an SSH key), the Wi-Fi country, the
-   time zone and, if you have one, your home Wi-Fi. All of this is
-   optional: Outpost runs without a login of yours. You need one to manage
-   the Pi from a keyboard or over SSH.
+   time zone and, if you have one, your home Wi-Fi (the first start still
+   opens the hotspot; the setup in the browser then offers your Wi-Fi with
+   its saved password). All of this is optional: Outpost runs without a
+   login of yours. You need one to manage the Pi from a keyboard or over
+   SSH.
 3. Write the card.
 
 ### Settings for the first start (optional)
@@ -62,11 +64,12 @@ you can skip this.
 | `DATA_DIR` | the card | Where the data goes (e.g. a USB SSD mounted at boot). |
 | `PORT` | `8080` | The web app's port. |
 | `WIFI_COUNTRY` | Imager's | The Wi-Fi country (two letters). The Pi's Wi-Fi stays off without one. |
-| `HOTSPOT` | `on` | The Pi opens its own Wi-Fi when it has no other. |
+| `HOTSPOT` | `on` | The first start opens the Pi's own Wi-Fi, for the setup. `off`: no hotspot at all (a Pi on a cable). |
 | `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | `Outpost` / random | The hotspot's name and password. |
 | `HOTSPOT_NAME` | `outpost` | Devices on the hotspot open `http://<name>.local`. |
 | `PORTAL` | `popup` | Phones joining the hotspot show Outpost by themselves (`popup`), stay quiet (`quiet`) or nothing (`off`). |
-| `WIFI_SSID` / `WIFI_PASSWORD` | none | A Wi-Fi the Pi joins when it is in range, instead of the hotspot. |
+| `WIFI_SSID` / `WIFI_PASSWORD` | none | Your Wi-Fi, offered with its password in the [Wi-Fi step](#choose-the-wi-fi) of the setup. Not joined before. |
+| `WIFI_IFACE` | `wlan0` | The interface the first start opens the hotspot on. |
 
 The passwords are removed from `outpost.conf` once the first start has
 used them.
@@ -80,10 +83,12 @@ minutes. A screen connected to the Pi shows the progress. Outpost then:
    [Install](01-install.md)),
 2. sets up the hotspot and its name (unless `HOTSPOT=off`), and the
    Network module's helper,
-3. starts, and from then on starts by itself at every boot.
-
-The Pi joins a Wi-Fi it knows (from Imager or `WIFI_SSID`) when it is in
-range. Otherwise it opens the hotspot.
+3. looks for the Wi-Fi networks nearby, then **opens the hotspot**, even
+   when the Pi knows a Wi-Fi (from Imager or `WIFI_SSID`): this way you
+   always find it the same way, and the setup in the browser decides what
+   the Wi-Fi does from then on ([Choose the Wi-Fi](#choose-the-wi-fi)),
+4. starts, and from then on starts by itself at every boot. Until the
+   Wi-Fi is chosen, every start opens the hotspot again.
 
 Then it writes **how to open Outpost** to `outpost-setup.txt` on the boot
 partition, and shows the same before the login prompt on a screen:
@@ -102,11 +107,56 @@ open `outpost-setup.txt`.
 Open Outpost from a phone or laptop and create the admin account with the
 setup code, as described in [Install](01-install.md#first-start).
 
+## Choose the Wi-Fi
+
+Right after the admin account, Outpost asks how the Pi uses its Wi-Fi
+(with the Network module, the default). Each Wi-Fi interface of the Pi
+gets a role:
+
+- **Hotspot**: runs the Pi's own Wi-Fi (the one you are on), at every start.
+- **Join a Wi-Fi**: connects to your Wi-Fi, with its name and password.
+  The list shows the networks seen nearby (**Look again** searches
+  again); an empty password takes the one the Pi saved for that Wi-Fi
+  (from Imager or `WIFI_SSID`), else it is an open network.
+- **Not used**.
+
+At most one interface runs the hotspot and one joins a Wi-Fi. The Pi has
+one Wi-Fi interface (`wlan0`); a USB Wi-Fi stick adds a second one, so the
+Pi can keep the hotspot and join your Wi-Fi at the same time.
+
+| Your choice | What happens |
+|---|---|
+| Hotspot on `wlan0` (as it is) | Nothing changes; the hotspot opens at every start. |
+| Hotspot on `wlan0`, join on `wlan1` | The hotspot stays; `wlan1` joins your Wi-Fi. Outpost is also at `http://<hostname>.local:8080` there. |
+| Join on `wlan0`, no hotspot | The hotspot closes and the Pi joins your Wi-Fi: join it with your device too and open `http://<hostname>.local:8080`. When your Wi-Fi is out of range at a start, the Pi opens the hotspot again. |
+
+The screen says beforehand what happens to your device's connection. If
+the Pi can't join your Wi-Fi (wrong password, out of range), it puts the
+previous settings back within about a minute: join the hotspot again and
+the setup shows what went wrong.
+
+Once applied, the step is closed for good: the browser can't change the
+Wi-Fi again (it could cut off everyone's connection). Later changes are
+made on the Pi: `sudo outpost network hotspot on wlan1` (or `off`), or
+edit `/etc/hotspot-fallback.env` ([Network and hotspot](03-network-and-hotspot.md)).
+
 If the first start fails, `outpost-setup.txt` says so, with the end of the
 log (`/var/log/outpost-firstboot.log` on the Pi). It is tried again at the
 next start.
 
 ## On the Pi
+
+A screen connected to the Pi shows the Outpost banner before the login
+prompt, with the addresses to open Outpost and, while no account exists,
+the setup code. It is written again at every start, so the addresses stay
+current. After a login (on the screen or over SSH) the banner comes with a
+short status: whether Outpost runs, its addresses, the hotspot, and what
+setup is still due.
+
+To show your own banner, put a text file named `outpost-banner.txt` on the
+card's boot partition (**bootfs**), e.g. the outpost's name and who to
+call. It replaces the Outpost logo from the next start on (at most 30
+lines of 120 characters; a `\` shows as `/` before the login prompt).
 
 Outpost runs as its own account, `outpost`, without a login. It is in
 `/home/outpost/outpost` and its data in `/home/outpost/outpost/data`

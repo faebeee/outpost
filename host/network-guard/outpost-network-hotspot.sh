@@ -16,14 +16,27 @@
 #   off:  takes the hotspot profile down. NetworkManager then joins the
 #         preferred Wi-Fi by itself if it is in range.
 #
-# and reports back in <NETWORK_DATA_DIR>/hotspot.json.
+#   wifi: the Wi-Fi step of the first setup in the browser (only while
+#         /var/lib/outpost-network/setup.pending exists, made by the Outpost
+#         OS image's first start): which interface runs the hotspot and
+#         which joins a Wi-Fi, from <NETWORK_DATA_DIR>/wifi-setup.request
+#         (KEY=VALUE, mode 600, removed once read). Written to
+#         /etc/hotspot-fallback.env and applied with hotspot-fallback.sh
+#         --apply; when the Wi-Fi can't be joined, the previous settings
+#         are put back (the hotspot returns) and the error reported.
+#   scan: looks for Wi-Fi networks nearby, for the same step.
 #
-# The request file is written by an unprivileged user: only "on", "on IFACE"
-# and "off" are accepted, IFACE being a Wi-Fi device NetworkManager knows
-# (install.sh lets the user pick it). "on IFACE" starts the hotspot on that
-# interface (moving it there if it runs on another one) and makes it the
-# boot default (WIFI_IFACE in /etc/hotspot-fallback.env). It is not applied at boot (hotspot-fallback.service decides
-# there); only a change of the file triggers this script.
+# and reports back in <NETWORK_DATA_DIR>/hotspot.json (with the Wi-Fi
+# interfaces, the networks seen and the current Wi-Fi settings).
+#
+# The request file is written by an unprivileged user: only "on", "on
+# IFACE", "off", "wifi" and "scan" are accepted, IFACE being a Wi-Fi device
+# NetworkManager knows (install.sh lets the user pick it). "on IFACE"
+# starts the hotspot on that interface (moving it there if it runs on
+# another one) and makes it the boot default (WIFI_IFACE in
+# /etc/hotspot-fallback.env). It is not applied at boot
+# (hotspot-fallback.service decides there); only a change of the file
+# triggers this script.
 #
 # Config: /etc/outpost-network-guard.env (DATA_DIR=..., optional
 # HOTSPOT_CONNECTION=<NetworkManager profile>, default pi-hotspot).
@@ -61,7 +74,13 @@ CON="${CON:-pi-hotspot}"
 [[ -n "$DATA_DIR" && -d "$DATA_DIR" ]] || { log "ERROR: data folder '$DATA_DIR' not found (drive not mounted?)."; exit 1; }
 
 REQUEST_FILE="$DATA_DIR/hotspot.request"
+WIFI_REQUEST_FILE="$DATA_DIR/wifi-setup.request"
 STATUS="$DATA_DIR/hotspot.json"
+FALLBACK_ENV="/etc/hotspot-fallback.env"
+# root's own: whether the first setup's Wi-Fi step is due, the last networks seen
+STATE_DIR="/var/lib/outpost-network"
+SETUP_PENDING="$STATE_DIR/setup.pending"
+NETWORKS_CACHE="$STATE_DIR/networks"
 
 json_str() {
     if [[ -n "$1" ]]; then
@@ -75,7 +94,7 @@ json_str() {
 report() {
     local request="$1" error="$2" tmp json
     report_wifi || true
-    json="{\"applied_at\": $(date +%s), \"request\": $(json_str "$request"), \"connection\": $(json_str "$CON"), \"error\": $(json_str "$error")}"
+    json="{\"applied_at\": $(date +%s), \"request\": $(json_str "$request"), \"connection\": $(json_str "$CON"), \"error\": $(json_str "$error"), $(report_setup)}"
     tmp="$(mktemp "$DATA_DIR/.hotspot.json.XXXXXX")"
     printf '%s\n' "$json" > "$tmp"
     chmod 644 "$tmp"
@@ -115,13 +134,197 @@ fail() {
     exit 1
 }
 
+# fallback_value KEY - a value of /etc/hotspot-fallback.env (read, never sourced)
+fallback_value() {
+    [[ -f "$FALLBACK_ENV" ]] || return 0
+    sed -n "s/^[[:space:]]*$1=//p" "$FALLBACK_ENV" | tail -n 1 | sed 's/^"\(.*\)"[[:space:]]*$/\1/; s/^'"'"'\(.*\)'"'"'[[:space:]]*$/\1/'
+}
+
+# wifi_devices - "device:state:connection" of every Wi-Fi interface
+wifi_devices() {
+    local out dev type state con
+    out="$(nmcli -t -e no -f DEVICE,TYPE,STATE,CONNECTION device status 2>/dev/null || true)"
+    while IFS=: read -r dev type state con; do
+        [[ "$type" == wifi ]] || continue
+        # p2p-dev-wlan0 and the like are not radios of their own
+        [[ "$dev" == p2p-* ]] && continue
+        printf '%s:%s:%s\n' "$dev" "$state" "$con"
+    done <<< "$out"
+}
+
+# networks - "signal:security:ssid" of the networks seen nearby, strongest
+# first, one per name; the last list seen when none is at hand now (a radio
+# that runs the hotspot does not scan)
+networks() {
+    local out
+    out="$(nmcli -t -e no -f SIGNAL,SECURITY,SSID device wifi list --rescan no 2>/dev/null || true)"
+    out="$(awk -F: 'NF >= 3 { ssid = $0; sub(/^[^:]*:[^:]*:/, "", ssid); if (ssid != "" && !(ssid in seen)) { seen[ssid] = 1; print } }' <<< "$(sort -t: -k1,1nr <<< "$out")" | head -n 40 || true)"
+    if [[ -n "$out" ]]; then
+        mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR"
+        printf '%s\n' "$out" > "$NETWORKS_CACHE"
+        printf '%s\n' "$out"
+    elif [[ -f "$NETWORKS_CACHE" ]]; then
+        cat "$NETWORKS_CACHE"
+    fi
+}
+
+# report_setup - the Wi-Fi part of hotspot.json: the setup step, the
+# interfaces, the networks nearby and the current settings (no password)
+report_setup() {
+    local pending=false devs="" nets="" line dev state con sig sec ssid sep=""
+    [[ -f "$SETUP_PENDING" ]] && pending=true
+    while IFS=: read -r dev state con; do
+        [[ -n "$dev" ]] || continue
+        devs+="$sep{\"device\": $(json_exact "$dev"), \"state\": $(json_exact "$state"), \"connection\": $(json_exact "$con")}"
+        sep=", "
+    done <<< "$(wifi_devices)"
+    sep=""
+    while IFS= read -r line; do
+        [[ -n "$line" ]] || continue
+        IFS=: read -r sig sec ssid <<< "$line"
+        [[ "$sig" =~ ^[0-9]+$ ]] || sig=0
+        nets+="$sep{\"ssid\": $(json_exact "$ssid"), \"signal\": $sig, \"secure\": $([[ -n "$sec" && "$sec" != "--" ]] && echo true || echo false)}"
+        sep=", "
+    done <<< "$(networks)"
+    printf '"setup_pending": %s, "hostname": %s, "wifi_devices": [%s], "networks": [%s], "wifi": {"hotspot_iface": %s, "hotspot_mode": %s, "client_iface": %s, "ssid": %s}' \
+        "$pending" "$(json_exact "$(hostname)")" "$devs" "$nets" \
+        "$(json_exact "$(fallback_value WIFI_IFACE)")" "$(json_exact "$(fallback_value HOTSPOT_MODE)")" \
+        "$(json_exact "$(fallback_value CLIENT_IFACE)")" "$(json_exact "$(fallback_value PREFERRED_SSID)")"
+}
+
+# is_wifi_device IFACE - a plain name of one of this Pi's Wi-Fi interfaces
+is_wifi_device() {
+    [[ "$1" =~ ^[A-Za-z0-9._-]{1,15}$ ]] || return 1
+    local devs
+    devs="$(wifi_devices | cut -d: -f1)"
+    grep -Fxq -- "$1" <<< "$devs"
+}
+
+# set_fallback KEY VALUE - one setting of /etc/hotspot-fallback.env (600)
+set_fallback() {
+    local tmp
+    tmp="$(mktemp "$FALLBACK_ENV.XXXXXX")"
+    # through the environment: awk -v would turn backslashes in a password into escapes
+    K="$1" V="$2" awk '
+        BEGIN { k = ENVIRON["K"]; line = k "=\"" ENVIRON["V"] "\"" }
+        $0 ~ "^[[:space:]]*" k "=" { if (!done) print line; done=1; next }
+        { print }
+        END { if (!done) print line }
+    ' "$FALLBACK_ENV" > "$tmp"
+    chmod 600 "$tmp"
+    mv -f "$tmp" "$FALLBACK_ENV"
+}
+
+# saved_password SSID - the password NetworkManager or the fallback config
+# already has for SSID (e.g. from Raspberry Pi Imager or outpost.conf)
+saved_password() {
+    local name type psk out
+    if [[ "$1" == "$(fallback_value PREFERRED_SSID)" ]]; then
+        psk="$(fallback_value PREFERRED_PASSWORD)"
+        [[ -n "$psk" ]] && { printf '%s' "$psk"; return 0; }
+    fi
+    out="$(nmcli -t -e no -f NAME,TYPE connection show 2>/dev/null || true)"
+    while IFS=: read -r name type; do
+        [[ "$type" == 802-11-wireless && "$name" != "$CON" ]] || continue
+        [[ "$(nmcli -g 802-11-wireless.ssid connection show "$name" 2>/dev/null || true)" == "$1" ]] || continue
+        psk="$(nmcli -s -g 802-11-wireless-security.psk connection show "$name" 2>/dev/null || true)"
+        [[ -n "$psk" ]] && { printf '%s' "$psk"; return 0; }
+    done <<< "$out"
+    return 0
+}
+
+# apply_wifi_setup - the "wifi" request (see the top)
+apply_wifi_setup() {
+    local line key value hotspot_iface="" join_iface="" ssid="" password="" backup rc out
+    # read once, then gone, whatever comes next: it may hold a password
+    out=""
+    [[ -f "$WIFI_REQUEST_FILE" && ! -L "$WIFI_REQUEST_FILE" ]] && out="$(head -c 1024 "$WIFI_REQUEST_FILE")"
+    rm -f "$WIFI_REQUEST_FILE"
+    [[ -f "$SETUP_PENDING" ]] || fail wifi "The Wi-Fi setup is only open during the first setup (sudo outpost network ... on the Pi otherwise)."
+    [[ -n "$out" ]] || fail wifi "No Wi-Fi settings to apply (wifi-setup.request is missing)."
+    while IFS= read -r line; do
+        [[ "$line" =~ ^([A-Z_]+)=(.*)$ ]] || continue
+        key="${BASH_REMATCH[1]}"
+        value="${BASH_REMATCH[2]}"
+        case "$key" in
+            HOTSPOT_IFACE) hotspot_iface="$value" ;;
+            JOIN_IFACE) join_iface="$value" ;;
+            JOIN_SSID) ssid="$value" ;;
+            JOIN_PASSWORD) password="$value" ;;
+        esac
+    done <<< "$out"
+
+    [[ -n "$hotspot_iface" || -n "$join_iface" ]] || fail wifi "Choose an interface for the hotspot or for joining a Wi-Fi."
+    [[ -z "$hotspot_iface" ]] || is_wifi_device "$hotspot_iface" || fail wifi "'$hotspot_iface' is not a Wi-Fi interface of this Pi."
+    [[ -z "$join_iface" ]] || is_wifi_device "$join_iface" || fail wifi "'$join_iface' is not a Wi-Fi interface of this Pi."
+    [[ "$hotspot_iface" != "$join_iface" ]] || fail wifi "One interface can't run the hotspot and join a Wi-Fi."
+    if [[ -n "$join_iface" ]]; then
+        (( ${#ssid} >= 1 && ${#ssid} <= 32 )) || fail wifi "The Wi-Fi name must be 1 to 32 characters."
+        [[ "$ssid$password" != *[[:cntrl:]]* && "$ssid$password" != *'"'* ]] || fail wifi "The Wi-Fi name and password must not contain control characters or double quotes."
+        [[ -n "$password" ]] || password="$(saved_password "$ssid")"
+        if [[ -n "$password" ]] && (( ${#password} < 8 || ${#password} > 63 )) && [[ ! "$password" =~ ^[0-9A-Fa-f]{64}$ ]]; then
+            fail wifi "The Wi-Fi password must be 8 to 63 characters."
+        fi
+    else
+        ssid="" password=""
+    fi
+    [[ -x "$FALLBACK_BIN" && -f "$FALLBACK_ENV" && ! -L "$FALLBACK_ENV" ]] || fail wifi "The hotspot fallback is not installed (host/hotspot-pi)."
+
+    backup="$(mktemp "$FALLBACK_ENV.before.XXXXXX")"
+    cp -p "$FALLBACK_ENV" "$backup"
+    if [[ -n "$hotspot_iface" ]]; then
+        set_fallback WIFI_IFACE "$hotspot_iface"
+        set_fallback HOTSPOT_MODE always
+        set_fallback CLIENT_IFACE "$join_iface"
+    else
+        # no hotspot of its own: the joined interface opens it when its Wi-Fi is out of range
+        set_fallback WIFI_IFACE "$join_iface"
+        set_fallback HOTSPOT_MODE fallback
+        set_fallback CLIENT_IFACE ""
+    fi
+    set_fallback PREFERRED_SSID "$ssid"
+    set_fallback PREFERRED_PASSWORD "$password"
+
+    log "Wi-Fi setup: hotspot ${hotspot_iface:-only as fallback}, joining ${ssid:-nothing}${join_iface:+ on $join_iface}."
+    # the browser that asked may be on the hotspot that is about to move: let its answer out first
+    sleep 3
+    rc=0
+    out="$("$FALLBACK_BIN" --apply </dev/null 2>&1)" || rc=$?
+    if (( rc == 0 )); then
+        rm -f "$backup" "$SETUP_PENDING"
+        report wifi ""
+        log "Wi-Fi setup applied."
+        exit 0
+    fi
+    # back to what worked before: the hotspot returns
+    mv -f "$backup" "$FALLBACK_ENV"
+    "$FALLBACK_BIN" --apply </dev/null >/dev/null 2>&1 || true
+    if (( rc == 3 )); then
+        fail wifi "Could not join '$ssid' (wrong password, or out of range?). The previous settings are back: $(printf '%s' "$out" | grep -v '^\[hotspot-fallback\]' | tail -n 1)"
+    fi
+    fail wifi "Could not apply the Wi-Fi settings: $(printf '%s' "$out" | tail -n 1)"
+}
+
+# scan_networks - the "scan" request: a fresh look on every interface that
+# is not the hotspot (a radio that runs it does not scan)
+scan_networks() {
+    local dev state con
+    while IFS=: read -r dev state con; do
+        [[ -n "$dev" && "$con" != "$CON" ]] || continue
+        nmcli device wifi rescan ifname "$dev" >/dev/null 2>&1 || true
+    done <<< "$(wifi_devices)"
+    sleep 5
+    report scan ""
+    log "Scanned for Wi-Fi networks."
+    exit 0
+}
+
 REQUEST="" IFACE=""
 if [[ -f "$REQUEST_FILE" && ! -L "$REQUEST_FILE" ]]; then
     # "on", "off" or "on IFACE"; anything longer is invalid
     read -r REQUEST IFACE _rest < <(head -c 40 "$REQUEST_FILE" | tr -s '[:space:]' ' '; echo) || true
     [[ -z "${_rest:-}" ]] || REQUEST="invalid"
 fi
-FALLBACK_ENV="/etc/hotspot-fallback.env"
 
 if $REPORT_ONLY || [[ -z "$REQUEST" ]]; then
     report "" ""
@@ -130,11 +333,17 @@ fi
 
 case "$REQUEST" in
     on | off) ;;
-    *) fail "" "Ignored an invalid request (expected on, on IFACE or off)." ;;
+    wifi | scan) [[ -z "$IFACE" ]] || REQUEST="invalid" ;;
+esac
+case "$REQUEST" in
+    on | off | wifi | scan) ;;
+    *) fail "" "Ignored an invalid request (expected on, on IFACE, off, wifi or scan)." ;;
 esac
 [[ "$REQUEST" == off ]] && IFACE=""
 
 command -v nmcli >/dev/null 2>&1 || fail "$REQUEST" "nmcli not found: the hotspot switch needs NetworkManager"
+[[ "$REQUEST" == wifi ]] && apply_wifi_setup
+[[ "$REQUEST" == scan ]] && scan_networks
 
 # IFACE comes from an unprivileged file: a plain name of a Wi-Fi device only
 if [[ -n "$IFACE" ]]; then

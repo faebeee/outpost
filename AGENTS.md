@@ -278,7 +278,13 @@ guide: `docs/03-modules/14-users.md`.
   - what only the Pi's own scripts may do (the hotspot switch) checks
     `SessionUser.local` and refuses every browser session, admins
     included, and stays out of the OpenAPI document
-    (`@ApiExcludeEndpoint()`; `POST /api/network/hotspot`);
+    (`@ApiExcludeEndpoint()`; `POST /api/network/hotspot`). The one
+    exception is the Wi-Fi step of the OS image's first setup
+    (`/api/network/wifi-setup`, admins): open only while root's
+    `/var/lib/outpost-network/setup.pending` exists (made by
+    `outpost-firstboot`, removed by `outpost-network-hotspot.sh` once a
+    choice applied); the host helper checks every value again and puts the
+    previous settings back when the Wi-Fi can't be joined;
   - a check followed by an `await` and then a write must check again after
     the `await` (`UsersStore.create`: the first-run setup and duplicate
     names), and a rate limit counts an attempt when it starts;

@@ -46,12 +46,17 @@ fi
 
 DATA_DIR=""
 [[ -f "$ENV_PATH" ]] && DATA_DIR="$(sed -n 's/^DATA_DIR=//p' "$ENV_PATH" | head -n 1)"
-for f in enforcer.json hotspot.json; do
+for f in enforcer.json hotspot.json hotspot-wifi.json wifi-setup.request; do
     if [[ -n "$DATA_DIR" && -f "$DATA_DIR/$f" && ! -L "$DATA_DIR/$f" ]]; then
         echo "Removing $DATA_DIR/$f (the block list stays)"
         rm -f "$DATA_DIR/$f"
     fi
 done
+
+if [[ -d /var/lib/outpost-network ]]; then
+    echo "Removing /var/lib/outpost-network (the Wi-Fi setup's state)"
+    rm -rf /var/lib/outpost-network
+fi
 
 for f in "$HOTSPOT_PATH_UNIT_PATH" "$HOTSPOT_SERVICE_PATH" "$HOTSPOT_BIN_PATH" "$PATH_UNIT_PATH" "$SERVICE_PATH" "$BIN_PATH" "$ENV_PATH"; do
     if [[ -f "$f" ]]; then

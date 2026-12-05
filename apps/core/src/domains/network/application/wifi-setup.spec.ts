@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { checkWifiChoice, wifiSetupState } from './wifi-setup';
+
+const report = {
+  applied_at: 100,
+  request: 'wifi',
+  connection: 'pi-hotspot',
+  error: 'Could not join',
+  setup_pending: true,
+  hostname: 'outpost',
+  wifi_devices: [
+    { device: 'wlan0', state: 'connected', connection: 'pi-hotspot' },
+    { device: 'wlan1', state: 'disconnected', connection: '' },
+    { device: '' },
+    'junk',
+  ],
+  networks: [
+    { ssid: 'Home', signal: 120, secure: true },
+    { ssid: 'Cafe', signal: 40, secure: false },
+    { ssid: '', signal: 10 },
+  ],
+  wifi: { hotspot_iface: 'wlan0', hotspot_mode: 'always', client_iface: 'wlan1', ssid: 'Home' },
+};
+
+describe('wifiSetupState', () => {
+  it('reads the host helper report', () => {
+    const s = wifiSetupState(report, { requested: 'wifi', at: 90 }, 'Outpost');
+    assert.equal(s.pending, true);
+    assert.equal(s.helper, true);
+    assert.equal(s.applying, false);
+    assert.deepEqual(
+      s.interfaces.map((i) => [i.name, i.hotspot, i.connection]),
+      [
+        ['wlan0', true, 'pi-hotspot'],
+        ['wlan1', false, null],
+      ],
+    );
+    assert.deepEqual(s.networks, [
+      { ssid: 'Home', signal: 100, secure: true },
+      { ssid: 'Cafe', signal: 40, secure: false },
+    ]);
+    assert.equal(s.hotspotInterface, 'wlan0');
+    assert.equal(s.joinInterface, 'wlan1');
+    assert.equal(s.joinSsid, 'Home');
+    assert.equal(s.hotspotSsid, 'Outpost');
+    assert.equal(s.error, 'Could not join');
+  });
+
+  it('is applying while a newer request waits', () => {
+    assert.equal(wifiSetupState(report, { requested: 'wifi', at: 101 }, null).applying, true);
+    assert.equal(wifiSetupState(report, { requested: 'on', at: 101 }, null).applying, false);
+  });
+
+  it('joins on the hotspot interface in fallback mode', () => {
+    const s = wifiSetupState({ ...report, wifi: { hotspot_iface: 'wlan0', hotspot_mode: 'fallback', client_iface: '', ssid: 'Home' } }, { requested: null, at: null }, null);
+    assert.equal(s.joinInterface, 'wlan0');
+  });
+
+  it('has nothing without a report', () => {
+    const s = wifiSetupState(null, { requested: null, at: null }, null);
+    assert.equal(s.helper, false);
+    assert.equal(s.pending, false);
+    assert.deepEqual(s.interfaces, []);
+  });
+});
+
+describe('checkWifiChoice', () => {
+  const state = wifiSetupState(report, { requested: null, at: null }, null);
+
+  it('takes a hotspot and a joined Wi-Fi on two interfaces', () => {
+    assert.deepEqual(checkWifiChoice({ hotspotInterface: 'wlan0', joinInterface: 'wlan1', ssid: 'Home', password: 'secret123' }, state), {
+      hotspotIface: 'wlan0',
+      joinIface: 'wlan1',
+      ssid: 'Home',
+      password: 'secret123',
+    });
+  });
+
+  it('drops the Wi-Fi without an interface to join it', () => {
+    assert.deepEqual(checkWifiChoice({ hotspotInterface: 'wlan0', ssid: 'Home', password: 'secret123' }, state), {
+      hotspotIface: 'wlan0',
+      joinIface: '',
+      ssid: '',
+      password: '',
+    });
+  });
+
+  it('refuses what the host helper would', () => {
+    const bad = [
+      {},
+      { hotspotInterface: 'wlan0', joinInterface: 'wlan0', ssid: 'Home' },
+      { hotspotInterface: 'eth0' },
+      { joinInterface: 'wlan1' },
+      { joinInterface: 'wlan1', ssid: 'Ho"me' },
+      { joinInterface: 'wlan1', ssid: 'Home', password: 'short' },
+      { joinInterface: 'wlan1', ssid: 'Home', password: 'line\nbreak1' },
+      { joinInterface: 'wlan1', ssid: 'x'.repeat(33) },
+    ];
+    for (const body of bad) assert.throws(() => checkWifiChoice(body, state), Error, JSON.stringify(body));
+  });
+
+  it('is closed once done or without the host helper', () => {
+    assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, pending: false }), /done/);
+    assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, helper: false }), /host helper/);
+  });
+
+  it('allows an empty password (saved or open) and a 64-digit key', () => {
+    assert.equal(checkWifiChoice({ joinInterface: 'wlan1', ssid: 'Cafe' }, state).password, '');
+    assert.equal(checkWifiChoice({ joinInterface: 'wlan1', ssid: 'Home', password: 'a'.repeat(64) }, state).password.length, 64);
+  });
+});

@@ -28,7 +28,9 @@ import type {
   BlockRequest,
   HotspotClient,
   NetworkStatus,
-  SetDeviceNameRequest
+  SetDeviceNameRequest,
+  WifiSetupRequest,
+  WifiSetupState
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -573,4 +575,261 @@ export const useNetworkSetName = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getNetworkSetNameMutationOptions(options), queryClient);
+    }
+    export const getNetworkWifiSetupStateUrl = () => {
+
+
+
+
+  return `/api/network/wifi-setup`
+}
+
+export const networkWifiSetupState = async ( options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
+
+  return apiFetch<WifiSetupState>(getNetworkWifiSetupStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getNetworkWifiSetupStateQueryKey = () => {
+    return [
+    `/api/network/wifi-setup`
+    ] as const;
+    }
+
+
+export const getNetworkWifiSetupStateQueryOptions = <TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getNetworkWifiSetupStateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof networkWifiSetupState>>> = ({ signal }) => networkWifiSetupState({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type NetworkWifiSetupStateQueryResult = NonNullable<Awaited<ReturnType<typeof networkWifiSetupState>>>
+export type NetworkWifiSetupStateQueryError = ErrorType<unknown>
+
+
+export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof networkWifiSetupState>>,
+          TError,
+          Awaited<ReturnType<typeof networkWifiSetupState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof networkWifiSetupState>>,
+          TError,
+          Awaited<ReturnType<typeof networkWifiSetupState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getNetworkWifiSetupStateQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getNetworkWifiSetupApplyUrl = () => {
+
+
+
+
+  return `/api/network/wifi-setup`
+}
+
+/**
+ * @summary The Wi-Fi step's choice: which interface runs the hotspot and which
+joins a Wi-Fi. Only while the step is due (409 after); the host helper
+applies it a few seconds later and puts the previous settings back when
+the Wi-Fi can't be joined. Admins.
+ */
+export const networkWifiSetupApply = async (wifiSetupRequest: WifiSetupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<WifiSetupState>(getNetworkWifiSetupApplyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(wifiSetupRequest)
+  }
+);}
+
+
+
+
+
+export const getNetworkWifiSetupApplyMutationKey = () => ['networkWifiSetupApply'] as const;
+
+export const getNetworkWifiSetupApplyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupApply>>, TError,NetworkWifiSetupApplyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupApply>>, TError,NetworkWifiSetupApplyMutationVariables, TContext> => {
+
+const mutationKey = getNetworkWifiSetupApplyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkWifiSetupApply>>, NetworkWifiSetupApplyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  networkWifiSetupApply(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NetworkWifiSetupApplyMutationResult = NonNullable<Awaited<ReturnType<typeof networkWifiSetupApply>>>
+    export type NetworkWifiSetupApplyMutationBody = WifiSetupRequest
+    export type NetworkWifiSetupApplyMutationError = ErrorType<unknown>
+    export type NetworkWifiSetupApplyMutationVariables = {data: WifiSetupRequest}
+
+    /**
+ * @summary The Wi-Fi step's choice: which interface runs the hotspot and which
+joins a Wi-Fi. Only while the step is due (409 after); the host helper
+applies it a few seconds later and puts the previous settings back when
+the Wi-Fi can't be joined. Admins.
+ */
+export const useNetworkWifiSetupApply = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupApply>>, TError,NetworkWifiSetupApplyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof networkWifiSetupApply>>,
+        TError,
+        NetworkWifiSetupApplyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getNetworkWifiSetupApplyMutationOptions(options), queryClient);
+    }
+    export const getNetworkWifiSetupScanUrl = () => {
+
+
+
+
+  return `/api/network/wifi-setup/scan`
+}
+
+/**
+ * @summary Looks for Wi-Fi networks nearby again (only while the Wi-Fi step is due). Admins.
+ */
+export const networkWifiSetupScan = async ( options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
+
+  return apiFetch<WifiSetupState>(getNetworkWifiSetupScanUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getNetworkWifiSetupScanMutationKey = () => ['networkWifiSetupScan'] as const;
+
+export const getNetworkWifiSetupScanMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupScan>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupScan>>, TError,void, TContext> => {
+
+const mutationKey = getNetworkWifiSetupScanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkWifiSetupScan>>, void> = () => {
+
+
+          return  networkWifiSetupScan(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NetworkWifiSetupScanMutationResult = NonNullable<Awaited<ReturnType<typeof networkWifiSetupScan>>>
+
+    export type NetworkWifiSetupScanMutationError = ErrorType<unknown>
+
+
+    /** @summary Looks for Wi-Fi networks nearby again (only while the Wi-Fi step is due). Admins. */
+export const useNetworkWifiSetupScan = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupScan>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof networkWifiSetupScan>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getNetworkWifiSetupScanMutationOptions(options), queryClient);
     }

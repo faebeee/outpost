@@ -17,6 +17,10 @@
 // - hotspot.json: written by the host helper after it switched the hotspot
 //   (or once at install): when, what, and an error if it failed. Read only.
 // - hotspot-wifi.json: the hotspot's SSID and password (host helper, 600).
+// - wifi-setup.request: the Wi-Fi step of the first setup (KEY=VALUE, 600,
+//   may hold a password): written before hotspot.request says "wifi"; the
+//   host helper reads and removes it. hotspot.request "scan" asks for a
+//   fresh list of the networks nearby (in hotspot.json).
 //
 // Writes are synchronous: the files are small, and nothing else in core can
 // run between a check and its write.
@@ -60,6 +64,13 @@ export interface HotspotReport {
   applied_at?: unknown;
   request?: unknown;
   error?: unknown;
+  /** the Wi-Fi step of the first setup (application/wifi-setup.ts) */
+  setup_pending?: unknown;
+  hostname?: unknown;
+  wifi_devices?: unknown;
+  networks?: unknown;
+  wifi?: unknown;
+  connection?: unknown;
 }
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
@@ -85,7 +96,7 @@ export function pythonJson(value: unknown): string {
 }
 
 /** Temp file next to PATH (".name.<random>", 600 like mkstemp), chmod 644, rename over PATH. */
-export function writeAtomic(path: string, dir: string, name: string, text: string): void {
+export function writeAtomic(path: string, dir: string, name: string, text: string, mode = 0o644): void {
   const tmp = join(dir, `.${name}.${randomBytes(6).toString('hex')}`);
   try {
     const fd = openSync(tmp, 'wx', 0o600);
@@ -94,7 +105,7 @@ export function writeAtomic(path: string, dir: string, name: string, text: strin
     } finally {
       closeSync(fd);
     }
-    chmodSync(tmp, 0o644);
+    chmodSync(tmp, mode);
     renameSync(tmp, path);
   } catch (err) {
     try {
@@ -207,14 +218,32 @@ export class NetworkStore {
     this.write('hotspot.request', on ? (iface ? `on ${iface}\n` : 'on\n') : 'off\n');
   }
 
-  /** The last request ("on"/"off") and when it was made (unix seconds). */
-  hotspotRequest(): { requested: 'on' | 'off' | null; at: number | null } {
+  /**
+   * The Wi-Fi setup's choice for the host helper: wifi-setup.request (600),
+   * then "wifi" in hotspot.request. The values must be checked already (no
+   * line breaks, no double quotes).
+   */
+  requestWifiSetup(choice: { hotspotIface: string; joinIface: string; ssid: string; password: string }): void {
+    const text =
+      `HOTSPOT_IFACE=${choice.hotspotIface}\nJOIN_IFACE=${choice.joinIface}\n` + `JOIN_SSID=${choice.ssid}\nJOIN_PASSWORD=${choice.password}\n`;
+    writeAtomic(join(this.dir, 'wifi-setup.request'), this.dir, 'wifi-setup.request', text, 0o600);
+    this.write('hotspot.request', 'wifi\n');
+  }
+
+  /** Asks the host helper for a fresh list of the networks nearby. */
+  requestScan(): void {
+    this.write('hotspot.request', 'scan\n');
+  }
+
+  /** The last request ("on", "off", "wifi", "scan") and when it was made (unix seconds). */
+  hotspotRequest(): { requested: 'on' | 'off' | 'wifi' | 'scan' | null; at: number | null } {
     const path = join(this.dir, 'hotspot.request');
     try {
       // "on", "off" or "on IFACE" (install.sh picks the interface)
       const words = readFileSync(path, 'utf8').split(/\s+/).filter(Boolean);
       const text = words[0] ?? '';
-      return { requested: text === 'on' || text === 'off' ? text : null, at: Math.floor(statSync(path).mtimeMs / 1000) };
+      const requested = text === 'on' || text === 'off' || text === 'wifi' || text === 'scan' ? text : null;
+      return { requested, at: Math.floor(statSync(path).mtimeMs / 1000) };
     } catch {
       return { requested: null, at: null };
     }

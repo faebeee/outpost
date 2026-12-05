@@ -101,14 +101,32 @@ first start), `xz`.
    enables `outpost.service` and starts core. Core creates this device's
    accounts file, setup code, certificate authority and instance id.
 6. As root, from the checkout's `host/`: the hotspot fallback (its
-   `/etc/hotspot-fallback.env` from `outpost.conf`, a random password
-   otherwise; with no `WIFI_SSID` it keeps Imager's Wi-Fi), the hotspot
-   name and captive portal, the Network guard. `hotspot-fallback.service`
-   is started at once.
+   `/etc/hotspot-fallback.env` from `outpost.conf` with
+   `HOTSPOT_MODE=always`, a random password otherwise; `WIFI_SSID` is kept
+   there but not joined), the hotspot name and captive portal, the Network
+   guard. With the Network module it marks the Wi-Fi step of the setup as
+   due (`/var/lib/outpost-network/setup.pending`) and scans for networks
+   while the radio still can (the list goes into `hotspot.json`); then
+   `hotspot-fallback.service` opens the hotspot, whatever Wi-Fi the Pi
+   knows. In the browser, after the admin account, `WifiSetupGate`
+   (`apps/web/src/features/network/WifiSetup.tsx`) asks for each
+   interface's role and sends it to `/api/network/wifi-setup`; core writes
+   `wifi-setup.request` and `hotspot.request` ("wifi"), and root's
+   `outpost-network-hotspot.sh` writes the fallback config, runs
+   `hotspot-fallback.sh --apply`, and either closes the step or puts the
+   previous config back.
 7. The passwords are removed from `outpost.conf`; `outpost-setup.txt` (boot
    partition) and `/etc/issue.d/outpost.issue` (before the console login)
    say where to open Outpost, the hotspot's password if it was made up, and
    the setup code.
+
+At every later start `outpost-banner.service` runs `outpost-firstboot
+--report` again (current addresses, the setup code while no account
+exists; `agetty --reload` updates prompts already shown). The banner on
+top is `files/outpost-banner` (`/usr/local/share/outpost/banner`, its `#`
+lines left out) or `outpost-banner.txt` from the boot partition. After a
+login `/etc/update-motd.d/20-outpost` (`files/outpost-motd`) prints the
+banner and a short status (`outpost-firstboot --motd`).
 
 A failed first start writes the end of its log to `outpost-setup.txt` and
 runs again at the next boot (every step can be repeated).

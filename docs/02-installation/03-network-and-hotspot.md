@@ -47,11 +47,17 @@ Outpost.
 ## Wi-Fi hotspot fallback
 
 `host/hotspot-pi` is an optional utility that runs on the Pi itself, outside
-the containers. At every boot it:
+the containers. At every boot it (`HOTSPOT_MODE=fallback`, the default):
 
 1. scans for your preferred Wi-Fi network,
 2. connects to it as a normal client if it is in range,
 3. otherwise opens its own Wi-Fi hotspot on the same interface.
+
+With `HOTSPOT_MODE=always` it opens the hotspot at every boot instead, and
+joins the preferred Wi-Fi on a second interface (`CLIENT_IFACE`, e.g. a USB
+Wi-Fi stick), if one is set. The [Outpost OS image](05-os-image.md) starts
+this way, and the Wi-Fi step of its setup in the browser sets these
+settings ([Choose the Wi-Fi](05-os-image.md#choose-the-wi-fi)).
 
 Phones and laptops can then join the hotspot and open Outpost at the
 Pi's address on that network. The hotspot uses NetworkManager's "shared"
@@ -77,6 +83,8 @@ before you reboot:
 
 ```ini
 WIFI_IFACE=wlan0
+HOTSPOT_MODE=fallback
+CLIENT_IFACE=
 PREFERRED_SSID="YourHomeWifi"
 PREFERRED_PASSWORD="homepassword"
 HOTSPOT_SSID="Outpost"
@@ -85,8 +93,10 @@ HOTSPOT_PASSWORD="(random, set by the installer)"
 
 | Setting | Description |
 |---|---|
-| `WIFI_IFACE` | The Wi-Fi interface used at boot (see `nmcli device status`). |
-| `PREFERRED_SSID` / `PREFERRED_PASSWORD` | The network to join when it is in range. Leave both empty for none: a Wi-Fi connection NetworkManager has of its own (e.g. set in Raspberry Pi Imager) is then kept, and the hotspot opens only without one. |
+| `WIFI_IFACE` | The Wi-Fi interface of the hotspot, used at boot (see `nmcli device status`). |
+| `HOTSPOT_MODE` | `fallback` (default): the hotspot only when the preferred network is out of range. `always`: the hotspot on `WIFI_IFACE` at every boot. |
+| `CLIENT_IFACE` | With `always`: the interface that joins the preferred network (another one than `WIFI_IFACE`). Empty: none joins. |
+| `PREFERRED_SSID` / `PREFERRED_PASSWORD` | The network to join when it is in range. Leave both empty for none: a Wi-Fi connection NetworkManager has of its own (e.g. set in Raspberry Pi Imager) is then kept, and the hotspot opens only without one. An empty password alone is an open network. |
 | `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | The hotspot to open otherwise (WPA2: 8 to 63 characters). The installer sets a random one; the hotspot refuses to start with an empty password or the old example value `hotspotpassword`. The name defaults to `Outpost`. |
 
 Test it without rebooting and watch what it does:
@@ -111,7 +121,9 @@ save it in `/etc/hotspot-fallback.env` for the next boots.
 `sudo hotspot-fallback.sh --iface wlan1` uses an interface without asking.
 At boot (no terminal) the script always uses `WIFI_IFACE`.
 `sudo hotspot-fallback.sh --hotspot` skips the preferred Wi-Fi and opens
-the hotspot right away.
+the hotspot right away. `sudo hotspot-fallback.sh --apply` applies the
+settings now as at boot, without scanning first (it exits with 3 when the
+preferred Wi-Fi could not be joined).
 
 The script creates two NetworkManager connection profiles,
 `preferred-wifi` and `pi-hotspot`. It runs once per boot: if your Wi-Fi
@@ -120,7 +132,8 @@ until you start the service again. The
 `./install.sh` (with the Network module) asks whether the hotspot should be
 on or off, and on which Wi-Fi interface, and `./manage.sh network hotspot on|off` switches it any time; see
 [Switching the hotspot on and off](../03-modules/10-network.md#switching-the-hotspot-on-and-off).
-The web app shows whether it runs but can't switch it.
+The web app shows whether it runs but can't switch it, except once: the
+Wi-Fi step of the Outpost OS image's first setup.
 
 If you connect to the Pi over SSH through Wi-Fi, keep in mind that the
 connection drops when the Pi switches to the hotspot.

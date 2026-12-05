@@ -1,8 +1,9 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import type { BlockEnforcer, HotspotClient, HotspotState, NetworkStatus } from '../domain/network.dto';
+import type { BlockEnforcer, HotspotClient, HotspotState, NetworkStatus, WifiSetupRequest, WifiSetupState } from '../domain/network.dto';
 import { NetworkStore } from '../infrastructure/network.store';
 import { isDir, type IwRunner, normalizeMac, snapshot, type Snapshot } from '../infrastructure/sources';
 import { isRandomized, Vendors } from '../infrastructure/vendors';
+import { checkWifiChoice, wifiSetupState } from './wifi-setup';
 
 export interface NetworkSettings {
   /** blocked.json, seen.json, hotspot.request, ... (MODULE_DIRS.network) */
@@ -71,7 +72,9 @@ export class Network {
   private hotspotState(snap: Snapshot): HotspotState {
     const iface = snap.interface;
     const helper = this.store.hotspotHelper();
-    const req = this.store.hotspotRequest();
+    const last = this.store.hotspotRequest();
+    // the hotspot switch's own requests (the Wi-Fi setup's are its own)
+    const req = last.requested === 'on' || last.requested === 'off' ? { requested: last.requested, at: last.at } : { requested: null, at: null };
     const appliedAt = typeof helper?.applied_at === 'number' ? helper.applied_at : null;
     return {
       active: !!iface && (iface.type ?? '').toLowerCase() === 'ap',
@@ -208,6 +211,27 @@ export class Network {
 
   hotspotWifi(): { ssid: string; password: string | null } | null {
     return this.store.hotspotWifi();
+  }
+
+  /** The Wi-Fi step of the first setup: interfaces, networks nearby, current settings. */
+  wifiSetup(): WifiSetupState {
+    const port = Number(process.env.PORT) || 8080;
+    return wifiSetupState(this.store.hotspotHelper(), this.store.hotspotRequest(), this.store.hotspotWifi()?.ssid ?? null, port);
+  }
+
+  /** Sends the Wi-Fi step's choice to the host helper (only while the step is due). */
+  applyWifiSetup(body: WifiSetupRequest): WifiSetupState {
+    const choice = checkWifiChoice(body, this.wifiSetup());
+    this.store.requestWifiSetup(choice);
+    return this.wifiSetup();
+  }
+
+  /** Asks the host helper to look for networks nearby (only while the step is due). */
+  scanWifi(): WifiSetupState {
+    const state = this.wifiSetup();
+    if (!state.helper || !state.pending) throw new ConflictException('The Wi-Fi setup is not open.');
+    this.store.requestScan();
+    return this.wifiSetup();
   }
 
   flush(): void {

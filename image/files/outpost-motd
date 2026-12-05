@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# outpost-motd - Outpost's banner and status after a login (console or SSH),
+# installed as /etc/update-motd.d/20-outpost: pam_motd runs it as root at
+# every login. Never fails a login: any error just shows nothing.
+set -euo pipefail
+FIRSTBOOT=/usr/local/sbin/outpost-firstboot
+[[ -x "$FIRSTBOOT" ]] || exit 0
+"$FIRSTBOOT" --motd 2>/dev/null || true

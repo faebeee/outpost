@@ -7,7 +7,8 @@ import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl } from '../../../platform/http/control-guard';
 import { NetworkService } from '../application/network.service';
 import { clientsText, statusText } from '../application/network-cli';
-import { BlockRequest, HotspotClient, HotspotState, HotspotSwitchRequest, NetworkStatus, SetDeviceNameRequest } from '../domain/network.dto';
+import { BlockRequest, HotspotClient, HotspotState, HotspotSwitchRequest, NetworkStatus, SetDeviceNameRequest, WifiSetupRequest, WifiSetupState } from '../domain/network.dto';
+import { AdminOnly } from '../../../platform/http/security.guard';
 import { DeviceNamesStore, MAX_DEVICE_NAMES, normalizeMac } from '../infrastructure/device-names.store';
 
 /** "::ffff:10.42.0.5" -> "10.42.0.5" */
@@ -25,7 +26,10 @@ function assertLocal(user: SessionUser | undefined): void {
  * admin. The host helper host/network-guard enforces them in the
  * firewall. Switching the hotspot itself is not in the web app on purpose:
  * only ./install.sh and ./manage.sh network hotspot on|off (on the Pi, with
- * the scripts' local token) do it.
+ * the scripts' local token) do it. The one exception is the Wi-Fi step of
+ * the first setup (Outpost OS image): while the host helper says it is due,
+ * an admin chooses which interface runs the hotspot and which joins a
+ * Wi-Fi; once applied, it is closed.
  */
 @ApiTags('network')
 @Controller('api/network')
@@ -134,6 +138,48 @@ export class NetworkController {
     if (!(await this.names.set(m, body.name ?? null))) throw new BadRequestException(`At most ${MAX_DEVICE_NAMES} devices can have a name.`);
     const after = this.names.get(m);
     if (after !== before) this.activity.record(req, 'network.name', after ? `${m} (${after})` : `${m} (was ${before})`);
+  }
+
+  // ------------------------------------------- the first setup's Wi-Fi step
+
+  /** The Wi-Fi step of the first setup: whether it is due, the interfaces, the networks nearby. Admins. */
+  @Get('wifi-setup')
+  @AdminOnly()
+  wifiSetupState(): WifiSetupState {
+    return this.network.wifiSetup();
+  }
+
+  /**
+   * The Wi-Fi step's choice: which interface runs the hotspot and which
+   * joins a Wi-Fi. Only while the step is due (409 after); the host helper
+   * applies it a few seconds later and puts the previous settings back when
+   * the Wi-Fi can't be joined. Admins.
+   */
+  @Post('wifi-setup')
+  @HttpCode(200)
+  @AdminOnly()
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  wifiSetupApply(
+    @Body() body: WifiSetupRequest,
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
+  ): WifiSetupState {
+    assertControl(piMonitor, user);
+    const state = this.network.applyWifiSetup(body);
+    const what = [body.hotspotInterface && `hotspot on ${body.hotspotInterface}`, body.joinInterface && `${body.joinInterface} joins ${body.ssid ?? ''}`].filter(Boolean).join(', ');
+    this.activity.record(req, 'network.wifi', what);
+    return state;
+  }
+
+  /** Looks for Wi-Fi networks nearby again (only while the Wi-Fi step is due). Admins. */
+  @Post('wifi-setup/scan')
+  @HttpCode(200)
+  @AdminOnly()
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  wifiSetupScan(@Headers('x-pi-monitor') piMonitor: string | undefined, @CurrentUser() user: SessionUser | undefined): WifiSetupState {
+    assertControl(piMonitor, user);
+    return this.network.scanWifi();
   }
 
   // ------------------------------------------------ the scripts on the Pi

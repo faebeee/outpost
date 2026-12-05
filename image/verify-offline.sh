@@ -35,10 +35,12 @@ done
 [[ -d /usr/share/ieee-data ]] || fail "/usr/share/ieee-data is missing (Network's vendor list)."
 
 id "$OUTPOST_USER" >/dev/null 2>&1 || fail "No $OUTPOST_USER account."
-for f in /usr/local/sbin/outpost-firstboot /usr/local/bin/outpost /etc/systemd/system/outpost-firstboot.service; do
+for f in /usr/local/sbin/outpost-firstboot /usr/local/bin/outpost /etc/systemd/system/outpost-firstboot.service \
+  /etc/systemd/system/outpost-banner.service /usr/local/share/outpost/banner /etc/update-motd.d/20-outpost; do
   [[ -e "$f" ]] || fail "$f is missing."
 done
 [[ -L /etc/systemd/system/multi-user.target.wants/outpost-firstboot.service ]] || fail "outpost-firstboot.service is not enabled."
+[[ -L /etc/systemd/system/multi-user.target.wants/outpost-banner.service ]] || fail "outpost-banner.service is not enabled."
 [[ -f "$CHECKOUT/offline/maps-assets/fonts/Noto Sans Regular/0-255.pbf" ]] || fail "The map fonts are missing."
 [[ -f "$CHECKOUT/offline/maps-assets/sprites/light.json" ]] || fail "The map sprites are missing."
 [[ -f "$CHECKOUT/.env" ]] && fail "The image has a .env: every device must make its own at the first start."

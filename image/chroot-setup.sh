@@ -77,9 +77,13 @@ install -d -m 755 /usr/local/sbin /usr/local/bin /var/lib/outpost-image
 install -m 755 "$STAGE/files/outpost-firstboot" /usr/local/sbin/outpost-firstboot
 install -m 755 "$STAGE/files/outpost" /usr/local/bin/outpost
 install -m 644 "$STAGE/files/outpost-firstboot.service" /etc/systemd/system/outpost-firstboot.service
+install -m 644 "$STAGE/files/outpost-banner.service" /etc/systemd/system/outpost-banner.service
+install -d -m 755 /usr/local/share/outpost /etc/update-motd.d
+install -m 644 "$STAGE/files/outpost-banner" /usr/local/share/outpost/banner
+install -m 755 "$STAGE/files/outpost-motd" /etc/update-motd.d/20-outpost
 # the settings people may edit on the card before the first start
 install -m 644 "$STAGE/files/outpost.conf" "$BOOT_DIR/outpost.conf"
-systemctl enable outpost-firstboot.service >/dev/null
+systemctl enable outpost-firstboot.service outpost-banner.service >/dev/null
 # what the image is (outpost-firstboot, Diagnostics)
 cat >/etc/outpost-image <<EOF
 OUTPOST_VERSION=$OUTPOST_VERSION
