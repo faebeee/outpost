@@ -37,8 +37,8 @@ src/
   features/modules/     useModules, ModuleGate, ModuleSwitches
 sw/sw.js                the service worker (plain JS; vite.config.ts adds
                         the build's file list and version as dist/sw.js)
-public/                 manifest.webmanifest, icons (copied to dist/)
-icons/                  mark.svg, the app icon; render.sh makes the PNGs
+public/                 manifest.webmanifest, icons and logos (copied to dist/;
+                        made from assets/ by assets/render.sh)
 ```
 
 ## Installed app and offline
@@ -59,8 +59,8 @@ only in a build (`npm run build`), not under `vite dev`.
   (`usePwa().offline`). A screen that should work offline adds its GET
   endpoints there. Saved data is dropped on login, logout, a logged-out
   auth state, a 401 and a new version.
-- Changed the icon? Edit `icons/mark.svg` and run `icons/render.sh`
-  (needs `rsvg-convert`).
+- Changed the logo? Replace it in `assets/` and run `assets/render.sh`
+  (needs ImageMagick): it writes the icons and logos in `public/`.
 
 ## A screen
 

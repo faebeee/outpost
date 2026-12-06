@@ -9,7 +9,7 @@
       name="description"
       content="Outpost turns a Raspberry Pi into an offline outpost: maps, an emergency library, shared files, a notice board, notes, mission plans and a supplies list for everyone on its Wi-Fi, with no internet needed."
     />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/favicon.png" type="image/png" />
     <script>
       // the stored Outpost theme before the first paint (as in apps/web)
       (function () {
@@ -29,7 +29,7 @@
     <header class="header lp-header">
       <div class="header-title">
         <span class="label">Field terminal · v<span data-version>0.1</span></span>
-        <span class="h1 lp-brand">Outpost</span>
+        <span class="h1 lp-brand"><img class="lp-logo" src="/logo.webp" alt="" width="160" height="160" />Outpost</span>
       </div>
       <nav class="lp-nav" aria-label="Sections">
         <a href="#purpose">Why</a>
@@ -49,7 +49,9 @@
     <main id="main" class="lp grid-bg">
       <!-- ------------------------------------------------------------ hero -->
       <section class="lp-hero" aria-labelledby="hero-title">
-        <div class="lp-hero-art" data-il="hero"></div>
+        <div class="lp-hero-art">
+          <img src="/logo-slogan.webp" alt="Outpost: off the grid, on the map" width="1000" height="1000" />
+        </div>
         <div class="lp-hero-text">
           <p class="label lp-kicker">Self-hosted · offline · Raspberry Pi</p>
           <h1 class="lp-title" id="hero-title">When the network goes down, the outpost stays up.</h1>

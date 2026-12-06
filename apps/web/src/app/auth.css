@@ -16,8 +16,9 @@
   padding: var(--space-5) var(--space-4);
 }
 
-.auth-art {
-  width: min(100%, 560px);
+/* the Outpost logo with its slogan (public/logo-horizontal.webp) */
+.auth-logo {
+  width: min(100%, 440px);
   height: auto;
 }
 

@@ -16,6 +16,8 @@ under **Unreleased**.
 - Outpost OS image: the first start opens the hotspot before it installs Outpost, not at the end, so it is there within a minute of switching the Pi on, while the install runs and also when the install fails (`outpost-setup.txt` says why).
 
 ### Added
+- System screen: shows how Outpost runs, in a container (Podman or Docker), in process mode (without containers, e.g. the Outpost OS image) or in development, in the context line and the System card.
+- Network screen: a Wi-Fi card switches the Pi between its own hotspot and your Wi-Fi network (which interface, the Wi-Fi to join, the Wi-Fi country), any time, not only during the first setup. If the Pi can't join the Wi-Fi, the previous settings come back.
 - Outpost OS image: an Outpost banner on the Pi's screen before the login, with the addresses (updated at every start) and the setup code while no account exists, and after every login (also over SSH) with a short status: whether Outpost runs, its addresses, the hotspot and what setup is still due. Put `outpost-banner.txt` on the card's boot partition to show your own. While the hotspot runs, both show a QR code: scan it with a phone's camera to join the hotspot without typing its password. Where others can see the screen, switch the note before the login off on the System screen (The Pi's screen).
 - Outpost OS image: the first start always opens the hotspot, even when the Pi knows a Wi-Fi. Right after the admin account, the setup in the browser asks for the Wi-Fi country (the Pi's own, or a guess from the browser's language settings), which Wi-Fi interface runs the hotspot and which joins your Wi-Fi (with its password, from a list of the networks nearby); if the Wi-Fi can't be joined, the previous settings come back. A Wi-Fi from `outpost.conf` or Raspberry Pi Imager is offered there instead of being joined at the first start.
 - Hotspot fallback: `HOTSPOT_MODE=always` (the hotspot at every boot, the preferred Wi-Fi on a second interface, `CLIENT_IFACE`) and `hotspot-fallback.sh --apply`; open networks (empty `PREFERRED_PASSWORD`).
@@ -28,6 +30,8 @@ under **Unreleased**.
 - **Outpost OS image** for the Raspberry Pi, attached to every release: write it with Raspberry Pi Imager and start the Pi, and Outpost installs itself at the first start **without internet** (Node, the tools, the build, the map fonts and every package are on the image). Optional settings go in `outpost.conf` on the card; the hotspot's password and the setup code end up in `outpost-setup.txt` there. On the Pi, `sudo outpost <command>` runs the scripts. See Installation > Outpost OS image.
 
 ### Changed
+- Action needed: the Network module is now for admins only. Other accounts no longer see it; to apply the Wi-Fi card, update the network helper with `./manage.sh network install-guard` (the Outpost OS image does this on `outpost update`).
+- The Outpost logo: on the login and setup screens, the boot screen, as the app icon (install the app again to see the new icon on a phone's home screen) and on the landing site.
 
 - `update.sh` now checks release signatures: the maintainer's key is in `.github/release-signers`, so updates install only releases signed with it (from the release after this one).
 - On a phone the bottom bar shows Home, the apps used most (Board, Maps, Missions; more on a wider screen) and MENU, which opens the other apps, Info and Connect and, for admins, the admin screens. Wide screens keep the rail.

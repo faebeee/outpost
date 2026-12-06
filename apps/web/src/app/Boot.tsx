@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Illustration } from "../ui/outpost";
 import { useT } from "./i18n";
 import { frameMessages } from "./messages";
 
@@ -47,8 +46,7 @@ export function Boot() {
   return (
     <div className="boot grid-bg" aria-hidden="true" onClick={() => setShow(false)}>
       <div className="boot-inner">
-        <Illustration name="generic" />
-        <p className="boot-name">Outpost</p>
+        <img className="boot-logo" src="/logo.webp" alt="" width={480} height={480} />
         <ul className="boot-lines">
           <li>
             {t("bootTerminal")} <b>{t("bootLoaded")}</b>

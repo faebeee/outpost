@@ -13,6 +13,7 @@ import {
   readNumber,
   readText,
 } from '../../../platform/host/host';
+import { runtimeWhere, type RuntimeWhere } from '../../../platform/runtime/runtime-kind';
 import { RuntimeService } from '../../../platform/runtime/runtime.service';
 import { Snapshot, ThrottleFlags, ThrottleState } from '../domain/snapshot.dto';
 import { Vcgencmd } from '../infrastructure/vcgencmd';
@@ -47,7 +48,7 @@ export class CollectorService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private prev: Counters | null = null;
   private pmicSupported: boolean | null = null;
-  private staticInfo?: { model: string | null; os: string | null; hostname: string };
+  private staticInfo?: { model: string | null; os: string | null; hostname: string; where: RuntimeWhere };
 
   readonly snapshots$ = new Subject<Snapshot>();
   latest: Snapshot | null = null;
@@ -63,6 +64,7 @@ export class CollectorService implements OnModuleInit, OnModuleDestroy {
       os: await this.readOsName(),
       hostname:
         (await readText(join(HOST_ROOT, 'etc/hostname')))?.trim() || hostname(),
+      where: runtimeWhere(),
     };
     this.logger.log(
       `Sampling every ${INTERVAL_MS} ms on ${this.staticInfo.model ?? 'unknown hardware'}`,
@@ -152,6 +154,8 @@ export class CollectorService implements OnModuleInit, OnModuleDestroy {
         uptimeSec: Number(uptime?.split(' ')[0] ?? 0),
         processes: procs,
         addresses: this.readAddresses(),
+        runtime: this.staticInfo!.where.kind,
+        engine: this.staticInfo!.where.engine,
       },
       cpu: {
         usage: usage(0),

@@ -20,16 +20,16 @@ function assertLocal(user: SessionUser | undefined): void {
 }
 
 /**
- * Domain "network": the devices on the Pi's Wi-Fi hotspot (core reads them
- * with iw, the DHCP leases and the ARP table) and blocking them. Blocks are
- * control actions like module start/stop: X-Pi-Monitor header and an
- * admin. The host helper host/network-guard enforces them in the
- * firewall. Switching the hotspot itself is not in the web app on purpose:
- * only ./install.sh and ./manage.sh network hotspot on|off (on the Pi, with
- * the scripts' local token) do it. The one exception is the Wi-Fi step of
- * the first setup (Outpost OS image): while the host helper says it is due,
- * an admin chooses which interface runs the hotspot and which joins a
- * Wi-Fi; once applied, it is closed.
+ * Domain "network" (admins only: "admin": true in apps/network/module.json):
+ * the Pi's Wi-Fi and the devices on its hotspot (core reads them with iw,
+ * the DHCP leases and the ARP table) and blocking them. Blocks are control
+ * actions like module start/stop: X-Pi-Monitor header and an admin. The
+ * host helper host/network-guard enforces them in the firewall. The Wi-Fi
+ * settings (hotspot or a Wi-Fi network, which interface, the country) go
+ * through the same host helper, which checks every value again and puts the
+ * previous settings back when the Wi-Fi can't be joined: the first setup's
+ * Wi-Fi step (Outpost OS image) and the Network screen. The bare hotspot
+ * switch stays the scripts' (./manage.sh network hotspot on|off).
  */
 @ApiTags('network')
 @Controller('api/network')
@@ -140,9 +140,9 @@ export class NetworkController {
     if (after !== before) this.activity.record(req, 'network.name', after ? `${m} (${after})` : `${m} (was ${before})`);
   }
 
-  // ------------------------------------------- the first setup's Wi-Fi step
+  // ----------------------------------------------------------- Wi-Fi settings
 
-  /** The Wi-Fi step of the first setup: whether it is due, the interfaces, the networks nearby. Admins. */
+  /** The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
   @Get('wifi-setup')
   @AdminOnly()
   wifiSetupState(): WifiSetupState {
@@ -150,10 +150,11 @@ export class NetworkController {
   }
 
   /**
-   * The Wi-Fi step's choice: which interface runs the hotspot and which
-   * joins a Wi-Fi. Only while the step is due (409 after); the host helper
-   * applies it a few seconds later and puts the previous settings back when
-   * the Wi-Fi can't be joined. Admins.
+   * New Wi-Fi settings: which interface runs the hotspot and which joins a
+   * Wi-Fi (none for the hotspot: the Pi joins the Wi-Fi and opens the
+   * hotspot only when it is out of range), and the country. The host helper
+   * applies them a few seconds later and puts the previous settings back
+   * when the Wi-Fi can't be joined (409 without it). Admins.
    */
   @Post('wifi-setup')
   @HttpCode(200)
@@ -172,7 +173,7 @@ export class NetworkController {
     return state;
   }
 
-  /** Looks for Wi-Fi networks nearby again (only while the Wi-Fi step is due). Admins. */
+  /** Looks for Wi-Fi networks nearby again (with an interface that doesn't run the hotspot). Admins. */
   @Post('wifi-setup/scan')
   @HttpCode(200)
   @AdminOnly()

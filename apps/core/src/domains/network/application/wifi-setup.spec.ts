@@ -111,9 +111,10 @@ describe('checkWifiChoice', () => {
     for (const body of bad) assert.throws(() => checkWifiChoice(body, state), Error, JSON.stringify(body));
   });
 
-  it('is closed once done or without the host helper', () => {
-    assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, pending: false }), /done/);
+  it('is open after the first setup too, but not without the host helper or the hotspot fallback', () => {
+    assert.equal(checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, pending: false }).hotspotIface, 'wlan0');
     assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, helper: false }), /host helper/);
+    assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, hotspotMode: null }), /hotspot fallback/);
   });
 
   it('allows an empty password (saved or open) and a 64-digit key', () => {

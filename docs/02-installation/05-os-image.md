@@ -118,34 +118,33 @@ Right after the admin account, Outpost asks how the Pi uses its Wi-Fi
 where the Pi is used: it decides which channels and how much power the
 Wi-Fi may use, and the law requires it. It shows the one set in
 `outpost.conf` or Imager, else the country of your browser's language
-settings. Then each Wi-Fi interface of the Pi gets a role:
+settings. Then the mode:
 
-- **Hotspot**: runs the Pi's own Wi-Fi (the one you are on), at every start.
-- **Join a Wi-Fi**: connects to your Wi-Fi, with its name and password.
+- **Hotspot**: the Pi runs its own Wi-Fi (the one you are on), at every
+  start. With two Wi-Fi interfaces, choose which one runs it, and switch
+  on **Also join a Wi-Fi** to let the other one join your Wi-Fi too.
+- **Wi-Fi network**: the Pi joins your Wi-Fi, with its name and password.
   The list shows the networks seen nearby (**Look again** searches
   again); an empty password takes the one the Pi saved for that Wi-Fi
   (from Imager or `WIFI_SSID`), else it is an open network.
-- **Not used**.
 
-At most one interface runs the hotspot and one joins a Wi-Fi. The Pi has
-one Wi-Fi interface (`wlan0`); a USB Wi-Fi stick adds a second one, so the
-Pi can keep the hotspot and join your Wi-Fi at the same time.
+The Pi has one Wi-Fi interface (`wlan0`); a USB Wi-Fi stick adds a second
+one, so the Pi can keep the hotspot and join your Wi-Fi at the same time.
 
 | Your choice | What happens |
 |---|---|
-| Hotspot on `wlan0` (as it is) | Nothing changes; the hotspot opens at every start. |
-| Hotspot on `wlan0`, join on `wlan1` | The hotspot stays; `wlan1` joins your Wi-Fi. Outpost is also at `http://<hostname>.local:8080` there. |
-| Join on `wlan0`, no hotspot | The hotspot closes and the Pi joins your Wi-Fi: join it with your device too and open `http://<hostname>.local:8080`. When your Wi-Fi is out of range at a start, the Pi opens the hotspot again. |
+| Hotspot on `wlan0` | Nothing changes; the hotspot opens at every start. |
+| Hotspot on `wlan0`, also join with `wlan1` | The hotspot stays; `wlan1` joins your Wi-Fi. Outpost is also at `http://<hostname>.local:8080` there. |
+| Wi-Fi network with `wlan0` | The hotspot closes and the Pi joins your Wi-Fi: join it with your device too and open `http://<hostname>.local:8080`. When your Wi-Fi is out of range at a start, the Pi opens the hotspot again. |
 
 The screen says beforehand what happens to your device's connection. If
 the Pi can't join your Wi-Fi (wrong password, out of range), it puts the
 previous settings back within about a minute: join the hotspot again and
 the setup shows what went wrong.
 
-Once applied, the step is closed for good: the browser can't change the
-Wi-Fi again (it could cut off everyone's connection). Later changes are
-made on the Pi: `sudo outpost network hotspot on wlan1` (or `off`), or
-edit `/etc/hotspot-fallback.env` ([Network and hotspot](03-network-and-hotspot.md)).
+Once applied, the step is done. Change the Wi-Fi later on the **Network**
+screen (admins): the same settings, hotspot or Wi-Fi network
+([Network](../03-modules/10-network.md#wi-fi-hotspot-or-wi-fi-network)).
 
 If the first start fails, `outpost-setup.txt` says so, with the end of the
 log (`/var/log/outpost-firstboot.log` on the Pi). It is tried again at the

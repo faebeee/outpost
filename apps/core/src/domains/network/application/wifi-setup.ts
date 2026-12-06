@@ -1,4 +1,5 @@
-// The Wi-Fi step of the first setup (Outpost OS image): the host helper's
+// The Wi-Fi settings (the first setup's Wi-Fi step of the Outpost OS image,
+// and the Network screen for admins at any time): the host helper's
 // report (hotspot.json, written as root by host/network-guard's
 // outpost-network-hotspot.sh) as the API's view, and the checks on a choice
 // before it goes to the host helper (which checks it again).
@@ -80,7 +81,7 @@ export function checkWifiChoice(
   state: WifiSetupState,
 ): WifiChoice {
   if (!state.helper) throw new ConflictException('The Wi-Fi setup needs the host helper: sudo outpost network install-guard on the Pi.');
-  if (!state.pending) throw new ConflictException('The Wi-Fi setup is done. Change the Wi-Fi on the Pi: sudo outpost network.');
+  if (!state.hotspotMode) throw new ConflictException('The hotspot fallback is not installed (host/hotspot-pi): the Wi-Fi settings need it.');
   const hotspotIface = body.hotspotInterface ?? '';
   const joinIface = body.joinInterface ?? '';
   const country = body.country ?? '';

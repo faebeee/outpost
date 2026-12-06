@@ -6,6 +6,8 @@
  * OpenAPI spec version: 1
  */
 import type { HostAddress } from './hostAddress';
+import type { SystemInfoEngine } from './systemInfoEngine';
+import type { SystemInfoRuntime } from './systemInfoRuntime';
 
 export interface SystemInfo {
   hostname: string;
@@ -19,4 +21,15 @@ export interface SystemInfo {
   /** @nullable */
   processes: number | null;
   addresses: HostAddress[];
+  /**
+     * How Outpost runs: in a container (Podman, or Docker), as a process of
+     * the host (process mode: OUTPOST_RUNTIME=processes, e.g. the Outpost OS
+     * image) or from a checkout in development (npm run dev:core).
+     */
+  runtime: SystemInfoRuntime;
+  /**
+     * The container engine when runtime is container: podman or docker (null if unknown or not a container).
+     * @nullable
+     */
+  engine: SystemInfoEngine;
 }

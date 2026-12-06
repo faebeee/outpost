@@ -77,6 +77,7 @@ host/usb-storage/        # host-level: automount a USB drive (fstab + udev)
 image/                   # the Outpost OS image: Raspberry Pi OS + Outpost, installed offline at first start
 .github/workflows/os-image.yml # CI: builds the image (arm64) per push to main (artifact) and per release
 docs/                    # the documentation (Markdown chapters), shown by Info
+assets/                  # the Outpost logos (sources); render.sh makes the app's and landing site's copies
 data/                    # gitignored default home of every *_DIR
 ```
 
@@ -275,16 +276,18 @@ guide: `docs/03-modules/14-users.md`.
   - a native tool runs with `execFile`/`spawn` and an argument list, never
     through a shell, with a timeout; its input is checked first (MACs,
     interface names, file names);
-  - what only the Pi's own scripts may do (the hotspot switch) checks
-    `SessionUser.local` and refuses every browser session, admins
+  - what only the Pi's own scripts may do (the bare hotspot switch)
+    checks `SessionUser.local` and refuses every browser session, admins
     included, and stays out of the OpenAPI document
-    (`@ApiExcludeEndpoint()`; `POST /api/network/hotspot`). The one
-    exception is the Wi-Fi step of the OS image's first setup
-    (`/api/network/wifi-setup`, admins): open only while root's
+    (`@ApiExcludeEndpoint()`; `POST /api/network/hotspot`). The Wi-Fi
+    settings (`/api/network/wifi-setup`: hotspot or a Wi-Fi network, the
+    interfaces, the country) are an admin's, like the whole Network module
+    (`"admin": true`): core only writes the request, root's
+    `outpost-network-hotspot.sh` checks every value again and puts the
+    previous settings back when the Wi-Fi can't be joined. The first setup
+    of the OS image shows them before anything else while root's
     `/var/lib/outpost-network/setup.pending` exists (made by
-    `outpost-firstboot`, removed by `outpost-network-hotspot.sh` once a
-    choice applied); the host helper checks every value again and puts the
-    previous settings back when the Wi-Fi can't be joined;
+    `outpost-firstboot`, removed once a choice applied);
   - a check followed by an `await` and then a write must check again after
     the `await` (`UsersStore.create`: the first-run setup and duplicate
     names), and a rate limit counts an attempt when it starts;

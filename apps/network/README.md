@@ -1,7 +1,12 @@
 # network
 
-Who is on the Pi's Wi-Fi hotspot. Open `http://<pi>:8080/network` to:
+The Pi's Wi-Fi and who is on its hotspot, for admins only (`"admin":
+true` in `module.json`). Open `http://<pi>:8080/network` to:
 
+- switch the Pi between its own hotspot and your Wi-Fi network (the
+  Wi-Fi card: interfaces, the Wi-Fi to join, the country), applied by the
+  host helper, which puts the previous settings back when the Wi-Fi can't
+  be joined,
 - see every device connected right now, with its MAC address, vendor
   (from the IEEE registry, offline), IP address, hostname, signal, how
   long it has been connected, traffic and link speed,
@@ -9,10 +14,13 @@ Who is on the Pi's Wi-Fi hotspot. Open `http://<pi>:8080/network` to:
 - block a device (with an optional note) and unblock it again,
 - forget a device that is gone.
 
-The hotspot is switched on the Pi only (`./install.sh` asks,
-`./manage.sh network hotspot on|off`), never from the web app: core's
-endpoint for it accepts only the scripts' local token (no browser session,
-not even an admin's).
+The Wi-Fi card (`WifiCard` in `apps/web/src/features/network/WifiSetup.tsx`,
+also the first setup's Wi-Fi step of the OS image) sends the settings to
+`POST /api/network/wifi-setup`; core writes `wifi-setup.request` and root's
+`outpost-network-hotspot.sh` checks every value again, writes
+`/etc/hotspot-fallback.env` and runs `hotspot-fallback.sh --apply`. The bare
+hotspot switch (`./manage.sh network hotspot on|off`) stays the scripts':
+its endpoint accepts only the local token, no browser session.
 
 The device you are using is marked YOU; blocking it asks first.
 

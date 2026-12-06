@@ -1,9 +1,10 @@
 # Network
 
-Network shows who is on the Pi's Wi-Fi hotspot and lets you block a
-device. Open it with Network in the module nav (`/network`). Switching the
-hotspot itself is not in the web app: that is done on the Pi (see
-[Switching the hotspot on and off](#switching-the-hotspot-on-and-off)).
+Network sets how the Pi uses its Wi-Fi (its own hotspot or your Wi-Fi
+network), shows who is on the hotspot and lets you block a device. Open it
+with Network in the module nav (`/network`). The whole module is for
+admins only: other accounts don't see it, and core refuses its API to them
+(see [Users and login](14-users.md#admins-and-users)).
 
 The hotspot is the Wi-Fi network the Pi opens when its preferred Wi-Fi is
 not in range (see
@@ -87,58 +88,61 @@ it. If the screen says `Blocking is not enforced`, install it on the Pi:
 ./manage.sh network install-guard
 ```
 
-## Switching the hotspot on and off
+## Wi-Fi: hotspot or Wi-Fi network
 
-The screen shows whether the hotspot runs, but it can't switch it: on
-purpose, nobody can turn the hotspot off from a browser and cut everyone
-off. It is switched on the Pi:
+The **Wi-Fi** card on top of the screen shows what each Wi-Fi interface of
+the Pi does now (`wlan0: hotspot Outpost`, `wlan1: connected to Home`) and
+switches between two modes:
+
+- **Hotspot**: the Pi runs its own Wi-Fi at every start; phones and
+  laptops join it. With two Wi-Fi interfaces (a USB Wi-Fi stick adds one)
+  choose which one runs it, and switch on **Also join a Wi-Fi** to let the
+  other one join your Wi-Fi at the same time, e.g. for internet.
+- **Wi-Fi network**: the Pi joins your Wi-Fi (its name and password; the
+  networks seen nearby are offered, **Look again** searches again, an
+  empty password takes the one the Pi saved for it). When your Wi-Fi is
+  out of range at a start, the Pi opens the hotspot instead, so you can
+  always reach it.
+
+The card also sets the **Wi-Fi country** (which channels the Wi-Fi may
+use; required by law). Before you apply, it says what happens to your
+device's connection: switching to **Wi-Fi network** closes the hotspot,
+so join your Wi-Fi with your device too and open
+`http://<hostname>.local:8080`.
+
+**Apply** hands the settings to the Pi's network helper, which applies
+them within a minute. If the Pi can't join your Wi-Fi (wrong password, out
+of range), it puts the previous settings back, the hotspot returns, and
+the card shows what went wrong. The settings last across restarts
+(`/etc/hotspot-fallback.env`, see
+[Network and hotspot](../02-installation/03-network-and-hotspot.md#wi-fi-hotspot-fallback)).
+Changes are listed in the activity log.
+
+The card needs the network helper (`./manage.sh network install-guard`)
+and the hotspot fallback (`host/hotspot-pi`); without them it says which
+one is missing. The Outpost OS image has both.
+
+On the Pi, without the browser:
 
 - `./install.sh` asks `Network: Wi-Fi hotspot`: **Leave it as it is** (the
-  default, also with `--yes` and during `./update.sh`), **On** or **Off**.
-  For **On** it then asks `the hotspot's Wi-Fi interface`, listing each
-  Wi-Fi interface of the Pi with its state (`hotspot`, `connected to
-  <network>`, `not connected`); with only one, that one is used. The hotspot
-  starts on it (moving there if it runs on another interface), it becomes
-  the hotspot's interface at boot (`WIFI_IFACE` in
-  `/etc/hotspot-fallback.env`) and the one this screen watches
-  (`NETWORK_IFACE`). With **Leave it as it is** and the hotspot off, the
-  question only sets the interface this screen watches. The choice is
-  applied at the very end of the install, after Outpost is up, since
-  switching drops every device on the hotspot, maybe also the SSH session
-  you are installing over.
+  default, also with `--yes` and during `./update.sh`), **On** or **Off**,
+  and for **On** the hotspot's Wi-Fi interface. The choice is applied at
+  the very end of the install, since switching drops every device on the
+  hotspot, maybe also the SSH session you are installing over.
 - `./manage.sh network hotspot on` or `off`, any time; `on wlan1` starts it
-  on that Wi-Fi interface.
-- On the Outpost OS image, the first setup in the browser asks once,
-  right after the admin account, which Wi-Fi interface runs the hotspot
-  and which joins a Wi-Fi ([Choose the Wi-Fi](../02-installation/05-os-image.md#choose-the-wi-fi)).
-  It is the only time the browser switches the hotspot: once applied, the
-  step is closed.
+  on that Wi-Fi interface. This lasts until the next start: at boot the
+  hotspot fallback decides again from its settings.
 
-- **Off**: every device on the hotspot loses its connection. The Pi joins
-  its preferred Wi-Fi if it is in range. You need another way to reach the
-  Pi (a cable or the preferred Wi-Fi) to turn it back on.
-- **On**: the Pi opens the hotspot, even if its preferred Wi-Fi is in
-  range. If the Pi was connected to a Wi-Fi network, it leaves it.
-
-Switching takes a few seconds and lasts until the next boot: at boot the
-hotspot fallback decides again (see
-[Network and hotspot](../02-installation/03-network-and-hotspot.md#wi-fi-hotspot-fallback)).
-It needs the same helper as blocking, and the hotspot from that page. If
-the helper is missing (or from an older version), install it:
-
-```bash
-./manage.sh network install-guard
-```
-
-If switching fails, see `journalctl -u outpost-network-hotspot.service` on
-the Pi. Without `host/hotspot-pi` there is no hotspot to switch on.
+If applying fails, see `journalctl -u outpost-network-hotspot.service` on
+the Pi.
 
 ## Banners
 
 - `No hotspot found`: the Pi has no Wi-Fi interface in access-point mode
   (or none named `NETWORK_IFACE`). On a Mac there is never a hotspot.
 - `Hotspot is off`: the Pi is connected to another Wi-Fi as a client, so
-  nobody can join it. Devices seen before are still listed.
+  nobody can join it. Devices seen before are still listed. Switch to
+  **Hotspot** in the Wi-Fi card.
 - `Blocking is not enforced`: the blocking helper is not installed.
 - `Blocking helper failed`: its last run failed; the message and
   `journalctl -u outpost-network-guard.service` say why.

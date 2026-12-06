@@ -432,9 +432,16 @@
   gap: var(--space-4);
 }
 
-.boot .il {
+.boot .il,
+.boot-logo {
   width: 140px;
   animation: op-crt 500ms var(--ease-out) both;
+}
+
+/* the Outpost logo (apps/web/public/logo.webp): it carries the name */
+.boot-logo {
+  width: 180px;
+  height: auto;
 }
 
 .boot-name {

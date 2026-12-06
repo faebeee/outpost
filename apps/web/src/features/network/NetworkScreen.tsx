@@ -23,10 +23,11 @@ import { duration, monogram, signalText, title } from "./format";
 import "./network.css";
 import { formatDate, useT } from "../../app/i18n";
 import { networkMessages } from "./messages";
+import { WifiCard } from "./WifiSetup";
 
 const POLL_MS = 5000;
 
-/** Network: the devices on the Pi's Wi-Fi hotspot, inspect and block them. */
+/** Network (admins only): the Pi's Wi-Fi settings, the devices on its hotspot, inspect and block them. */
 export function NetworkScreen() {
   const t = useT(networkMessages);
   const running = isRunning(useModule("network"));
@@ -51,7 +52,10 @@ export function NetworkScreen() {
   return (
     <Screen module="network" title={t("title")} context={running ? context : undefined}>
       <ModuleGate id="network">
-        <Devices status={status} />
+        <div className="vstack">
+          <WifiCard />
+          <Devices status={status} />
+        </div>
       </ModuleGate>
     </Screen>
   );
@@ -69,8 +73,7 @@ function StatusBanners({ status }: { status: NetworkStatus }) {
         </Banner>
       ) : status.mode !== "ap" ? (
         <Banner tone="info" title={t("hotspotOff")}>
-          {t("clientMode", { iface: status.interface ?? "", ssid: status.ssid ? `“${status.ssid}”` : t("aWifi") })}{" "}
-          <code>./install.sh</code> {t("or")} <code>./manage.sh network hotspot on</code>.
+          {t("clientMode", { iface: status.interface ?? "", ssid: status.ssid ? `“${status.ssid}”` : t("aWifi") })}
         </Banner>
       ) : null}
       {!e.installed ? (

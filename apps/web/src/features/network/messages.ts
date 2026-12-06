@@ -21,9 +21,8 @@ export const networkMessages = defineMessages({
     noTools: "This host has no Wi-Fi tools (on macOS there is no hotspot to watch).",
     hotspotOff: "Hotspot is off",
     clientMode:
-      "{iface} is connected to {ssid} as a client, so no devices can join the Pi. Devices seen before are still listed. The hotspot is switched on the Pi:",
+      "{iface} is connected to {ssid} as a client, so no devices can join the Pi. Devices seen before are still listed. Switch to the hotspot under Wi-Fi above.",
     aWifi: "a Wi-Fi network",
-    or: "or",
     notEnforced: "Blocking is not enforced",
     notEnforcedBody: "Blocked devices are listed, but nothing stops them until the blocking helper is installed on the Pi:",
     helperFailed: "Blocking helper failed",
@@ -104,9 +103,8 @@ export const networkMessages = defineMessages({
     noTools: "Dieser Host hat keine WLAN-Werkzeuge (unter macOS gibt es keinen Hotspot zu beobachten).",
     hotspotOff: "Hotspot ist aus",
     clientMode:
-      "{iface} ist als Client mit {ssid} verbunden, also kann sich kein Gerät mit dem Pi verbinden. Früher gesehene Geräte bleiben aufgelistet. Der Hotspot wird auf dem Pi eingeschaltet:",
+      "{iface} ist als Client mit {ssid} verbunden, also kann sich kein Gerät mit dem Pi verbinden. Früher gesehene Geräte bleiben aufgelistet. Wechsle oben unter WLAN zum Hotspot.",
     aWifi: "einem WLAN",
-    or: "oder",
     notEnforced: "Sperren wird nicht durchgesetzt",
     notEnforcedBody: "Gesperrte Geräte werden aufgelistet, aber nichts hält sie auf, bis der Sperr-Helfer auf dem Pi installiert ist:",
     helperFailed: "Sperr-Helfer fehlgeschlagen",
@@ -187,9 +185,8 @@ export const networkMessages = defineMessages({
     noTools: "Cet hôte n'a pas d'outils Wi-Fi (sur macOS, il n'y a pas de point d'accès à surveiller).",
     hotspotOff: "Le point d'accès est éteint",
     clientMode:
-      "{iface} est connecté à {ssid} en tant que client : aucun appareil ne peut rejoindre le Pi. Les appareils déjà vus restent listés. Le point d'accès s'allume sur le Pi :",
+      "{iface} est connecté à {ssid} en tant que client : aucun appareil ne peut rejoindre le Pi. Les appareils déjà vus restent listés. Passez au point d'accès sous Wi-Fi, plus haut.",
     aWifi: "un réseau Wi-Fi",
-    or: "ou",
     notEnforced: "Le blocage n'est pas appliqué",
     notEnforcedBody: "Les appareils bloqués sont listés, mais rien ne les arrête tant que l'assistant de blocage n'est pas installé sur le Pi :",
     helperFailed: "L'assistant de blocage a échoué",
@@ -270,9 +267,8 @@ export const networkMessages = defineMessages({
     noTools: "Questo host non ha strumenti Wi-Fi (su macOS non c'è nessun hotspot da osservare).",
     hotspotOff: "L'hotspot è spento",
     clientMode:
-      "{iface} è connesso a {ssid} come client, quindi nessun dispositivo può collegarsi al Pi. I dispositivi visti prima restano in elenco. L'hotspot si accende sul Pi:",
+      "{iface} è connesso a {ssid} come client, quindi nessun dispositivo può collegarsi al Pi. I dispositivi visti prima restano in elenco. Passa all'hotspot sotto Wi-Fi, più in alto.",
     aWifi: "una rete Wi-Fi",
-    or: "o",
     notEnforced: "Il blocco non è applicato",
     notEnforcedBody: "I dispositivi bloccati sono elencati, ma niente li ferma finché l'helper di blocco non è installato sul Pi:",
     helperFailed: "L'helper di blocco non ha funzionato",

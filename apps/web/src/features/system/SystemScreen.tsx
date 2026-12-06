@@ -1,4 +1,4 @@
-import type { HistoryPoint, PowerEvent, Snapshot } from "@outpost/api-client";
+import type { HistoryPoint, PowerEvent, Snapshot, SystemInfo } from "@outpost/api-client";
 import { utcClock, utcDate } from "@outpost/ui/outpost.js";
 import { ago } from "../../app/format";
 import { useEffect, useState } from "react";
@@ -34,6 +34,18 @@ import { systemMessages } from "./messages";
 import { ModuleSwitches } from "../modules/ModuleSwitches";
 
 type ST = T<(typeof systemMessages)["en"]>;
+
+/** How Outpost runs, in full: "Container (podman)", "Process mode (no containers)", ... */
+function runtimeLabel(sys: SystemInfo, tr: ST): string {
+  if (sys.runtime === "container") return sys.engine ? tr("rtContainer", { engine: sys.engine }) : tr("rtContainerAny");
+  return tr(sys.runtime === "processes" ? "rtProcesses" : "rtDevelopment");
+}
+
+/** The same for the context line: "Podman", "Docker", "Process mode", "Development". */
+function runtimeShort(sys: SystemInfo, tr: ST): string {
+  if (sys.runtime === "container") return sys.engine === "docker" ? "Docker" : sys.engine === "podman" ? "Podman" : tr("rtContainerAny");
+  return tr(sys.runtime === "processes" ? "rtProcessesShort" : "rtDevelopmentShort");
+}
 
 const RANGE_KEY = "pi-monitor-range";
 function readRange(): Range {
@@ -103,7 +115,9 @@ export function SystemScreen() {
     </div>
   );
   const context = s
-    ? [s.system.model || t("unknownHardware"), s.system.os, t("upFor", { time: fmtUptime(s.system.uptimeSec) })].filter(Boolean).join(" · ")
+    ? [s.system.model || t("unknownHardware"), s.system.os, runtimeShort(s.system, t), t("upFor", { time: fmtUptime(s.system.uptimeSec) })]
+        .filter(Boolean)
+        .join(" · ")
     : t("waiting");
 
   return (
@@ -569,6 +583,7 @@ function Dashboard({
               [tr("os"), sys.os],
               [tr("kernel"), sys.kernel],
               [tr("arch"), sys.arch],
+              [tr("runsAs"), runtimeLabel(sys, tr)],
               [tr("uptime"), fmtUptime(sys.uptimeSec)],
               [tr("processes"), sys.processes],
               [tr("lastUpdate"), `${utcDate(s.ts)} ${utcClock(s.ts)}`],

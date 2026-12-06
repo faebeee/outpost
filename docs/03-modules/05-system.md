@@ -6,7 +6,9 @@ It is part of core, so it is always on. Open it with System in the module
 nav (`/system`). Only admins can open it (see [Users and login](14-users.md#admins-and-users)).
 
 The header shows the Pi's hostname. The context line shows the model, the
-operating system and the uptime. Values refresh every 2 seconds
+operating system, how Outpost runs (`Podman` or `Docker` in a container,
+`Process mode` without containers, `Development` from a checkout) and the
+uptime. Values refresh every 2 seconds
 (`SAMPLE_INTERVAL_MS`); containers and connections every 5 seconds.
 
 ## Status and banners
@@ -71,7 +73,7 @@ into it.
 | Modules on this Pi | Every optional module with its badge and an on/off switch. See below |
 | Apps and containers | Every container on the Pi: module, state, health, path or ports, uptime, CPU, memory and image |
 | Connections | Open ports and active network connections |
-| System | Hostname, model, OS, kernel, architecture, uptime, processes and the time of the last reading |
+| System | Hostname, model, OS, kernel, architecture, how Outpost runs (container and its engine, process mode or development), uptime, processes and the time of the last reading |
 | Version | The installed version, the newest release, when the update check last reached GitHub and its last error. CHECK NOW asks at once; WHAT'S NEW shows the release notes. See [Updating](../04-operations/02-updating.md#the-update-banner) |
 | Backup | A zip of the accounts, notes, missions and everything else you can't download again, and restoring one. See below |
 | Install on another device | A zip of this Outpost without its data, to install it on a new device without internet. See below |

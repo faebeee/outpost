@@ -1,5 +1,7 @@
 # Outpost
 
+![Outpost: off the grid, on the map](assets/outpost-logo-horizontal.png)
+
 > **Documentation:** [`docs/`](docs/README.md), plain Markdown in chapters,
 > also shown in the app under **Info** (`/info`). Start there; it works
 > without the app too.
@@ -33,7 +35,7 @@ and off on the System screen.
 | [Sync](apps/sync/README.md) (core) | `/sync` | `/api/sync` | | Share board posts, supplies, files, map regions and books with another outpost: paired devices over the network, or bundles on a USB drive. Admins only. |
 | [Maps](apps/maps/README.md) (core) | `/maps` | `/api/maps` | | Self-hosted vector maps: download a region once, then pan, zoom and search with no internet connection. |
 | [Assistant](apps/assistant/README.md) (core) | `/assistant` | `/api/assistant` | | Ask a language model through the Ollama installed on the Pi, without internet; only its models are listed. Shown once `./install.sh` found Ollama and you said yes. |
-| [Network](apps/network/README.md) (core) | `/network` | `/api/network` | | Who is on the Pi's Wi-Fi hotspot: MAC address, vendor (offline IEEE registry), IP, hostname, signal, traffic; block and unblock devices, switch the hotspot on and off (through the host helper [`host/network-guard`](host/network-guard)). |
+| [Network](apps/network/README.md) (core) | `/network` | `/api/network` | | The Pi's Wi-Fi (hotspot or a Wi-Fi network, interfaces, country) and who is on the hotspot: MAC address, vendor (offline IEEE registry), IP, hostname, signal, traffic; block and unblock devices (through the host helper [`host/network-guard`](host/network-guard)). Admins only. |
 | [Files](apps/files/README.md) (core) | `/files` | `/api/files` | | A shared folder for everyone on the Pi's network: upload, download, folders, rename; uploads and downloads stream through `/api/files/raw/`. |
 | [Board](apps/board/README.md) (core) | `/board` | `/api/board` | | Notice board: notices, needs, offers and check-ins; needs and offers can be marked done. |
 | [Supplies](apps/supplies/README.md) (core) | `/supplies` | `/api/supplies` | | The household's emergency stock: what, how much, where, best-before dates; warns about expired, expiring and low items and says how many days the water lasts. |

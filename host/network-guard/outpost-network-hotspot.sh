@@ -16,9 +16,10 @@
 #   off:  takes the hotspot profile down. NetworkManager then joins the
 #         preferred Wi-Fi by itself if it is in range.
 #
-#   wifi: the Wi-Fi step of the first setup in the browser (only while
-#         /var/lib/outpost-network/setup.pending exists, made by the Outpost
-#         OS image's first start): the Wi-Fi country, which interface runs
+#   wifi: the Wi-Fi settings an admin chose in the browser (the Network
+#         screen, or the Wi-Fi step of the Outpost OS image's first setup,
+#         due while /var/lib/outpost-network/setup.pending exists and
+#         closed once a choice applied): the Wi-Fi country, which interface runs
 #         the hotspot and which joins a Wi-Fi, from
 #         <NETWORK_DATA_DIR>/wifi-setup.request
 #         (KEY=VALUE, mode 600, removed once read). Written to
@@ -78,7 +79,8 @@ REQUEST_FILE="$DATA_DIR/hotspot.request"
 WIFI_REQUEST_FILE="$DATA_DIR/wifi-setup.request"
 STATUS="$DATA_DIR/hotspot.json"
 FALLBACK_ENV="/etc/hotspot-fallback.env"
-# root's own: whether the first setup's Wi-Fi step is due, the last networks seen
+# root's own: whether the first setup's Wi-Fi step is due (the browser shows
+# it before anything else), the last networks seen
 STATE_DIR="/var/lib/outpost-network"
 SETUP_PENDING="$STATE_DIR/setup.pending"
 NETWORKS_CACHE="$STATE_DIR/networks"
@@ -275,7 +277,6 @@ apply_wifi_setup() {
     out=""
     [[ -f "$WIFI_REQUEST_FILE" && ! -L "$WIFI_REQUEST_FILE" ]] && out="$(head -c 1024 "$WIFI_REQUEST_FILE")"
     rm -f "$WIFI_REQUEST_FILE"
-    [[ -f "$SETUP_PENDING" ]] || fail wifi "The Wi-Fi setup is only open during the first setup (sudo outpost network ... on the Pi otherwise)."
     [[ -n "$out" ]] || fail wifi "No Wi-Fi settings to apply (wifi-setup.request is missing)."
     while IFS= read -r line; do
         [[ "$line" =~ ^([A-Z_]+)=(.*)$ ]] || continue

@@ -45,7 +45,7 @@ on the home page.
 |---|---|---|
 | Home | `/` | The dashboard: condition, map, alerts, system health, log, board, missions and supplies. |
 | Maps | `/maps` | Self-hosted vector maps: download a region once, then pan, zoom and search without internet. |
-| Network | `/network` | Who is on the Pi's Wi-Fi hotspot: MAC address, vendor, IP, signal; block and unblock devices. |
+| Network | `/network` | The Pi's Wi-Fi, hotspot or your Wi-Fi network, and who is on the hotspot: MAC address, vendor, IP, signal; block and unblock devices. Admins only. |
 | Files | `/files` | A shared folder on the Pi: upload, download and share files with everyone on its network. |
 | Board | `/board` | Notice board: news, needs, offers and check-ins of everyone on the Pi's network. |
 | Supplies | `/supplies` | Your emergency stock: what, how much, where, best-before dates, and how long the water lasts. |

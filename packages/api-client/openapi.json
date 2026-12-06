@@ -1833,7 +1833,7 @@
             }
           }
         },
-        "summary": "The Wi-Fi step's choice: which interface runs the hotspot and which\njoins a Wi-Fi. Only while the step is due (409 after); the host helper\napplies it a few seconds later and puts the previous settings back when\nthe Wi-Fi can't be joined. Admins.",
+        "summary": "New Wi-Fi settings: which interface runs the hotspot and which joins a\nWi-Fi (none for the hotspot: the Pi joins the Wi-Fi and opens the\nhotspot only when it is out of range), and the country. The host helper\napplies them a few seconds later and puts the previous settings back\nwhen the Wi-Fi can't be joined (409 without it). Admins.",
         "tags": [
           "network"
         ]
@@ -1865,7 +1865,7 @@
             }
           }
         },
-        "summary": "Looks for Wi-Fi networks nearby again (only while the Wi-Fi step is due). Admins.",
+        "summary": "Looks for Wi-Fi networks nearby again (with an interface that doesn't run the hotspot). Admins.",
         "tags": [
           "network"
         ]
@@ -4772,6 +4772,24 @@
             "items": {
               "$ref": "#/components/schemas/HostAddress"
             }
+          },
+          "runtime": {
+            "type": "string",
+            "description": "How Outpost runs: in a container (Podman, or Docker), as a process of\nthe host (process mode: OUTPOST_RUNTIME=processes, e.g. the Outpost OS\nimage) or from a checkout in development (npm run dev:core).",
+            "enum": [
+              "processes",
+              "container",
+              "development"
+            ]
+          },
+          "engine": {
+            "type": "string",
+            "nullable": true,
+            "description": "The container engine when runtime is container: podman or docker (null if unknown or not a container).",
+            "enum": [
+              "podman",
+              "docker"
+            ]
           }
         },
         "required": [
@@ -4782,7 +4800,9 @@
           "arch",
           "uptimeSec",
           "processes",
-          "addresses"
+          "addresses",
+          "runtime",
+          "engine"
         ]
       },
       "CpuInfo": {

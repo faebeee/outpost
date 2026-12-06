@@ -3,11 +3,12 @@
   "num": 3,
   "label": "Network",
   "icon": "signal",
-  "description": "Who is on the Pi's Wi-Fi hotspot: MAC address, vendor, signal, and a block switch per device.",
+  "description": "The Pi's Wi-Fi: hotspot or your Wi-Fi network, and who is on the hotspot (MAC address, vendor, signal, a block switch per device). Admins only.",
   "service": "core",
   "path": "/network/",
   "dirs": ["NETWORK_DATA_DIR"],
   "optional": true,
   "requires": [],
-  "dependsOn": []
+  "dependsOn": [],
+  "admin": true
 }

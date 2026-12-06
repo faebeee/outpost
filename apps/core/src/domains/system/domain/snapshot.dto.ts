@@ -17,6 +17,14 @@ export class SystemInfo {
   uptimeSec!: number;
   processes!: number | null;
   addresses!: HostAddress[];
+  /**
+   * How Outpost runs: in a container (Podman, or Docker), as a process of
+   * the host (process mode: OUTPOST_RUNTIME=processes, e.g. the Outpost OS
+   * image) or from a checkout in development (npm run dev:core).
+   */
+  runtime!: 'container' | 'processes' | 'development';
+  /** The container engine when runtime is container: podman or docker (null if unknown or not a container). */
+  engine!: 'podman' | 'docker' | null;
 }
 
 export class CpuInfo {

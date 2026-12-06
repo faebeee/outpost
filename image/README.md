@@ -116,7 +116,8 @@ first start), `xz`.
    as root, the Network guard, which reports the interfaces and networks
    (`hotspot.json`). In the browser, after the admin account,
    `WifiSetupGate` (`apps/web/src/features/network/WifiSetup.tsx`) asks
-   for each interface's role and sends it to `/api/network/wifi-setup`;
+   for the mode (hotspot or Wi-Fi network) and sends it to
+   `/api/network/wifi-setup` (later the Network screen's Wi-Fi card does);
    core writes `wifi-setup.request` and `hotspot.request` ("wifi"), and
    root's `outpost-network-hotspot.sh` writes the fallback config, runs
    `hotspot-fallback.sh --apply`, and either closes the step or puts the

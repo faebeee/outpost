@@ -6,7 +6,7 @@ import {
   type WifiSetupState,
 } from "@outpost/api-client";
 import { toast } from "@outpost/ui/outpost.js";
-import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { AuthFrame, useMe } from "../../app/auth";
 import { useLocale, useT } from "../../app/i18n";
 import { Rich } from "../../app/Rich";
@@ -15,23 +15,61 @@ import { browserCountry, countries, isCountry } from "./countries";
 import { wifiSetupMessages } from "./wifiSetupMessages";
 import "./wifiSetup.css";
 
-type Role = "hotspot" | "join" | "off";
+type Mode = "hotspot" | "wifi";
 
 /**
  * The Wi-Fi step of the first setup (Outpost OS image): its first start
  * opened the hotspot whatever Wi-Fi the Pi has; once the admin account
- * exists, this asks which interface keeps running it and which joins a
- * Wi-Fi, until core (the host helper's report) says it was applied. Only
- * admins, only with the Network module; anything else (no module, an
- * outpost installed with install.sh) goes straight to the app.
+ * exists, this asks whether the Pi keeps the hotspot or joins a Wi-Fi
+ * network, until core (the host helper's report) says a choice applied.
+ * Only admins, only with the Network module; anything else (no module, an
+ * outpost installed with install.sh) goes straight to the app. Later the
+ * same settings are on the Network screen (WifiCard).
  */
 export function WifiSetupGate({ children }: { children: ReactNode }) {
+  const t = useT(wifiSetupMessages);
   const { isAdmin } = useMe();
   const q = useNetworkWifiSetupState({ query: { enabled: isAdmin, retry: false, refetchOnWindowFocus: false } });
   if (!isAdmin) return <>{children}</>;
   if (q.isPending) return null;
-  if (q.data?.pending) return <WifiSetupScreen state={q.data} />;
+  if (q.data?.pending) {
+    return (
+      <AuthFrame title={t("title")}>
+        <WifiForm initial={q.data} setup />
+      </AuthFrame>
+    );
+  }
   return <>{children}</>;
+}
+
+/** The Wi-Fi settings on the Network screen (admins: the whole module is theirs). */
+export function WifiCard() {
+  const t = useT(wifiSetupMessages);
+  const q = useNetworkWifiSetupState({ query: { retry: false, refetchOnWindowFocus: false } });
+  const s = q.data;
+  return (
+    <article className="card wifi-card">
+      <div className="card-head">
+        <h2 className="h2">{t("cardTitle")}</h2>
+      </div>
+      {q.error && (
+        <Banner tone="crit" title={t("failed")}>
+          {message(q.error)}
+        </Banner>
+      )}
+      {s && !s.helper && (
+        <Banner tone="info" title={t("noHelper")}>
+          <Rich text={t("noHelperBody")} />
+        </Banner>
+      )}
+      {s?.helper && !s.hotspotMode && (
+        <Banner tone="info" title={t("noFallback")}>
+          <Rich text={t("noFallbackBody")} />
+        </Banner>
+      )}
+      {s?.helper && s.hotspotMode && <WifiForm initial={s} />}
+    </article>
+  );
 }
 
 const message = (err: unknown) => (err instanceof ApiError || err instanceof Error ? err.message : String(err));
@@ -39,17 +77,31 @@ const message = (err: unknown) => (err instanceof ApiError || err instanceof Err
 /** The address of Outpost on the joined Wi-Fi. */
 const joinedUrl = (s: WifiSetupState) => `http://${s.hostname ?? "outpost"}.local:${s.port}`;
 
-function initialRoles(s: WifiSetupState): Record<string, Role> {
-  const hotspot = s.hotspotInterface ?? s.interfaces.find((i) => i.hotspot)?.name ?? s.interfaces[0]?.name;
-  const roles: Record<string, Role> = {};
-  for (const i of s.interfaces) roles[i.name] = i.name === hotspot ? "hotspot" : "off";
-  // a Wi-Fi from outpost.conf (or set before): offered on a second interface
-  const spare = s.interfaces.find((i) => roles[i.name] === "off");
-  if (s.joinSsid && spare) roles[spare.name] = "join";
-  return roles;
+/** The settings as they are: hotspot mode unless the Pi joins a Wi-Fi without a hotspot of its own. */
+function initialChoice(s: WifiSetupState) {
+  const names = s.interfaces.map((i) => i.name);
+  const hotspotNow = s.interfaces.find((i) => i.hotspot)?.name;
+  const first = names[0] ?? "";
+  const mode: Mode = s.hotspotMode === "fallback" && !!s.joinSsid && !s.pending ? "wifi" : "hotspot";
+  const hotspotIface = (mode === "hotspot" ? s.hotspotInterface : null) ?? hotspotNow ?? first;
+  const other = names.find((n) => n !== hotspotIface) ?? "";
+  return {
+    mode,
+    hotspotIface,
+    // hotspot mode with a second interface: it may join a Wi-Fi too
+    alsoJoin: mode === "hotspot" && !!s.joinSsid && !!s.joinInterface && s.joinInterface !== hotspotIface,
+    extraIface: s.joinInterface && s.joinInterface !== hotspotIface ? s.joinInterface : other,
+    joinIface: (mode === "wifi" ? s.joinInterface : null) ?? s.hotspotInterface ?? first,
+  };
 }
 
-function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
+/**
+ * The Wi-Fi settings: hotspot or a Wi-Fi network, the interfaces, the Wi-Fi
+ * to join and the country. Sent to core, applied by root's host helper a
+ * few seconds later (the previous settings come back when the Wi-Fi can't
+ * be joined); polls until it answered.
+ */
+function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?: boolean }) {
   const t = useT(wifiSetupMessages);
   const locale = useLocale();
   const id = useId();
@@ -64,7 +116,7 @@ function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
     },
   });
   const s = q.data ?? initial;
-  const [roles, setRoles] = useState<Record<string, Role>>(() => initialRoles(initial));
+  const [choice, setChoice] = useState(() => initialChoice(initial));
   const [ssid, setSsid] = useState(initial.joinSsid ?? "");
   const [password, setPassword] = useState("");
   // the Pi's own, else a guess from the browser's language settings (de-CH)
@@ -74,52 +126,76 @@ function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
   // what this device should do once it went out, worked out before (the link may be gone then)
   const [after, setAfter] = useState<string[]>([]);
 
-  // the host helper answered the choice: an error brings the form back;
-  // success closes the step (the gate then shows the app)
+  // the host helper answered: an error brings the form back; success closes
+  // the first setup's step (the gate then shows the app) or the card's wait
   const answered = sent !== null && !s.applying && (s.appliedAt ?? 0) >= sent;
-  const pending = s.pending;
   const answerError = s.error;
-  const failedText = t("failed");
   const doneText = t("done");
   useEffect(() => {
     if (!answered) return;
-    if (pending) {
-      setError(answerError ?? failedText);
-      setSent(null);
+    if (answerError) {
+      setError(answerError);
     } else {
       toast(doneText);
+      setPassword("");
     }
-  }, [answered, pending, answerError, failedText, doneText]);
+    setSent(null);
+  }, [answered, answerError, doneText]);
 
-  const role = (iface: string): Role => roles[iface] ?? "off";
-  const setRole = (iface: string, r: Role) =>
-    setRoles((old) => {
-      const next: Record<string, Role> = {};
-      // one hotspot and one joined Wi-Fi at most: the one chosen last wins
-      for (const [k, v] of Object.entries(old)) next[k] = r !== "off" && v === r ? "off" : v;
-      next[iface] = r;
-      return next;
-    });
-
-  const hotspotIface = s.interfaces.find((i) => role(i.name) === "hotspot")?.name ?? null;
-  const joinIface = s.interfaces.find((i) => role(i.name) === "join")?.name ?? null;
-  const currentHotspot = s.interfaces.find((i) => i.hotspot)?.name ?? s.hotspotInterface;
+  const set = (patch: Partial<ReturnType<typeof initialChoice>>) => setChoice((c) => ({ ...c, ...patch }));
+  const names = s.interfaces.map((i) => i.name);
+  const two = names.length >= 2;
+  const others = names.filter((n) => n !== choice.hotspotIface);
+  const hotspotIface = choice.mode === "hotspot" ? choice.hotspotIface || null : null;
+  const joinIface =
+    choice.mode === "wifi"
+      ? choice.joinIface || null
+      : choice.alsoJoin && two
+        ? others.includes(choice.extraIface)
+          ? choice.extraIface
+          : (others[0] ?? null)
+        : null;
+  const currentHotspot = s.interfaces.find((i) => i.hotspot)?.name ?? null;
   const known = s.networks.find((n) => n.ssid === ssid);
   const saved = !!ssid && ssid === s.joinSsid;
   const wifi = ssid || t("wifiName");
+  const hotspotName = s.hotspotSsid ?? "Outpost";
 
-  // what happens to this device's connection (it is most likely on the hotspot)
+  // what happens to this device's connection (it may well be on the hotspot)
   const effects: string[] = [];
   if (!hotspotIface && joinIface) {
     effects.push(t("closes", { wifi, url: joinedUrl(s) }), t("fallbackNote", { wifi }));
-  } else if (hotspotIface && hotspotIface !== currentHotspot) {
-    effects.push(t("moves", { iface: hotspotIface, ssid: s.hotspotSsid ?? "Outpost" }));
+  } else if (hotspotIface && currentHotspot && hotspotIface !== currentHotspot) {
+    effects.push(t("moves", { iface: hotspotIface, ssid: hotspotName }));
+  } else if (hotspotIface && !currentHotspot) {
+    effects.push(t("opens", { iface: hotspotIface, ssid: hotspotName }));
   } else if (hotspotIface) {
     effects.push(t("keep", { iface: hotspotIface }));
   }
   if (hotspotIface && joinIface && ssid) effects.push(t("joinedUrl", { wifi, url: joinedUrl(s) }));
 
   const valid = isCountry(country) && (!!hotspotIface || !!joinIface) && (!joinIface || !!ssid.trim());
+
+  /** "wlan0 · runs the hotspot now" */
+  const ifaceLabel = (name: string) => {
+    const i = s.interfaces.find((x) => x.name === name);
+    const now = !i ? "" : i.hotspot ? t("nowHotspot") : i.connection ? t("nowConnected", { name: i.connection }) : i.state;
+    return now ? `${name} · ${now}` : name;
+  };
+  const ifaceSelect = (key: string, value: string, options: string[], onChange: (v: string) => void, label: string) => (
+    <div className="field">
+      <label className="label" htmlFor={`${id}-${key}`}>
+        {label}
+      </label>
+      <select id={`${id}-${key}`} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((n) => (
+          <option key={n} value={n}>
+            {ifaceLabel(n)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 
   const scan = async () => {
     try {
@@ -146,7 +222,6 @@ function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
       });
       setAfter(effects);
       setSent(at);
-      setPassword("");
     } catch (err) {
       setError(message(err));
     } finally {
@@ -156,136 +231,168 @@ function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
 
   if (sent !== null) {
     return (
-      <AuthFrame title={t("title")}>
-        <div className="auth-form" aria-live="polite">
-          <Banner tone="info" title={t("sentTitle")}>
-            {t("sentBody")}
-          </Banner>
-          {after.map((line) => (
-            <p key={line} className="body-sm">
-              <Rich text={line} />
-            </p>
-          ))}
-        </div>
-      </AuthFrame>
+      <div className="auth-form" aria-live="polite">
+        <Banner tone="info" title={t("sentTitle")}>
+          {t("sentBody")}
+        </Banner>
+        {after.map((line) => (
+          <p key={line} className="body-sm">
+            <Rich text={line} />
+          </p>
+        ))}
+      </div>
     );
   }
 
   return (
-    <AuthFrame title={t("title")}>
-      <form className="auth-form" onSubmit={(e) => void submit(e)}>
-        <h2 className="h2">{t("heading")}</h2>
-        <p className="body-sm fg2">{t("intro")}</p>
+    <form className="auth-form wifi-form" onSubmit={(e) => void submit(e)}>
+      {setup && (
+        <>
+          <h2 className="h2">{t("heading")}</h2>
+          <p className="body-sm fg2">{t("intro")}</p>
+        </>
+      )}
 
-        <div className="field">
-          <label className="label" htmlFor={`${id}-c`}>
-            {t("country")}
-          </label>
-          <select id={`${id}-c`} className="select" required value={country} onChange={(e) => setCountry(e.target.value)}>
-            <option value="">{t("countryChoose")}</option>
-            {countryList.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <span className="help">{t("countryHelp")}</span>
+      {!setup && s.interfaces.length > 0 && (
+        <dl className="kv">
+          {s.interfaces.map((i) => (
+            <Fragment key={i.name}>
+              <dt>{i.name}</dt>
+              <dd>{i.hotspot ? t("nowHotspotNamed", { ssid: hotspotName }) : i.connection ? t("nowConnected", { name: i.connection }) : i.state}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+
+      {!s.interfaces.length && <Banner tone="cau" title={t("noInterfaces")} />}
+
+      <div className="field">
+        <span className="label" id={`${id}-m`}>
+          {t("mode")}
+        </span>
+        <div className="seg" role="group" aria-labelledby={`${id}-m`}>
+          {(["hotspot", "wifi"] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={choice.mode === m} onClick={() => set({ mode: m })}>
+              {t(m === "hotspot" ? "modeHotspot" : "modeWifi")}
+            </button>
+          ))}
         </div>
+        <span className="help">{t(choice.mode === "hotspot" ? "modeHotspotHelp" : "modeWifiHelp", { ssid: hotspotName })}</span>
+      </div>
 
-        {!s.interfaces.length && <Banner tone="cau" title={t("noInterfaces")} />}
-        {s.interfaces.map((i) => (
-          <div key={i.name} className="wifi-iface">
-            <div className="wifi-iface-head">
-              <Icon name="signal" />
-              <span className="mono">{i.name}</span>
-              <span className="help">
-                {i.hotspot ? t("nowHotspot") : i.connection ? t("nowConnected", { name: i.connection }) : i.state}
-              </span>
-            </div>
-            <div className="seg" role="group" aria-label={t("roles", { iface: i.name })}>
-              {(["hotspot", "join", "off"] as const).map((r) => (
-                <button key={r} type="button" aria-pressed={role(i.name) === r} onClick={() => setRole(i.name, r)}>
-                  {t(r === "hotspot" ? "roleHotspot" : r === "join" ? "roleJoin" : "roleOff")}
-                </button>
-              ))}
-            </div>
+      {choice.mode === "hotspot" && two && ifaceSelect("h", choice.hotspotIface, names, (v) => set({ hotspotIface: v }), t("hotspotOn"))}
+      {choice.mode === "hotspot" && two && (
+        <div className="switch-row">
+          <div className="row-main">
+            <span className="row-title" id={`${id}-aj`}>
+              {t("alsoJoin")}
+            </span>
+            <span className="row-meta body-sm fg2">{t("alsoJoinHelp")}</span>
           </div>
-        ))}
+          <button
+            type="button"
+            className="switch"
+            role="switch"
+            aria-checked={choice.alsoJoin}
+            aria-labelledby={`${id}-aj`}
+            onClick={() => set({ alsoJoin: !choice.alsoJoin })}
+          />
+        </div>
+      )}
+      {choice.mode === "hotspot" &&
+        choice.alsoJoin &&
+        others.length > 1 &&
+        ifaceSelect("x", joinIface ?? "", others, (v) => set({ extraIface: v }), t("joinWith"))}
+      {choice.mode === "wifi" && two && ifaceSelect("j", choice.joinIface, names, (v) => set({ joinIface: v }), t("joinWith"))}
 
-        {joinIface && (
-          <>
-            <div className="field">
-              <label className="label" htmlFor={`${id}-s`}>
-                {t("wifiName")}
-              </label>
-              <input
-                id={`${id}-s`}
-                className="input"
-                list={`${id}-n`}
-                autoComplete="off"
-                spellCheck={false}
-                required
-                maxLength={32}
-                value={ssid}
-                onChange={(e) => setSsid(e.target.value)}
-              />
-              <datalist id={`${id}-n`}>
-                {s.networks.map((n) => (
-                  <option key={n.ssid} value={n.ssid} />
+      {joinIface && (
+        <>
+          <div className="field">
+            <label className="label" htmlFor={`${id}-s`}>
+              {t("wifiName")}
+            </label>
+            <input
+              id={`${id}-s`}
+              className="input"
+              list={`${id}-n`}
+              autoComplete="off"
+              spellCheck={false}
+              required
+              maxLength={32}
+              value={ssid}
+              onChange={(e) => setSsid(e.target.value)}
+            />
+            <datalist id={`${id}-n`}>
+              {s.networks.map((n) => (
+                <option key={n.ssid} value={n.ssid} />
+              ))}
+            </datalist>
+          </div>
+          <div className="field">
+            <label className="label" htmlFor={`${id}-p`}>
+              {t("password")}
+            </label>
+            <input
+              id={`${id}-p`}
+              className="input"
+              type="password"
+              autoComplete="off"
+              maxLength={64}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <span className="help">{saved ? t("passwordSaved") : known && !known.secure ? t("passwordOpen") : null}</span>
+          </div>
+          <div className="wifi-nearby">
+            <span className="label">{t("nearby")}</span>
+            {s.networks.length ? (
+              <div className="chips">
+                {s.networks.slice(0, 12).map((n) => (
+                  <button key={n.ssid} type="button" className="chip" aria-pressed={n.ssid === ssid} onClick={() => setSsid(n.ssid)}>
+                    {n.ssid}
+                  </button>
                 ))}
-              </datalist>
-            </div>
-            <div className="field">
-              <label className="label" htmlFor={`${id}-p`}>
-                {t("password")}
-              </label>
-              <input
-                id={`${id}-p`}
-                className="input"
-                type="password"
-                autoComplete="off"
-                maxLength={64}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <span className="help">{saved ? t("passwordSaved") : known && !known.secure ? t("passwordOpen") : null}</span>
-            </div>
-            <div className="wifi-nearby">
-              <span className="label">{t("nearby")}</span>
-              {s.networks.length ? (
-                <div className="chips">
-                  {s.networks.slice(0, 12).map((n) => (
-                    <button key={n.ssid} type="button" className="chip" aria-pressed={n.ssid === ssid} onClick={() => setSsid(n.ssid)}>
-                      {n.ssid}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <span className="help">{t("noNetworks")}</span>
-              )}
-              <button type="button" className="btn btn-sm" disabled={s.applying} onClick={() => void scan()}>
-                <Icon name="refresh" />
-                {t("scan")}
-              </button>
-              {s.interfaces.length < 2 && <span className="help">{t("scanBusy")}</span>}
-            </div>
-          </>
-        )}
+              </div>
+            ) : (
+              <span className="help">{t("noNetworks")}</span>
+            )}
+            <button type="button" className="btn btn-sm" disabled={s.applying} onClick={() => void scan()}>
+              <Icon name="refresh" />
+              {t("scan")}
+            </button>
+            {!two && currentHotspot && <span className="help">{t("scanBusy")}</span>}
+          </div>
+        </>
+      )}
 
-        {effects.map((line) => (
-          <p key={line} className="body-sm fg2">
-            <Rich text={line} />
-          </p>
-        ))}
-        {error && (
-          <Banner tone="crit" title={t("failed")}>
-            {error}
-          </Banner>
-        )}
-        <button type="submit" className="btn btn-primary btn-block" disabled={busy || s.applying || !valid}>
-          {t("apply")}
-        </button>
-      </form>
-    </AuthFrame>
+      <div className="field">
+        <label className="label" htmlFor={`${id}-c`}>
+          {t("country")}
+        </label>
+        <select id={`${id}-c`} className="select" required value={country} onChange={(e) => setCountry(e.target.value)}>
+          <option value="">{t("countryChoose")}</option>
+          {countryList.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <span className="help">{t("countryHelp")}</span>
+      </div>
+
+      {effects.map((line) => (
+        <p key={line} className="body-sm fg2">
+          <Rich text={line} />
+        </p>
+      ))}
+      {error && (
+        <Banner tone="crit" title={t("failed")}>
+          {error}
+        </Banner>
+      )}
+      <button type="submit" className="btn btn-primary btn-block" disabled={busy || s.applying || !valid}>
+        {t("apply")}
+      </button>
+    </form>
   );
 }

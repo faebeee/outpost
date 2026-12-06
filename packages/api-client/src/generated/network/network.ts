@@ -678,10 +678,11 @@ export const getNetworkWifiSetupApplyUrl = () => {
 }
 
 /**
- * @summary The Wi-Fi step's choice: which interface runs the hotspot and which
-joins a Wi-Fi. Only while the step is due (409 after); the host helper
-applies it a few seconds later and puts the previous settings back when
-the Wi-Fi can't be joined. Admins.
+ * @summary New Wi-Fi settings: which interface runs the hotspot and which joins a
+Wi-Fi (none for the hotspot: the Pi joins the Wi-Fi and opens the
+hotspot only when it is out of range), and the country. The host helper
+applies them a few seconds later and puts the previous settings back
+when the Wi-Fi can't be joined (409 without it). Admins.
  */
 export const networkWifiSetupApply = async (wifiSetupRequest: WifiSetupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
 
@@ -747,10 +748,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type NetworkWifiSetupApplyMutationVariables = {data: WifiSetupRequest}
 
     /**
- * @summary The Wi-Fi step's choice: which interface runs the hotspot and which
-joins a Wi-Fi. Only while the step is due (409 after); the host helper
-applies it a few seconds later and puts the previous settings back when
-the Wi-Fi can't be joined. Admins.
+ * @summary New Wi-Fi settings: which interface runs the hotspot and which joins a
+Wi-Fi (none for the hotspot: the Pi joins the Wi-Fi and opens the
+hotspot only when it is out of range), and the country. The host helper
+applies them a few seconds later and puts the previous settings back
+when the Wi-Fi can't be joined (409 without it). Admins.
  */
 export const useNetworkWifiSetupApply = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupApply>>, TError,NetworkWifiSetupApplyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -771,7 +773,7 @@ export const useNetworkWifiSetupApply = <TError = ErrorType<unknown>,
 }
 
 /**
- * @summary Looks for Wi-Fi networks nearby again (only while the Wi-Fi step is due). Admins.
+ * @summary Looks for Wi-Fi networks nearby again (with an interface that doesn't run the hotspot). Admins.
  */
 export const networkWifiSetupScan = async ( options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
 
@@ -822,7 +824,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type NetworkWifiSetupScanMutationError = ErrorType<unknown>
 
 
-    /** @summary Looks for Wi-Fi networks nearby again (only while the Wi-Fi step is due). Admins. */
+    /** @summary Looks for Wi-Fi networks nearby again (with an interface that doesn't run the hotspot). Admins. */
 export const useNetworkWifiSetupScan = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupScan>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<

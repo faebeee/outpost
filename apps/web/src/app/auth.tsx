@@ -14,7 +14,7 @@ import { toast } from "@outpost/ui/outpost.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Banner, Icon, Illustration, ThemeToggle } from "../ui/outpost";
+import { Banner, Icon, ThemeToggle } from "../ui/outpost";
 import { Dialog } from "./Dialog";
 import { clearOfflineData } from "./pwa";
 import "./auth.css";
@@ -81,7 +81,7 @@ export function AuthFrame({ title, children }: { title: string; children: ReactN
         </div>
       </header>
       <main className="auth-body grid-bg">
-        <Illustration name="hero" className="auth-art" />
+        <img className="auth-logo" src="/logo-horizontal.webp" alt="Outpost: off the grid, on the map" width={1200} height={480} />
         <div className="card auth-card">
           {children}
           <LanguageSelect />

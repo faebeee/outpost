@@ -130,10 +130,10 @@ The script creates two NetworkManager connection profiles,
 comes into range later, the Pi stays on the hotspot until the next boot or
 until you start the service again. The
 `./install.sh` (with the Network module) asks whether the hotspot should be
-on or off, and on which Wi-Fi interface, and `./manage.sh network hotspot on|off` switches it any time; see
-[Switching the hotspot on and off](../03-modules/10-network.md#switching-the-hotspot-on-and-off).
-The web app shows whether it runs but can't switch it, except once: the
-Wi-Fi step of the Outpost OS image's first setup.
+on or off, and on which Wi-Fi interface, and `./manage.sh network hotspot on|off` switches it any time. In the web app, admins switch the
+Pi between the hotspot and your Wi-Fi network on the Network screen, which
+writes these settings; see
+[Wi-Fi: hotspot or Wi-Fi network](../03-modules/10-network.md#wi-fi-hotspot-or-wi-fi-network).
 
 If you connect to the Pi over SSH through Wi-Fi, keep in mind that the
 connection drops when the Pi switches to the hotspot.

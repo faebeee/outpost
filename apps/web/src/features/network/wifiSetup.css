@@ -1,27 +1,17 @@
-/* The Wi-Fi step of the first setup: layout only, tokens only (components from @outpost/ui). */
-
-.wifi-iface {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-}
-
-.wifi-iface-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.wifi-iface-head .help {
-  margin-left: auto;
-}
+/* The Wi-Fi settings (first setup and the Network screen): layout only, tokens only (components from @outpost/ui). */
 
 .wifi-nearby {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
+}
+
+/* on the Network screen: as wide as a form reads well */
+.wifi-card .wifi-form {
+  max-width: 560px;
+}
+
+.wifi-form .seg button {
+  flex: 1;
 }

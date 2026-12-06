@@ -226,10 +226,11 @@ export class Network {
     return this.wifiSetup();
   }
 
-  /** Asks the host helper to look for networks nearby (only while the step is due). */
+  /** Asks the host helper to look for networks nearby (an interface that doesn't run the hotspot does). */
   scanWifi(): WifiSetupState {
     const state = this.wifiSetup();
-    if (!state.helper || !state.pending) throw new ConflictException('The Wi-Fi setup is not open.');
+    if (!state.helper) throw new ConflictException('The host helper for the Wi-Fi is not installed (./manage.sh network install-guard).');
+    if (state.applying) throw new ConflictException('The Wi-Fi settings are being applied: try again in a moment.');
     this.store.requestScan();
     return this.wifiSetup();
   }

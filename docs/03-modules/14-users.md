@@ -67,7 +67,8 @@ and plan missions (deleting a note or mission: their own).
 
 Only admins can open the screens of Outpost itself:
 [System](05-system.md), [Logs](06-logs.md), [Settings](08-settings.md),
-[Diagnostics](09-diagnostics.md), Users and [Sync](15-sync.md). They are not in a user's nav
+[Diagnostics](09-diagnostics.md), Users, [Sync](15-sync.md) and
+[Network](10-network.md) (the Pi's Wi-Fi and the devices on its hotspot). They are not in a user's nav
 or on the home page, and opening one by its address shows
 `Admins only`. The status strip at the top (temperature, voltage, CPU,
 memory, disk, internet) stays visible to everyone.
@@ -76,7 +77,6 @@ Only admins can also do the control actions:
 
 - start and stop modules: the switches on [System](05-system.md#modules-on-this-pi), START on the
   module gate, the containers card on [System](05-system.md),
-- block, unblock and forget devices on [Network](10-network.md),
 - delete or replace shared files and folders on [Files](11-files.md),
 - delete map regions on [Maps](02-maps.md), and remove books from the
   [Library](03-library.md) selection (adding books and downloading new

@@ -276,6 +276,8 @@ export * from './syncPreview';
 export * from './syncProfile';
 export * from './syncStatus';
 export * from './systemInfo';
+export * from './systemInfoEngine';
+export * from './systemInfoRuntime';
 export * from './systemInit';
 export * from './teamMember';
 export * from './tempsInfo';
