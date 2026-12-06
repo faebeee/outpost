@@ -698,7 +698,10 @@ then sources `lib/common.sh` (and what else it needs).
 
 `sudo image/build-image.sh` builds a Raspberry Pi OS Lite image with
 Outpost on it (process mode, built, every module's tools, the map fonts,
-`APT_PACKAGES` of `image/image.lock`); details in `image/README.md`. Its
+`APT_PACKAGES` of `image/image.lock`); details in `image/README.md`.
+`image/build-local.sh` builds it from the checkout as it is (uncommitted
+changes as a snapshot commit; macOS: in the rootful Podman machine), to
+test a change without CI. Its
 first start (`image/files/outpost-firstboot`, root) runs `./install.sh
 --yes --processes` as the account `outpost` **without internet**, then the
 host helpers as root. Rules:

@@ -22,6 +22,29 @@ sudo image/build-image.sh            # -> image/out/outpost-os-<version>-<commit
 sudo image/build-image.sh --help     # --ref, --repo, --out, --work, --no-compress, ...
 ```
 
+**To try a change without CI**, `image/build-local.sh` builds the image on
+your computer from the checkout **as it is**, uncommitted changes and new
+files included:
+
+```sh
+image/build-local.sh                 # -> image/out/outpost-os-<version>-<snapshot>-arm64.img
+image/build-local.sh --xz            # compressed, as CI makes it
+image/build-local.sh --committed     # HEAD only, without local changes
+```
+
+It commits the working tree into a snapshot on top of `HEAD` with a
+temporary index (your branch, index and files stay as they are), keeps it
+as `refs/outpost-image/local` (replaced by the next build) and passes it to
+`build-image.sh --ref`, which hands a commit on no branch to the image's
+clone as `refs/outpost/image` (removed there after the checkout). On Linux
+it runs `build-image.sh` with sudo. On macOS it runs it in a privileged
+Debian container (`localhost/outpost-image-builder`, made once) in the
+Podman machine, which must be rootful for loop devices (`podman machine
+stop && podman machine set --rootful && podman machine start`); the build
+happens inside the container, the base image is cached in `image/.cache/`.
+The result is a plain `.img` by default (no xz: faster, Imager writes it
+as it is).
+
 Linux, as root. On arm64 (a Pi, an arm64 runner, Podman on an Apple
 silicon Mac: a `--privileged` Debian container with `-v /dev:/dev`) it runs
 natively in about 15 minutes. Elsewhere it needs QEMU's aarch64 emulation
@@ -42,6 +65,8 @@ files/outpost-firstboot    -> /usr/local/sbin: the first start (root)
 files/outpost-firstboot.service -> /etc/systemd/system, enabled
 files/outpost              -> /usr/local/bin: Outpost's scripts as the outpost account
 files/outpost.conf         -> the boot partition: settings for the first start
+build-local.sh             on your computer: build-image.sh on the checkout as it is
+                           (macOS: in the Podman machine), to test without CI
 ```
 
 ## How it works

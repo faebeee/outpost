@@ -5,7 +5,9 @@
 #
 #   sudo image/build-image.sh [--ref REF] [--repo URL] [--out DIR]
 #                             [--extra-mb MB] [--no-compress] [--keep-work]
-#     --ref REF       the commit to put on the image (default: HEAD)
+#     --ref REF       the commit to put on the image (default: HEAD); any
+#                     commit of this checkout, also one on no branch
+#                     (image/build-local.sh's snapshot of local changes)
 #     --repo URL      the clone's origin, where update.sh fetches releases
 #                     (default: this checkout's origin if it is https,
 #                     else the project's GitHub repository)
@@ -44,7 +46,7 @@ REPO=""
 EXTRA_MB=6144
 COMPRESS=true
 KEEP_WORK=false
-usage() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; }
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --ref) [[ $# -ge 2 ]] || { usage >&2; exit 1; }; REF="$2"; shift 2 ;;
@@ -106,7 +108,8 @@ case "$(uname -m)" in
 esac
 
 COMMIT="$(src_git rev-parse --verify "$REF^{commit}")"
-if [[ -n "$(src_git status --porcelain --untracked-files=no)" ]]; then
+# (a commit other than HEAD, e.g. build-local.sh's snapshot, is what was asked for)
+if [[ "$COMMIT" == "$(src_git rev-parse HEAD)" && -n "$(src_git status --porcelain --untracked-files=no)" ]]; then
   log_warn "This checkout has uncommitted changes: the image gets commit ${COMMIT:0:7} without them (image/ itself is used as it is now)."
 fi
 if [[ -z "$REPO" ]]; then
@@ -248,6 +251,11 @@ cp "$SCRIPT_DIR/chroot-setup.sh" "$SCRIPT_DIR/prepare-outpost.sh" "$SCRIPT_DIR/v
 cp -R "$SCRIPT_DIR/files" "$STAGE/files"
 # the checkout: the whole history and the tags, so update.sh works later
 git -c safe.directory="$ROOT_DIR" clone --quiet --no-local --no-checkout "$ROOT_DIR" "$STAGE/outpost"
+# a commit on no branch or tag (a local snapshot) isn't cloned: hand it over
+# under refs/outpost/image, which chroot-setup.sh removes after the checkout
+if ! git -C "$STAGE/outpost" cat-file -e "$COMMIT^{commit}" 2>/dev/null; then
+  src_git push --quiet "$STAGE/outpost" "$COMMIT:refs/outpost/image"
+fi
 # the map fonts and sprites as an install package brings them
 # (offline/maps-assets, copied into the maps folder by maps_configure)
 mkdir -p "$STAGE/assets"
@@ -269,8 +277,16 @@ in_chroot() {
 }
 
 log_info "Setting up the image (packages, the outpost account, Node, the tools, the build)"
+# Node and the tools: kept in image/.cache/downloads between builds (each
+# checked against tools.lock), so a rebuild doesn't fetch them again
+DOWNLOADS="$CACHE_DIR/downloads"
+mkdir -p "$DOWNLOADS" "$STAGE/downloads"
+find "$DOWNLOADS" -maxdepth 1 -type f -exec cp {} "$STAGE/downloads/" \;
+chmod 777 "$STAGE/downloads"
 in_chroot /bin/bash /tmp/outpost-image/chroot-setup.sh
 kill_chroot_procs
+find "$STAGE/downloads" -maxdepth 1 -type f ! -name '*.part' -exec cp {} "$DOWNLOADS/" \;
+rm -rf "$STAGE/downloads"
 
 log_info "Checking that the first start needs no internet (network cut off)"
 unshare --net chroot "$ROOTFS" /usr/bin/env -i HOME=/root LANG=C.UTF-8 LC_ALL=C.UTF-8 \

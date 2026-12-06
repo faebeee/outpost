@@ -64,10 +64,12 @@ as_outpost git remote set-url origin "$OUTPOST_REPO"
 as_outpost git checkout --quiet -B main "$OUTPOST_COMMIT"
 as_outpost git update-ref refs/remotes/origin/main "$OUTPOST_COMMIT"
 as_outpost git branch --quiet --set-upstream-to=origin/main main
+# the hand-over ref of a local snapshot (build-image.sh), not needed any more
+as_outpost git update-ref -d refs/outpost/image 2>/dev/null || true
 
 step "Node, the modules' tools and the build (as $OUTPOST_USER)"
 install -m 755 "$STAGE/prepare-outpost.sh" "$HOME_DIR/.prepare-outpost.sh"
-as_outpost "$HOME_DIR/.prepare-outpost.sh"
+as_outpost OUTPOST_DOWNLOAD_CACHE="$STAGE/downloads" "$HOME_DIR/.prepare-outpost.sh"
 rm -f "$HOME_DIR/.prepare-outpost.sh"
 rm -rf "$HOME_DIR/.npm" "$HOME_DIR/.cache" "$CHECKOUT/.turbo" /root/.npm
 

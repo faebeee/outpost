@@ -79,12 +79,19 @@ sha256_of() {
 }
 
 # fetch_verified URL FILE SHA256 - download URL to FILE; fails (and leaves no
-# FILE) unless its SHA-256 matches.
+# FILE) unless its SHA-256 matches. With OUTPOST_DOWNLOAD_CACHE (a folder,
+# e.g. image/build-image.sh's) a file there of the same name and checksum
+# is used instead, and a new download is kept there.
 fetch_verified() {
-  local url="$1" file="$2" want="$3" got
+  local url="$1" file="$2" want="$3" got cache="${OUTPOST_DOWNLOAD_CACHE:-}" cached=""
   if [[ -z "$want" ]]; then
     log_error "No checksum for $(basename "$file") in tools.lock."
     return 1
+  fi
+  [[ -n "$cache" && -d "$cache" ]] && cached="$cache/${url##*/}"
+  if [[ -n "$cached" && -f "$cached" && ! -L "$cached" && "$(sha256_of "$cached")" == "$want" ]]; then
+    cp "$cached" "$file"
+    return 0
   fi
   runtime_offline "downloading $url" && return 1
   rm -f "$file.part"
@@ -100,6 +107,7 @@ fetch_verified() {
     return 1
   fi
   mv "$file.part" "$file"
+  if [[ -n "$cached" ]]; then cp "$file" "$cached" 2>/dev/null || true; fi
 }
 
 # runtime_lock_key PREFIX - e.g. NODE_SHA256_LINUX_ARM64 for this host.

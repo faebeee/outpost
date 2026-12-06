@@ -208,4 +208,6 @@ device creates its own accounts, certificate authority and identity at
 its first start, so two Pis written from the same image are two different
 outposts.
 
-Building the image yourself: `image/README.md` in the project.
+Building the image yourself: `image/README.md` in the project
+(`image/build-local.sh` builds it from your checkout, on Linux or on a Mac
+with Podman).
