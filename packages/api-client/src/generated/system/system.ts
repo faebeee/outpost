@@ -27,6 +27,8 @@ import type {
 import type {
   BackupRequest,
   BackupStatus,
+  ConsoleRequest,
+  ConsoleSettings,
   History,
   InstallPackageStatus,
   Liveness,
@@ -1197,4 +1199,189 @@ export const useBackupCancelRestore = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getBackupCancelRestoreMutationOptions(options), queryClient);
+    }
+    export const getConsoleSettingsUrl = () => {
+
+
+
+
+  return `/api/system/console`
+}
+
+/**
+ * @summary Whether the note before the login is shown, and whether this is the Outpost OS image.
+ */
+export const consoleSettings = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ConsoleSettings> => {
+
+  return apiFetch<ConsoleSettings>(getConsoleSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getConsoleSettingsQueryKey = () => {
+    return [
+    `/api/system/console`
+    ] as const;
+    }
+
+
+export const getConsoleSettingsQueryOptions = <TData = Awaited<ReturnType<typeof consoleSettings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConsoleSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof consoleSettings>>> = ({ signal }) => consoleSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof consoleSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConsoleSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof consoleSettings>>>
+export type ConsoleSettingsQueryError = ErrorType<unknown>
+
+
+/** @summary Whether the note before the login is shown, and whether this is the Outpost OS image. */
+export function useConsoleSettings<TData = Awaited<ReturnType<typeof consoleSettings>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleSettings>>,
+          TError,
+          Awaited<ReturnType<typeof consoleSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the note before the login is shown, and whether this is the Outpost OS image. */
+export function useConsoleSettings<TData = Awaited<ReturnType<typeof consoleSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleSettings>>,
+          TError,
+          Awaited<ReturnType<typeof consoleSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the note before the login is shown, and whether this is the Outpost OS image. */
+export function useConsoleSettings<TData = Awaited<ReturnType<typeof consoleSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the note before the login is shown, and whether this is the Outpost OS image. */
+export function useConsoleSettings<TData = Awaited<ReturnType<typeof consoleSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConsoleSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getConsoleSetUrl = () => {
+
+
+
+
+  return `/api/system/console`
+}
+
+/**
+ * @summary Shows or hides the note before the login (the Pi's screen updates within seconds).
+ */
+export const consoleSet = async (consoleRequest: ConsoleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConsoleSettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ConsoleSettings>(getConsoleSetUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(consoleRequest)
+  }
+);}
+
+
+
+
+
+export const getConsoleSetMutationKey = () => ['consoleSet'] as const;
+
+export const getConsoleSetMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof consoleSet>>, TError,ConsoleSetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof consoleSet>>, TError,ConsoleSetMutationVariables, TContext> => {
+
+const mutationKey = getConsoleSetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof consoleSet>>, ConsoleSetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  consoleSet(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConsoleSetMutationResult = NonNullable<Awaited<ReturnType<typeof consoleSet>>>
+    export type ConsoleSetMutationBody = ConsoleRequest
+    export type ConsoleSetMutationError = ErrorType<unknown>
+    export type ConsoleSetMutationVariables = {data: ConsoleRequest}
+
+    /** @summary Shows or hides the note before the login (the Pi's screen updates within seconds). */
+export const useConsoleSet = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof consoleSet>>, TError,ConsoleSetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof consoleSet>>,
+        TError,
+        ConsoleSetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConsoleSetMutationOptions(options), queryClient);
     }

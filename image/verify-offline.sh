@@ -29,7 +29,7 @@ for p in "${packages[@]}"; do
   [[ "$status" == "install ok installed" ]] || fail "Package $p is missing."
 done
 ok "Packages: ${packages[*]}"
-for c in git curl tar nmcli iw nft avahi-publish rsync runuser loginctl systemctl; do
+for c in git curl tar nmcli iw nft avahi-publish rsync runuser loginctl systemctl qrencode; do
   command -v "$c" >/dev/null 2>&1 || fail "Command $c is missing."
 done
 [[ -d /usr/share/ieee-data ]] || fail "/usr/share/ieee-data is missing (Network's vendor list)."

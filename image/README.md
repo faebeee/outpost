@@ -132,7 +132,21 @@ exists; `agetty --reload` updates prompts already shown). The banner on
 top is `files/outpost-banner` (`/usr/local/share/outpost/banner`, its `#`
 lines left out) or `outpost-banner.txt` from the boot partition. After a
 login `/etc/update-motd.d/20-outpost` (`files/outpost-motd`) prints the
-banner and a short status (`outpost-firstboot --motd`).
+banner and a short status (`outpost-firstboot --motd`). While the hotspot
+runs (`pi-hotspot` active), both show its Wi-Fi QR code
+(`WIFI:T:WPA;S:...;P:...;;`, drawn by `qrencode` from
+`/etc/hotspot-fallback.env`: `-t UTF8` on the console, `-t ANSIUTF8` with
+its own colours after a login, for light terminals too). The network
+helper (`host/network-guard`) starts `outpost-banner.service` when the
+hotspot starts or stops, so the console note follows it.
+
+An admin switches the note before the login off on the System screen
+(`/api/system/console`): core writes `{"preLogin":false}` to
+`CORE_DATA_DIR/console.json` (not in backups), `outpost-console.path`
+(written by `outpost-firstboot` with the absolute folder, again after
+`outpost install|update`) starts `outpost-banner.service`, and
+`--report` then removes `/etc/issue.d/outpost.issue`. Root takes nothing
+from that file but `"preLogin": false`.
 
 A failed first start writes the end of its log to `outpost-setup.txt` and
 runs again at the next boot (every step can be repeated).

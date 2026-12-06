@@ -864,6 +864,68 @@
         ]
       }
     },
+    "/api/system/console": {
+      "get": {
+        "operationId": "consoleSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleSettings"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether the note before the login is shown, and whether this is the Outpost OS image.",
+        "tags": [
+          "system"
+        ]
+      },
+      "put": {
+        "operationId": "consoleSet",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsoleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleSettings"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Shows or hides the note before the login (the Pi's screen updates within seconds).",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/maps/status": {
       "get": {
         "operationId": "mapsStatus",
@@ -5843,6 +5905,35 @@
             "description": "also the shared folder (Files); can be large"
           }
         }
+      },
+      "ConsoleSettings": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "boolean",
+            "description": "this is the Outpost OS image: the setting does something"
+          },
+          "preLogin": {
+            "type": "boolean",
+            "description": "the note before the login is shown (default); off: the login prompt alone"
+          }
+        },
+        "required": [
+          "image",
+          "preLogin"
+        ]
+      },
+      "ConsoleRequest": {
+        "type": "object",
+        "properties": {
+          "preLogin": {
+            "type": "boolean",
+            "description": "show the note before the login"
+          }
+        },
+        "required": [
+          "preLogin"
+        ]
       },
       "PmtilesStatus": {
         "type": "object",

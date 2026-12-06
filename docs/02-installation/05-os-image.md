@@ -97,6 +97,10 @@ partition, and shows the same before the login prompt on a screen:
 - the addresses, e.g. `http://outpost.local` on the hotspot,
 - the **setup code** for creating the admin account.
 
+On the screen it also shows a **QR code for the hotspot** while the
+hotspot runs: scan it with a phone's camera to join the hotspot without
+typing its password.
+
 Without a screen, set `HOTSPOT_PASSWORD` in `outpost.conf` before the
 first start, so you know it. Then join the hotspot and open
 `http://outpost.local`. Outpost shows a field for the setup code, which
@@ -154,7 +158,13 @@ prompt, with the addresses to open Outpost and, while no account exists,
 the setup code. It is written again at every start, so the addresses stay
 current. After a login (on the screen or over SSH) the banner comes with a
 short status: whether Outpost runs, its addresses, the hotspot, and what
-setup is still due.
+setup is still due. While the hotspot runs, both show its QR code.
+
+Anyone who can see the screen can read the note before the login. Where
+others can see it, switch it off on the **System** screen (**The Pi's
+screen**, admins): the screen then shows the login prompt alone, within
+seconds. The status after a login stays (it needs the Pi's login).
+`outpost-setup.txt` on the boot partition is still written.
 
 To show your own banner, put a text file named `outpost-banner.txt` on the
 card's boot partition (**bootfs**), e.g. the outpost's name and who to

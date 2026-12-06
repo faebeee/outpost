@@ -2,7 +2,9 @@
 # banner, where to open Outpost, the setup code while no account exists)
 # and outpost-setup.txt, written again at every start once the first start
 # is done: the addresses and the hotspot may have changed, the setup code
-# may be gone. The first start writes them itself.
+# may be gone. The first start writes them itself. Also started when the
+# app's setting changes (outpost-console.path, written by outpost-firstboot)
+# and when the hotspot starts or stops (host/network-guard's helper).
 [Unit]
 Description=Outpost: banner and addresses on the console
 ConditionPathExists=/var/lib/outpost-image/firstboot.done

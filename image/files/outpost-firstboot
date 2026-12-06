@@ -264,6 +264,7 @@ host_helpers() {
   if [[ "$first" != first && -f /etc/systemd/system/hotspot-fallback.service ]]; then
     hotspot_helpers "" "$port"
   fi
+  console_path_unit
   if module_installed network; then
     net_dir="$(abs_dir "$(env_get NETWORK_DATA_DIR)")"
     if [[ -d "$net_dir" ]]; then
@@ -327,11 +328,50 @@ report_wifi() {
   return 0
 }
 
+# core_dir - core's data folder (CORE_DATA_DIR, absolute)
+core_dir() {
+  if [[ -n "$(env_get CORE_DATA_DIR)" ]]; then
+    abs_dir "$(env_get CORE_DATA_DIR)"
+  else
+    printf '%s' "$ROOT_DIR/data/core"
+  fi
+}
+
+# pre_login_note - whether the note before the console login is shown: an
+# admin may switch it off in the app (System screen, console.json in
+# core's folder; written by core as the outpost account, so only
+# "preLogin": false is taken from it). Shown by default.
+pre_login_note() {
+  local file text=""
+  file="$(core_dir)/console.json"
+  [[ -f "$file" && ! -L "$file" ]] && text="$(head -c 4096 "$file" 2>/dev/null || true)"
+  [[ ! "$text" =~ \"preLogin\"[[:space:]]*:[[:space:]]*false ]]
+}
+
+# console_path_unit - outpost-console.path: writes the note again as soon
+# as the app changes console.json (a later run follows a moved data folder)
+console_path_unit() {
+  local dir unit=/etc/systemd/system/outpost-console.path
+  dir="$(core_dir)"
+  if [[ "$dir" =~ [[:space:]%\\] ]]; then
+    log "WARNING: $dir has spaces or % in its name: the Pi's screen follows the app's setting only at the next start."
+    return 0
+  fi
+  printf '%s\n' "# Written by outpost-firstboot: the console note follows the app's setting" \
+    "[Unit]" "Description=Outpost: the console note follows the app's setting" "" \
+    "[Path]" "PathChanged=$dir/console.json" "Unit=outpost-banner.service" "" \
+    "[Install]" "WantedBy=multi-user.target" >"$unit.tmp"
+  chmod 644 "$unit.tmp"
+  mv -f "$unit.tmp" "$unit"
+  systemctl daemon-reload
+  systemctl enable outpost-console.path >/dev/null 2>&1 || true
+  systemctl restart outpost-console.path || log "WARNING: outpost-console.path did not start."
+}
+
 # setup_code - the code that creates the admin account (while none exists).
 setup_code() {
   local dir i
-  dir="$(abs_dir "$(env_get CORE_DATA_DIR)")"
-  [[ -n "$(env_get CORE_DATA_DIR)" ]] || dir="$ROOT_DIR/data/core"
+  dir="$(core_dir)"
   for i in $(seq 1 60); do
     [[ -f "$dir/users.json" && ! -f "$dir/setup.code" ]] && return 0
     if [[ -s "$dir/setup.code" ]]; then
@@ -359,6 +399,47 @@ outpost_version() {
   { sed -n 's/^[^"]*"version":[[:space:]]*"\([^"]*\)".*/\1/p; s/.*{[^}]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT_DIR/package.json" 2>/dev/null || true; } | head -n 1
 }
 
+# fallback_value KEY - a value of /etc/hotspot-fallback.env, read as
+# hotspot-fallback.sh reads it: the line's rest, "..." or '...' removed
+fallback_value() {
+  local v
+  v="$(sed -n "s/^[[:space:]]*$1=//p" "$FALLBACK_ENV" 2>/dev/null | head -n 1 || true)"
+  v="${v%$'\r'}"
+  if [[ "$v" =~ ^\"(.*)\"[[:space:]]*$ || "$v" =~ ^\'(.*)\'[[:space:]]*$ ]]; then
+    v="${BASH_REMATCH[1]}"
+  fi
+  printf '%s' "$v"
+}
+
+# hotspot_device - the interface the hotspot runs on now, or nothing
+hotspot_device() {
+  nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: '$1=="pi-hotspot" {print $2; exit}' || true
+}
+
+# wifi_qr TYPE - a QR code a phone's camera scans to join the hotspot
+# (WIFI:T:WPA;S:<name>;P:<password>;;), drawn by qrencode: UTF8 (light
+# blocks, for the console's light-on-dark) or ANSIUTF8 (its own colours,
+# for any terminal). Nothing without qrencode or the hotspot's settings.
+wifi_qr() {
+  local ssid key
+  command -v qrencode >/dev/null 2>&1 || return 0
+  ssid="$(fallback_value HOTSPOT_SSID)"; ssid="${ssid:-Outpost}"
+  key="$(fallback_value HOTSPOT_PASSWORD)"
+  [[ -n "$key" ]] || return 0
+  qrencode -t "$1" -m 2 -l L "WIFI:T:WPA;S:$(qr_escape "$ssid");P:$(qr_escape "$key");;" 2>/dev/null || true
+}
+
+# qr_escape TEXT - \ ; , : and " escaped with a backslash (the WIFI: format)
+qr_escape() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//;/\\;}"
+  s="${s//,/\\,}"
+  s="${s//:/\\:}"
+  s="${s//\"/\\\"}"
+  printf '%s' "$s"
+}
+
 # motd - after a login: the banner, whether Outpost runs, where to open it,
 # the hotspot, what setup is still due. Quick (pam_motd waits for it).
 motd() {
@@ -378,26 +459,27 @@ motd() {
   printf '  Open:     http://%s.local:%s' "$(hostname)" "$port"
   for ip in $ips; do printf '  http://%s:%s' "$ip" "$port"; done
   printf '\n'
-  hotspot="$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: '$1=="pi-hotspot" {print $2; exit}' || true)"
+  hotspot="$(hotspot_device)"
   if [[ -n "$hotspot" ]]; then
-    ssid="$(sed -n 's/^HOTSPOT_SSID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$FALLBACK_ENV" 2>/dev/null | head -n 1 || true)"
-    printf '  Hotspot:  %s on %s\n' "${ssid:-Outpost}" "$hotspot"
+    ssid="$(fallback_value HOTSPOT_SSID)"
+    printf '  Hotspot:  %s on %s (scan the code below to join it)\n' "${ssid:-Outpost}" "$hotspot"
   fi
   if [[ "$answer" == *'"setup":true'* ]]; then
-    core_dir="$(abs_dir "$(env_get CORE_DATA_DIR)")"
-    [[ -n "$(env_get CORE_DATA_DIR)" ]] || core_dir="$ROOT_DIR/data/core"
+    core_dir="$(core_dir)"
     [[ -s "$core_dir/setup.code" ]] && code="$(tr -cd 'A-Za-z0-9-' <"$core_dir/setup.code")"
     printf '  Setup:    no admin account yet: open Outpost%s\n' "${code:+ and enter the setup code $code}"
   elif [[ -f /var/lib/outpost-network/setup.pending ]]; then
     printf '  Setup:    the Wi-Fi step is still due (open Outpost as the admin)\n'
   fi
   printf '  Commands: sudo outpost help\n\n'
+  [[ -n "$hotspot" ]] && wifi_qr ANSIUTF8 | sed 's/^/  /'
+  return 0
 }
 
 # write_report [failed] - outpost-setup.txt on the boot partition and the
 # note on the Pi's screen (before the login prompt).
 write_report() {
-  local failed="${1:-}" port name ssid key="" code ips text portal hotspot_port
+  local failed="${1:-}" port name ssid="" key="" code ips text portal hotspot_port qr
   port="$(env_get PORT)"; port="${port:-8080}"
   ips="$(ip -4 -o addr show scope global 2>/dev/null | awk '{sub(/\/.*/, "", $4); print $4}' | tr '\n' ' ')"
   if [[ -n "$failed" ]]; then
@@ -411,7 +493,7 @@ $(tail -n 25 "$LOG_FILE" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
     # each file may be missing (HOTSPOT=off): no value then, not a failure
     name="$(sed -n 's/^NAME=//p' /etc/outpost-hotspot-name.env 2>/dev/null | head -n 1 || true)"
     portal="$(sed -n 's/^PORTAL=//p' /etc/outpost-hotspot-name.env 2>/dev/null | head -n 1 || true)"
-    ssid="$(sed -n 's/^HOTSPOT_SSID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$FALLBACK_ENV" 2>/dev/null | head -n 1 || true)"
+    ssid="$(fallback_value HOTSPOT_SSID)"
     [[ -f "$STATE_DIR/hotspot-password.generated" ]] && key="$(cat "$STATE_DIR/hotspot-password.generated")"
     code="$(setup_code)"
     # the captive portal also answers on port 80
@@ -462,8 +544,23 @@ On the Pi: sudo outpost status | logs | users | update ... (sudo outpost help)
   Outpost $(outpost_version)
 
 $text"
+  # the hotspot's QR code, only while it runs (the network helper writes the
+  # note again when it starts or stops: outpost-banner.service)
+  if [[ -z "$failed" && -n "$ssid" && -n "$(hotspot_device)" ]]; then
+    qr="$(wifi_qr UTF8 | sed 's/^/  /')"
+    [[ -n "$qr" ]] && text+="
+Scan to join the hotspot ${ssid}:
+
+$qr
+"
+  fi
   mkdir -p "$(dirname "$ISSUE_FILE")"
-  printf '\n%s\n' "${text//\\/\/}" >"$ISSUE_FILE"
+  if [[ -n "$failed" ]] || pre_login_note; then
+    printf '\n%s\n' "${text//\\/\/}" >"$ISSUE_FILE"
+  else
+    # switched off in the app: the login prompt alone
+    rm -f "$ISSUE_FILE"
+  fi
   # login prompts already on screen show the new note
   agetty --reload >/dev/null 2>&1 || true
 }

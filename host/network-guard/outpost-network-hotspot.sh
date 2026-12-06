@@ -101,6 +101,11 @@ report() {
     chmod 644 "$tmp"
     chown "$(stat -c %u:%g "$DATA_DIR")" "$tmp" 2>/dev/null || true
     mv -f "$tmp" "$STATUS"
+    # the Outpost OS image's console note (the hotspot's QR code only while
+    # it runs): written again, in the background; nothing elsewhere
+    if [[ -n "$request" && "$request" != scan && -f /etc/systemd/system/outpost-banner.service ]]; then
+        systemctl start --no-block outpost-banner.service >/dev/null 2>&1 || true
+    fi
 }
 
 # json_exact VALUE - VALUE as a JSON string, every character kept (a Wi-Fi
