@@ -20,7 +20,7 @@ const report = {
     { ssid: 'Cafe', signal: 40, secure: false },
     { ssid: '', signal: 10 },
   ],
-  wifi: { hotspot_iface: 'wlan0', hotspot_mode: 'always', client_iface: 'wlan1', ssid: 'Home' },
+  wifi: { hotspot_iface: 'wlan0', hotspot_mode: 'always', client_iface: 'wlan1', ssid: 'Home', country: 'CH' },
 };
 
 describe('wifiSetupState', () => {
@@ -45,6 +45,13 @@ describe('wifiSetupState', () => {
     assert.equal(s.joinSsid, 'Home');
     assert.equal(s.hotspotSsid, 'Outpost');
     assert.equal(s.error, 'Could not join');
+    assert.equal(s.country, 'CH');
+  });
+
+  it('has no country without a valid one', () => {
+    for (const country of ['00', 'ch', 'CHE', 7, undefined]) {
+      assert.equal(wifiSetupState({ ...report, wifi: { ...report.wifi, country } }, { requested: null, at: null }, null).country, null, String(country));
+    }
   });
 
   it('is applying while a newer request waits', () => {
@@ -69,11 +76,12 @@ describe('checkWifiChoice', () => {
   const state = wifiSetupState(report, { requested: null, at: null }, null);
 
   it('takes a hotspot and a joined Wi-Fi on two interfaces', () => {
-    assert.deepEqual(checkWifiChoice({ hotspotInterface: 'wlan0', joinInterface: 'wlan1', ssid: 'Home', password: 'secret123' }, state), {
+    assert.deepEqual(checkWifiChoice({ hotspotInterface: 'wlan0', joinInterface: 'wlan1', ssid: 'Home', password: 'secret123', country: 'DE' }, state), {
       hotspotIface: 'wlan0',
       joinIface: 'wlan1',
       ssid: 'Home',
       password: 'secret123',
+      country: 'DE',
     });
   });
 
@@ -83,6 +91,7 @@ describe('checkWifiChoice', () => {
       joinIface: '',
       ssid: '',
       password: '',
+      country: '',
     });
   });
 
@@ -96,6 +105,8 @@ describe('checkWifiChoice', () => {
       { joinInterface: 'wlan1', ssid: 'Home', password: 'short' },
       { joinInterface: 'wlan1', ssid: 'Home', password: 'line\nbreak1' },
       { joinInterface: 'wlan1', ssid: 'x'.repeat(33) },
+      { hotspotInterface: 'wlan0', country: '00' },
+      { hotspotInterface: 'wlan0', country: 'ch' },
     ];
     for (const body of bad) assert.throws(() => checkWifiChoice(body, state), Error, JSON.stringify(body));
   });

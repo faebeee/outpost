@@ -7,6 +7,10 @@ export const wifiSetupMessages = defineMessages({
     heading: "How should the Pi use its Wi-Fi?",
     intro:
       "Outpost opened its own hotspot for the setup. Choose which Wi-Fi interface keeps running it and which joins your Wi-Fi (for internet, or to reach Outpost on your network). Keeping the hotspot as it is works too.",
+    country: "Wi-Fi country",
+    countryChoose: "Choose the country",
+    countryHelp: "Where the Pi is used: it decides which Wi-Fi channels it may use. Required by law.",
+    noCountry: "Choose the country where the Pi is used.",
     roles: "Role of {iface}",
     roleHotspot: "Hotspot",
     roleJoin: "Join a Wi-Fi",
@@ -40,6 +44,10 @@ export const wifiSetupMessages = defineMessages({
     heading: "Wie soll der Pi sein WLAN nutzen?",
     intro:
       "Outpost hat für die Einrichtung einen eigenen Hotspot geöffnet. Wähle, welche WLAN-Schnittstelle ihn weiter betreibt und welche sich mit deinem WLAN verbindet (für Internet oder um Outpost in deinem Netz zu erreichen). Du kannst den Hotspot auch so lassen.",
+    country: "WLAN-Land",
+    countryChoose: "Land wählen",
+    countryHelp: "Wo der Pi genutzt wird: Davon hängt ab, welche WLAN-Kanäle er nutzen darf. Gesetzlich vorgeschrieben.",
+    noCountry: "Wähle das Land, in dem der Pi genutzt wird.",
     roles: "Rolle von {iface}",
     roleHotspot: "Hotspot",
     roleJoin: "WLAN beitreten",
@@ -73,6 +81,10 @@ export const wifiSetupMessages = defineMessages({
     heading: "Comment le Pi doit-il utiliser son Wi-Fi ?",
     intro:
       "Outpost a ouvert son propre point d’accès pour la configuration. Choisissez quelle interface Wi-Fi le garde et laquelle rejoint votre Wi-Fi (pour Internet, ou pour atteindre Outpost sur votre réseau). Vous pouvez aussi garder le point d’accès tel quel.",
+    country: "Pays du Wi-Fi",
+    countryChoose: "Choisissez le pays",
+    countryHelp: "Où le Pi est utilisé : cela détermine les canaux Wi-Fi qu’il peut utiliser. Exigé par la loi.",
+    noCountry: "Choisissez le pays où le Pi est utilisé.",
     roles: "Rôle de {iface}",
     roleHotspot: "Point d’accès",
     roleJoin: "Rejoindre un Wi-Fi",
@@ -106,6 +118,10 @@ export const wifiSetupMessages = defineMessages({
     heading: "Come deve usare il Wi-Fi il Pi?",
     intro:
       "Outpost ha aperto un proprio hotspot per la configurazione. Scegli quale interfaccia Wi-Fi continua a gestirlo e quale si collega al tuo Wi-Fi (per internet, o per raggiungere Outpost nella tua rete). Puoi anche lasciare l’hotspot così com’è.",
+    country: "Paese del Wi-Fi",
+    countryChoose: "Scegli il paese",
+    countryHelp: "Dove si usa il Pi: decide quali canali Wi-Fi può usare. Richiesto dalla legge.",
+    noCountry: "Scegli il paese in cui si usa il Pi.",
     roles: "Ruolo di {iface}",
     roleHotspot: "Hotspot",
     roleJoin: "Collegati a un Wi-Fi",

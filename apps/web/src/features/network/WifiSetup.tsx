@@ -6,11 +6,12 @@ import {
   type WifiSetupState,
 } from "@outpost/api-client";
 import { toast } from "@outpost/ui/outpost.js";
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { AuthFrame, useMe } from "../../app/auth";
-import { useT } from "../../app/i18n";
+import { useLocale, useT } from "../../app/i18n";
 import { Rich } from "../../app/Rich";
 import { Banner, Icon } from "../../ui/outpost";
+import { browserCountry, countries, isCountry } from "./countries";
 import { wifiSetupMessages } from "./wifiSetupMessages";
 import "./wifiSetup.css";
 
@@ -50,7 +51,9 @@ function initialRoles(s: WifiSetupState): Record<string, Role> {
 
 function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
   const t = useT(wifiSetupMessages);
+  const locale = useLocale();
   const id = useId();
+  const countryList = useMemo(() => countries(locale), [locale]);
   // sent: when the choice went out (unix seconds); polls until the host helper answered
   const [sent, setSent] = useState<number | null>(null);
   const q = useNetworkWifiSetupState({
@@ -64,6 +67,8 @@ function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
   const [roles, setRoles] = useState<Record<string, Role>>(() => initialRoles(initial));
   const [ssid, setSsid] = useState(initial.joinSsid ?? "");
   const [password, setPassword] = useState("");
+  // the Pi's own, else a guess from the browser's language settings (de-CH)
+  const [country, setCountry] = useState(() => (isCountry(initial.country) ? initial.country : (browserCountry() ?? "")));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // what this device should do once it went out, worked out before (the link may be gone then)
@@ -114,7 +119,7 @@ function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
   }
   if (hotspotIface && joinIface && ssid) effects.push(t("joinedUrl", { wifi, url: joinedUrl(s) }));
 
-  const valid = (!!hotspotIface || !!joinIface) && (!joinIface || !!ssid.trim());
+  const valid = isCountry(country) && (!!hotspotIface || !!joinIface) && (!joinIface || !!ssid.trim());
 
   const scan = async () => {
     try {
@@ -127,7 +132,7 @@ function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!valid) return setError(t("noRole"));
+    if (!valid) return setError(t(isCountry(country) ? "noRole" : "noCountry"));
     setBusy(true);
     setError(null);
     try {
@@ -137,6 +142,7 @@ function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
         joinInterface: joinIface,
         ssid: joinIface ? ssid.trim() : undefined,
         password: joinIface ? password : undefined,
+        country,
       });
       setAfter(effects);
       setSent(at);
@@ -170,6 +176,21 @@ function WifiSetupScreen({ state: initial }: { state: WifiSetupState }) {
       <form className="auth-form" onSubmit={(e) => void submit(e)}>
         <h2 className="h2">{t("heading")}</h2>
         <p className="body-sm fg2">{t("intro")}</p>
+
+        <div className="field">
+          <label className="label" htmlFor={`${id}-c`}>
+            {t("country")}
+          </label>
+          <select id={`${id}-c`} className="select" required value={country} onChange={(e) => setCountry(e.target.value)}>
+            <option value="">{t("countryChoose")}</option>
+            {countryList.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <span className="help">{t("countryHelp")}</span>
+        </div>
 
         {!s.interfaces.length && <Banner tone="cau" title={t("noInterfaces")} />}
         {s.interfaces.map((i) => (

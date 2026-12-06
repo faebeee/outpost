@@ -141,6 +141,14 @@ fi
 
 command -v nmcli >/dev/null 2>&1 || die "nmcli not found. Is NetworkManager installed?"
 
+# NetworkManager's Wi-Fi switch: off, every Wi-Fi interface is
+# "unavailable" (Raspberry Pi OS ships it off until a Wi-Fi country is set)
+if [[ "$(nmcli radio wifi 2>/dev/null || true)" != enabled ]]; then
+    log "Wi-Fi is switched off in NetworkManager: switching it on."
+    command -v rfkill >/dev/null 2>&1 && rfkill unblock wifi 2>/dev/null || true
+    nmcli radio wifi on || log "WARNING: could not switch the Wi-Fi on (nmcli radio wifi on)."
+fi
+
 # WiFi interfaces as "device<TAB>state<TAB>connection", one per line.
 list_wifi_ifaces() {
     nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device status 2>/dev/null \

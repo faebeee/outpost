@@ -55,6 +55,7 @@ export function wifiSetupState(
     // in fallback mode the joined interface is the hotspot's (WIFI_IFACE)
     joinInterface: wifi.ssid ? (mode === 'always' ? str(wifi.client_iface, 15) : str(wifi.hotspot_iface, 15)) : null,
     joinSsid: str(wifi.ssid, 32),
+    country: typeof wifi.country === 'string' && /^[A-Z]{2}$/.test(wifi.country) && wifi.country !== '00' ? wifi.country : null,
     hostname: str(r.hostname, 63),
     port,
     appliedAt,
@@ -63,22 +64,34 @@ export function wifiSetupState(
   };
 }
 
+/** The choice as the host helper takes it (wifi-setup.request). */
+export interface WifiChoice {
+  hotspotIface: string;
+  joinIface: string;
+  ssid: string;
+  password: string;
+  /** two letters, or empty: left as it is */
+  country: string;
+}
+
 /** The choice as the host helper takes it, or 400/409. */
 export function checkWifiChoice(
   body: WifiSetupRequest,
   state: WifiSetupState,
-): { hotspotIface: string; joinIface: string; ssid: string; password: string } {
+): WifiChoice {
   if (!state.helper) throw new ConflictException('The Wi-Fi setup needs the host helper: sudo outpost network install-guard on the Pi.');
   if (!state.pending) throw new ConflictException('The Wi-Fi setup is done. Change the Wi-Fi on the Pi: sudo outpost network.');
   const hotspotIface = body.hotspotInterface ?? '';
   const joinIface = body.joinInterface ?? '';
+  const country = body.country ?? '';
+  if (country && (!/^[A-Z]{2}$/.test(country) || country === '00')) throw new BadRequestException('The Wi-Fi country is two letters, e.g. CH.');
   const known = new Set(state.interfaces.map((i) => i.name));
   if (!hotspotIface && !joinIface) throw new BadRequestException('Choose an interface for the hotspot or for joining a Wi-Fi.');
   for (const i of [hotspotIface, joinIface]) {
     if (i && !known.has(i)) throw new BadRequestException(`'${i}' is not a Wi-Fi interface of this Pi.`);
   }
   if (hotspotIface === joinIface) throw new BadRequestException("One interface can't run the hotspot and join a Wi-Fi.");
-  if (!joinIface) return { hotspotIface, joinIface, ssid: '', password: '' };
+  if (!joinIface) return { hotspotIface, joinIface, ssid: '', password: '', country };
   const ssid = body.ssid ?? '';
   const password = body.password ?? '';
   // eslint-disable-next-line no-control-regex
@@ -88,5 +101,5 @@ export function checkWifiChoice(
   if (password && !/^[0-9A-Fa-f]{64}$/.test(password) && (password.length < 8 || password.length > 63 || !/^[\x20-\x7e]+$/.test(password))) {
     throw new BadRequestException('The Wi-Fi password must be 8 to 63 characters (letters, digits, punctuation).');
   }
-  return { hotspotIface, joinIface, ssid, password };
+  return { hotspotIface, joinIface, ssid, password, country };
 }

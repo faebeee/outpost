@@ -63,7 +63,7 @@ you can skip this.
 | `MODULES` | `maps,knowledge,network` | The modules to install. |
 | `DATA_DIR` | the card | Where the data goes (e.g. a USB SSD mounted at boot). |
 | `PORT` | `8080` | The web app's port. |
-| `WIFI_COUNTRY` | Imager's | The Wi-Fi country (two letters). The Pi's Wi-Fi stays off without one. |
+| `WIFI_COUNTRY` | Imager's | The Wi-Fi country (two letters, e.g. `CH`): which channels the Wi-Fi may use. Without one the Pi uses only the channels allowed everywhere until you choose it in the setup ([Choose the Wi-Fi](#choose-the-wi-fi)). |
 | `HOTSPOT` | `on` | The first start opens the Pi's own Wi-Fi, for the setup. `off`: no hotspot at all (a Pi on a cable). |
 | `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | `Outpost` / random | The hotspot's name and password. |
 | `HOTSPOT_NAME` | `outpost` | Devices on the hotspot open `http://<name>.local`. |
@@ -110,8 +110,11 @@ setup code, as described in [Install](01-install.md#first-start).
 ## Choose the Wi-Fi
 
 Right after the admin account, Outpost asks how the Pi uses its Wi-Fi
-(with the Network module, the default). Each Wi-Fi interface of the Pi
-gets a role:
+(with the Network module, the default). First the **Wi-Fi country**,
+where the Pi is used: it decides which channels and how much power the
+Wi-Fi may use, and the law requires it. It shows the one set in
+`outpost.conf` or Imager, else the country of your browser's language
+settings. Then each Wi-Fi interface of the Pi gets a role:
 
 - **Hotspot**: runs the Pi's own Wi-Fi (the one you are on), at every start.
 - **Join a Wi-Fi**: connects to your Wi-Fi, with its name and password.

@@ -18,6 +18,7 @@
 //   (or once at install): when, what, and an error if it failed. Read only.
 // - hotspot-wifi.json: the hotspot's SSID and password (host helper, 600).
 // - wifi-setup.request: the Wi-Fi step of the first setup (KEY=VALUE, 600,
+//   the Wi-Fi country, the interfaces' roles, the Wi-Fi to join;
 //   may hold a password): written before hotspot.request says "wifi"; the
 //   host helper reads and removes it. hotspot.request "scan" asks for a
 //   fresh list of the networks nearby (in hotspot.json).
@@ -223,9 +224,10 @@ export class NetworkStore {
    * then "wifi" in hotspot.request. The values must be checked already (no
    * line breaks, no double quotes).
    */
-  requestWifiSetup(choice: { hotspotIface: string; joinIface: string; ssid: string; password: string }): void {
+  requestWifiSetup(choice: { hotspotIface: string; joinIface: string; ssid: string; password: string; country: string }): void {
     const text =
-      `HOTSPOT_IFACE=${choice.hotspotIface}\nJOIN_IFACE=${choice.joinIface}\n` + `JOIN_SSID=${choice.ssid}\nJOIN_PASSWORD=${choice.password}\n`;
+      `COUNTRY=${choice.country}\nHOTSPOT_IFACE=${choice.hotspotIface}\nJOIN_IFACE=${choice.joinIface}\n` +
+      `JOIN_SSID=${choice.ssid}\nJOIN_PASSWORD=${choice.password}\n`;
     writeAtomic(join(this.dir, 'wifi-setup.request'), this.dir, 'wifi-setup.request', text, 0o600);
     this.write('hotspot.request', 'wifi\n');
   }

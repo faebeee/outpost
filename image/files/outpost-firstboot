@@ -164,6 +164,13 @@ wifi_country() {
       && log "Wi-Fi country $WIFI_COUNTRY" || log "WARNING: could not set the Wi-Fi country $WIFI_COUNTRY."
   fi
   command -v rfkill >/dev/null 2>&1 && rfkill unblock wifi 2>/dev/null || true
+  # Raspberry Pi OS ships NetworkManager's Wi-Fi switched off
+  # (WirelessEnabled=false) until a country is set: every Wi-Fi interface,
+  # a USB stick's too, stays "unavailable" then. On, and kept on.
+  if [[ "$(nmcli radio wifi 2>/dev/null || true)" != enabled ]]; then
+    nmcli radio wifi on 2>/dev/null && log "Wi-Fi switched on" || log "WARNING: could not switch the Wi-Fi on (nmcli radio wifi on)."
+  fi
+  return 0
 }
 
 # user_manager - lingering and the outpost account's systemd (core runs

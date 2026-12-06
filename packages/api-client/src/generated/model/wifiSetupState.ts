@@ -38,6 +38,11 @@ export interface WifiSetupState {
   /** @nullable */
   joinSsid: string | null;
   /**
+     * the Wi-Fi country set on the Pi (two letters); null: none (the channels allowed everywhere)
+     * @nullable
+     */
+  country: string | null;
+  /**
      * the Pi's host name: <hostname>.local on the joined Wi-Fi
      * @nullable
      */

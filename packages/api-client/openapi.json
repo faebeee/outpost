@@ -6871,6 +6871,11 @@
             "type": "string",
             "nullable": true
           },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "the Wi-Fi country set on the Pi (two letters); null: none (the channels allowed everywhere)"
+          },
           "hostname": {
             "type": "string",
             "nullable": true,
@@ -6902,6 +6907,7 @@
           "hotspotSsid",
           "joinInterface",
           "joinSsid",
+          "country",
           "hostname",
           "port",
           "appliedAt",
@@ -6932,6 +6938,11 @@
             "type": "string",
             "description": "its password (WPA2: 8 to 63 characters); empty: saved or open",
             "maxLength": 64
+          },
+          "country": {
+            "type": "string",
+            "description": "the Wi-Fi country (ISO 3166 code, e.g. CH): which channels the radios may use; empty: left as it is",
+            "pattern": "^([A-Z]{2})?$"
           }
         }
       },

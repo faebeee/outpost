@@ -89,7 +89,10 @@ first start), `xz`.
 
 1. `outpost.conf` from the boot partition, read with an allow-list of
    keys and every value checked (never sourced).
-2. The Wi-Fi country (`raspi-config nonint`), `rfkill unblock wifi`.
+2. The Wi-Fi country (`raspi-config nonint`, when `outpost.conf` sets one;
+   otherwise the Wi-Fi step of the setup in the browser asks for it),
+   `rfkill unblock wifi` and NetworkManager's Wi-Fi switch on (`nmcli radio
+   wifi on`: Raspberry Pi OS ships it off until a country is set).
 3. As root, from the checkout's `host/`, before the long install: the
    hotspot fallback (its `/etc/hotspot-fallback.env` from `outpost.conf`
    with `HOTSPOT_MODE=always`, a random password otherwise; `WIFI_SSID` is

@@ -29,4 +29,9 @@ export interface WifiSetupRequest {
      * @maxLength 64
      */
   password?: string;
+  /**
+     * the Wi-Fi country (ISO 3166 code, e.g. CH): which channels the radios may use; empty: left as it is
+     * @pattern ^([A-Z]{2})?$
+     */
+  country?: string;
 }

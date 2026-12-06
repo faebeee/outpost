@@ -18,8 +18,9 @@
 #
 #   wifi: the Wi-Fi step of the first setup in the browser (only while
 #         /var/lib/outpost-network/setup.pending exists, made by the Outpost
-#         OS image's first start): which interface runs the hotspot and
-#         which joins a Wi-Fi, from <NETWORK_DATA_DIR>/wifi-setup.request
+#         OS image's first start): the Wi-Fi country, which interface runs
+#         the hotspot and which joins a Wi-Fi, from
+#         <NETWORK_DATA_DIR>/wifi-setup.request
 #         (KEY=VALUE, mode 600, removed once read). Written to
 #         /etc/hotspot-fallback.env and applied with hotspot-fallback.sh
 #         --apply; when the Wi-Fi can't be joined, the previous settings
@@ -186,10 +187,39 @@ report_setup() {
         nets+="$sep{\"ssid\": $(json_exact "$ssid"), \"signal\": $sig, \"secure\": $([[ -n "$sec" && "$sec" != "--" ]] && echo true || echo false)}"
         sep=", "
     done <<< "$(networks)"
-    printf '"setup_pending": %s, "hostname": %s, "wifi_devices": [%s], "networks": [%s], "wifi": {"hotspot_iface": %s, "hotspot_mode": %s, "client_iface": %s, "ssid": %s}' \
+    printf '"setup_pending": %s, "hostname": %s, "wifi_devices": [%s], "networks": [%s], "wifi": {"hotspot_iface": %s, "hotspot_mode": %s, "client_iface": %s, "ssid": %s, "country": %s}' \
         "$pending" "$(json_exact "$(hostname)")" "$devs" "$nets" \
         "$(json_exact "$(fallback_value WIFI_IFACE)")" "$(json_exact "$(fallback_value HOTSPOT_MODE)")" \
-        "$(json_exact "$(fallback_value CLIENT_IFACE)")" "$(json_exact "$(fallback_value PREFERRED_SSID)")"
+        "$(json_exact "$(fallback_value CLIENT_IFACE)")" "$(json_exact "$(fallback_value PREFERRED_SSID)")" \
+        "$(json_exact "$(wifi_country)")"
+}
+
+# wifi_country - the Wi-Fi country set on this Pi (two letters), or nothing
+# (none set: "00", the channels allowed everywhere)
+wifi_country() {
+    local code=""
+    if command -v raspi-config >/dev/null 2>&1; then
+        code="$(raspi-config nonint get_wifi_country 2>/dev/null || true)"
+    fi
+    if [[ -z "$code" ]] && command -v iw >/dev/null 2>&1; then
+        code="$(iw reg get 2>/dev/null | sed -n 's/^country \([A-Z0-9]\{2\}\):.*/\1/p' | head -n 1 || true)"
+    fi
+    [[ "$code" =~ ^[A-Z]{2}$ ]] && printf '%s' "$code"
+    return 0
+}
+
+# set_wifi_country CODE - the Wi-Fi country (which channels and power the
+# radios may use), kept across starts: raspi-config writes it to the
+# kernel's command line; without it only for this start (iw)
+set_wifi_country() {
+    [[ "$1" =~ ^[A-Z]{2}$ ]] || return 1
+    [[ "$1" == "$(wifi_country)" ]] && return 0
+    if command -v raspi-config >/dev/null 2>&1; then
+        raspi-config nonint do_wifi_country "$1" >/dev/null 2>&1 || return 1
+    else
+        iw reg set "$1" || return 1
+    fi
+    log "Wi-Fi country set to $1."
 }
 
 # is_wifi_device IFACE - a plain name of one of this Pi's Wi-Fi interfaces
@@ -235,7 +265,7 @@ saved_password() {
 
 # apply_wifi_setup - the "wifi" request (see the top)
 apply_wifi_setup() {
-    local line key value hotspot_iface="" join_iface="" ssid="" password="" backup rc out
+    local line key value hotspot_iface="" join_iface="" ssid="" password="" country="" backup rc out
     # read once, then gone, whatever comes next: it may hold a password
     out=""
     [[ -f "$WIFI_REQUEST_FILE" && ! -L "$WIFI_REQUEST_FILE" ]] && out="$(head -c 1024 "$WIFI_REQUEST_FILE")"
@@ -251,6 +281,7 @@ apply_wifi_setup() {
             JOIN_IFACE) join_iface="$value" ;;
             JOIN_SSID) ssid="$value" ;;
             JOIN_PASSWORD) password="$value" ;;
+            COUNTRY) country="$value" ;;
         esac
     done <<< "$out"
 
@@ -269,6 +300,9 @@ apply_wifi_setup() {
         ssid="" password=""
     fi
     [[ -x "$FALLBACK_BIN" && -f "$FALLBACK_ENV" && ! -L "$FALLBACK_ENV" ]] || fail wifi "The hotspot fallback is not installed (host/hotspot-pi)."
+    if [[ -n "$country" ]]; then
+        set_wifi_country "$country" || fail wifi "'$country' is not a Wi-Fi country (two letters, e.g. CH)."
+    fi
 
     backup="$(mktemp "$FALLBACK_ENV.before.XXXXXX")"
     cp -p "$FALLBACK_ENV" "$backup"

@@ -182,6 +182,8 @@ export class WifiSetupState {
   /** the interface that joins a Wi-Fi, and its name (a saved password stays on the Pi) */
   joinInterface!: string | null;
   joinSsid!: string | null;
+  /** the Wi-Fi country set on the Pi (two letters); null: none (the channels allowed everywhere) */
+  country!: string | null;
   /** the Pi's host name: <hostname>.local on the joined Wi-Fi */
   hostname!: string | null;
   /** Outpost's port (PORT): http://<hostname>.local:<port> on the joined Wi-Fi */
@@ -193,7 +195,7 @@ export class WifiSetupState {
 }
 
 /**
- * The Wi-Fi step's choice. At least one interface; not the same one for
+ * The Wi-Fi step's choice: the Wi-Fi country and the roles. At least one interface; not the same one for
  * both. An empty password with a Wi-Fi name the Pi already knows (from
  * Raspberry Pi Imager or outpost.conf) uses the saved one; otherwise it is
  * an open network.
@@ -222,4 +224,10 @@ export class WifiSetupRequest {
   @IsString()
   @MaxLength(64)
   password?: string;
+
+  /** the Wi-Fi country (ISO 3166 code, e.g. CH): which channels the radios may use; empty: left as it is */
+  @IsOptional()
+  @IsString()
+  @Matches(/^([A-Z]{2})?$/)
+  country?: string;
 }
