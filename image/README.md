@@ -4,18 +4,16 @@
 Outpost and everything its install needs already on it, so a new device
 installs Outpost at its first start **without internet**. User guide:
 [docs/02-installation/05-os-image.md](../docs/02-installation/05-os-image.md).
-CI builds one for every release tag (`.github/workflows/os-image.yml`,
-called by `images.yml` after the GitHub Release) and attaches it to the
-release. It also builds one for **every push to `main`**: the run's
-artifact `outpost-os-<commit>` (Actions > os-image > the run > Artifacts,
-kept 3 days) holds the `.img.xz`, its SHA-256 and its signature, to try a
-change on a Pi without a release. GitHub delivers an artifact as a
-`.zip`: **unzip it first** and give Imager the `.img.xz` inside. Imager
-opens a zip too, but would write the still-compressed `.img.xz` in it to
-the card as it is (no partitions: "Operating system did not mount FAT32
-partition"). Its clone is on `main` at that commit,
-so `outpost update` on it moves to the newest release only once one is
-newer.
+CI builds one **only for releases** (`.github/workflows/os-image.yml`,
+called by `images.yml` after the GitHub Release of a `v*` tag) and
+attaches it to the release; never per push. To try a change on a Pi,
+build it on your computer with `image/build-local.sh` (below). A run
+started by hand (Actions > os-image > Run workflow) builds the chosen
+branch's image as the run's artifact `outpost-os-<commit>` (kept 3 days,
+attached to no release). GitHub delivers an artifact as a `.zip`:
+**unzip it first** and give Imager the `.img.xz` inside; Imager would
+write the still-compressed `.img.xz` in a zip to the card as it is (no
+partitions: "Operating system did not mount FAT32 partition").
 
 ```sh
 sudo image/build-image.sh            # -> image/out/outpost-os-<version>-<commit>-arm64.img.xz

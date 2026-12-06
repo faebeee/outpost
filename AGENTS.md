@@ -75,7 +75,7 @@ host/network-guard/      # host-level: enforces the network module's block list 
 host/hotspot-name/       # host-level: <name>.local and the captive portal on the hotspot (avahi + dnsmasq + nft, root)
 host/usb-storage/        # host-level: automount a USB drive (fstab + udev)
 image/                   # the Outpost OS image: Raspberry Pi OS + Outpost, installed offline at first start
-.github/workflows/os-image.yml # CI: builds the image (arm64) per push to main (artifact) and per release
+.github/workflows/os-image.yml # CI: builds the image (arm64) per release only (image/build-local.sh to test)
 docs/                    # the documentation (Markdown chapters), shown by Info
 assets/                  # the Outpost logos (sources); render.sh makes the app's and landing site's copies
 data/                    # gitignored default home of every *_DIR

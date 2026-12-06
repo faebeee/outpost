@@ -5,17 +5,15 @@
 # emulation) by image/build-image.sh, which also checks with the network
 # cut off that the first start would download nothing.
 #
-# Release tags: called by images.yml once the GitHub Release exists; the
-# image (.img.xz), its SHA-256 and its cosign bundle (keyless: names this
-# workflow and the tag) are added to the release. Every push to main and
-# by hand (Actions > Run workflow): the image as a workflow artifact
-# (outpost-os-<commit>, kept 3 days), to try a change on a Pi without a
-# release. A newer push to main cancels a build still running for an older one.
+# Only for releases: called by images.yml once the GitHub Release of a tag
+# exists; the image (.img.xz), its SHA-256 and its cosign bundle (keyless:
+# names this workflow and the tag) are added to the release. Never per
+# push: to try a change on a Pi, build it locally (image/build-local.sh).
+# By hand (Actions > Run workflow) it builds the chosen ref's image as a
+# workflow artifact (outpost-os-<commit>, kept 3 days), attached to no release.
 name: os-image
 
 on:
-  push:
-    branches: [main]
   workflow_call:
     inputs:
       release:
@@ -27,10 +25,10 @@ on:
 # nothing by default; each job asks for what it needs
 permissions: {}
 
-# main: only the newest commit's image matters; a release is never cancelled
+# one build per ref at a time; a release's build is never cancelled
 concurrency:
   group: os-image-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+  cancel-in-progress: false
 
 jobs:
   build:
