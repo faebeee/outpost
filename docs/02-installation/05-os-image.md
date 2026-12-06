@@ -79,15 +79,15 @@ used them.
 Put the card in the Pi and switch it on. The first start takes a few
 minutes. A screen connected to the Pi shows the progress. Outpost then:
 
-1. installs itself (the same steps as `./install.sh`, without questions:
-   [Install](01-install.md)),
-2. sets up the hotspot and its name (unless `HOTSPOT=off`), and the
-   Network module's helper,
-3. looks for the Wi-Fi networks nearby, then **opens the hotspot**, even
+1. looks for the Wi-Fi networks nearby, then **opens the hotspot** right
+   away (unless `HOTSPOT=off`), with its name and captive portal, even
    when the Pi knows a Wi-Fi (from Imager or `WIFI_SSID`): this way you
-   always find it the same way, and the setup in the browser decides what
-   the Wi-Fi does from then on ([Choose the Wi-Fi](#choose-the-wi-fi)),
-4. starts, and from then on starts by itself at every boot. Until the
+   always find it the same way, also while the install runs or when it
+   failed, and the setup in the browser decides what the Wi-Fi does from
+   then on ([Choose the Wi-Fi](#choose-the-wi-fi)),
+2. installs itself (the same steps as `./install.sh`, without questions:
+   [Install](01-install.md)), and the Network module's helper,
+3. starts, and from then on starts by itself at every boot. Until the
    Wi-Fi is chosen, every start opens the hotspot again.
 
 Then it writes **how to open Outpost** to `outpost-setup.txt` on the boot

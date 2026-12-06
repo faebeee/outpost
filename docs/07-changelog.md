@@ -11,6 +11,9 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Fixed
+- Outpost OS image: the first start opens the hotspot before it installs Outpost, not at the end, so it is there within a minute of switching the Pi on, while the install runs and also when the install fails (`outpost-setup.txt` says why).
+
 ### Added
 - Outpost OS image: an Outpost banner on the Pi's screen before the login, with the addresses (updated at every start) and the setup code while no account exists, and after every login (also over SSH) with a short status: whether Outpost runs, its addresses, the hotspot and what setup is still due. Put `outpost-banner.txt` on the card's boot partition to show your own.
 - Outpost OS image: the first start always opens the hotspot, even when the Pi knows a Wi-Fi. Right after the admin account, the setup in the browser asks which Wi-Fi interface runs the hotspot and which joins your Wi-Fi (with its password, from a list of the networks nearby); if the Wi-Fi can't be joined, the previous settings come back. A Wi-Fi from `outpost.conf` or Raspberry Pi Imager is offered there instead of being joined at the first start.

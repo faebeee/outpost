@@ -90,29 +90,32 @@ first start), `xz`.
 1. `outpost.conf` from the boot partition, read with an allow-list of
    keys and every value checked (never sourced).
 2. The Wi-Fi country (`raspi-config nonint`), `rfkill unblock wifi`.
-3. Lingering for `outpost` and its systemd user manager.
-4. `.env` from `.env.example` with `OUTPOST_RUNTIME=processes`, `MODULES`,
+3. As root, from the checkout's `host/`, before the long install: the
+   hotspot fallback (its `/etc/hotspot-fallback.env` from `outpost.conf`
+   with `HOTSPOT_MODE=always`, a random password otherwise; `WIFI_SSID` is
+   kept there but not joined), the hotspot name and captive portal. With
+   the Network module it marks the Wi-Fi step of the setup as due
+   (`/var/lib/outpost-network/setup.pending`) and notes the networks
+   nearby while the radio still can (`/var/lib/outpost-network/networks`);
+   then `hotspot-fallback.service` opens the hotspot, whatever Wi-Fi the
+   Pi knows. So the hotspot is there while the install runs, and also when
+   it fails (the service opens it at every start, retries included).
+4. Lingering for `outpost` and its systemd user manager.
+5. `.env` from `.env.example` with `OUTPOST_RUNTIME=processes`, `MODULES`,
    `PORT`, `OUTPOST_DATA_DIR`, `NETWORK_IFACE`.
-5. `./install.sh --yes --processes` as `outpost`, with
+6. `./install.sh --yes --processes` as `outpost`, with
    `OUTPOST_OFFLINE_INSTALL=true` (no download, see above) and
    `OUTPOST_HOST_HELPERS=external` (the Network hooks don't ask for sudo:
    the account has none). Everything it would fetch is there, so it only
    writes `.env`, makes the data folders, copies the map fonts, writes and
    enables `outpost.service` and starts core. Core creates this device's
-   accounts file, setup code, certificate authority and instance id.
-6. As root, from the checkout's `host/`: the hotspot fallback (its
-   `/etc/hotspot-fallback.env` from `outpost.conf` with
-   `HOTSPOT_MODE=always`, a random password otherwise; `WIFI_SSID` is kept
-   there but not joined), the hotspot name and captive portal, the Network
-   guard. With the Network module it marks the Wi-Fi step of the setup as
-   due (`/var/lib/outpost-network/setup.pending`) and scans for networks
-   while the radio still can (the list goes into `hotspot.json`); then
-   `hotspot-fallback.service` opens the hotspot, whatever Wi-Fi the Pi
-   knows. In the browser, after the admin account, `WifiSetupGate`
-   (`apps/web/src/features/network/WifiSetup.tsx`) asks for each
-   interface's role and sends it to `/api/network/wifi-setup`; core writes
-   `wifi-setup.request` and `hotspot.request` ("wifi"), and root's
-   `outpost-network-hotspot.sh` writes the fallback config, runs
+   accounts file, setup code, certificate authority and instance id. Then,
+   as root, the Network guard, which reports the interfaces and networks
+   (`hotspot.json`). In the browser, after the admin account,
+   `WifiSetupGate` (`apps/web/src/features/network/WifiSetup.tsx`) asks
+   for each interface's role and sends it to `/api/network/wifi-setup`;
+   core writes `wifi-setup.request` and `hotspot.request` ("wifi"), and
+   root's `outpost-network-hotspot.sh` writes the fallback config, runs
    `hotspot-fallback.sh --apply`, and either closes the step or puts the
    previous config back.
 7. The passwords are removed from `outpost.conf`; `outpost-setup.txt` (boot

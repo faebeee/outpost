@@ -16,13 +16,14 @@
 #                                     login (/etc/update-motd.d/20-outpost)
 #
 # Steps: the settings of outpost.conf (boot partition), the Wi-Fi country,
-# lingering for the outpost account, .env, ./install.sh --yes --processes as
-# that account (Node, the tools and the build are on the image already:
-# OUTPOST_OFFLINE_INSTALL=true refuses any download), then as root the host
-# helpers (hotspot fallback, <name>.local and the captive portal, the
-# Network module's guard), the hotspot (always, whatever Wi-Fi the Pi has:
-# the setup in the browser then chooses which interface runs it and which
-# joins a Wi-Fi) and the report: how to join the hotspot, where to open
+# the hotspot first (always, whatever Wi-Fi the Pi has, before the long
+# install, so it is there even when the install fails: the hotspot
+# fallback, <name>.local and the captive portal; the setup in the browser
+# then chooses which interface runs it and which joins a Wi-Fi), lingering
+# for the outpost account, .env, ./install.sh --yes --processes as that
+# account (Node, the tools and the build are on the image already:
+# OUTPOST_OFFLINE_INSTALL=true refuses any download), the Network module's
+# guard (root) and the report: how to join the hotspot, where to open
 # Outpost and the setup code of the admin account.
 set -euo pipefail
 
@@ -228,28 +229,33 @@ write_fallback_env() {
   ) >"$FALLBACK_ENV"
 }
 
-# host_helpers [first] - what needs root, from the checkout's host/: the
-# hotspot fallback and its name (at the first start when HOTSPOT=on, later
-# when they are installed), the Network module's guard. Every installer
-# keeps its current settings when re-run (later runs: after an update).
-host_helpers() {
-  local first="${1:-}" port net_dir hotspot=false
+# hotspot_helpers [first] - the hotspot fallback and its name
+# (<name>.local, the captive portal). The first start passes its settings
+# from outpost.conf; later runs keep the installed ones.
+hotspot_helpers() {
+  local first="${1:-}" port="${2:-8080}"
   local -a args=()
-  port="$(env_get PORT)"; port="${port:-8080}"
   if [[ "$first" == first ]]; then
-    [[ "$HOTSPOT" == on ]] && hotspot=true
+    write_fallback_env
     args=(--name "${HOTSPOT_NAME:-outpost}" --portal "${PORTAL:-popup}")
-  elif [[ -f /etc/systemd/system/hotspot-fallback.service ]]; then
-    hotspot=true
   fi
-  if [[ "$hotspot" == true ]]; then
-    [[ "$first" == first ]] && write_fallback_env
-    "$ROOT_DIR/host/hotspot-pi/install-hotspot-fallback.sh" >/dev/null
-    log "Hotspot fallback installed"
-    if [[ "$first" == first || -f /etc/outpost-hotspot-name.env ]]; then
-      "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" ${args[@]+"${args[@]}"} --port "$port" >/dev/null
-      log "Hotspot name and captive portal installed"
-    fi
+  "$ROOT_DIR/host/hotspot-pi/install-hotspot-fallback.sh" >/dev/null
+  log "Hotspot fallback installed"
+  if [[ "$first" == first || -f /etc/outpost-hotspot-name.env ]]; then
+    "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" ${args[@]+"${args[@]}"} --port "$port" >/dev/null
+    log "Hotspot name and captive portal installed"
+  fi
+}
+
+# host_helpers [first] - what needs root, from the checkout's host/: the
+# hotspot helpers (at the first start open_hotspot installed them already,
+# before the install), the Network module's guard. Every installer keeps
+# its current settings when re-run (later runs: after an update).
+host_helpers() {
+  local first="${1:-}" port net_dir
+  port="$(env_get PORT)"; port="${port:-8080}"
+  if [[ "$first" != first && -f /etc/systemd/system/hotspot-fallback.service ]]; then
+    hotspot_helpers "" "$port"
   fi
   if module_installed network; then
     net_dir="$(abs_dir "$(env_get NETWORK_DATA_DIR)")"
@@ -262,26 +268,54 @@ host_helpers() {
   fi
 }
 
-# start_hotspot - the first start's hotspot, whatever Wi-Fi the Pi has (one
-# from Raspberry Pi Imager included). The networks nearby are looked for
-# first, while the radio can still scan, so the Wi-Fi step of the setup can
-# list them; with the Network module that step is then due
+# remember_networks - the Wi-Fi networks nearby, noted while the radio can
+# still scan (one that runs the hotspot can't): the Wi-Fi step of the setup
+# lists them. Same file and format as networks() in
+# host/network-guard/outpost-network-hotspot.sh.
+remember_networks() {
+  local out
+  nmcli device wifi rescan >/dev/null 2>&1 || true
+  sleep 5
+  out="$(nmcli -t -e no -f SIGNAL,SECURITY,SSID device wifi list --rescan no 2>/dev/null || true)"
+  out="$(awk -F: 'NF >= 3 { ssid = $0; sub(/^[^:]*:[^:]*:/, "", ssid); if (ssid != "" && !(ssid in seen)) { seen[ssid] = 1; print } }' <<< "$(sort -t: -k1,1nr <<< "$out")" | head -n 40 || true)"
+  [[ -n "$out" ]] && printf '%s\n' "$out" >/var/lib/outpost-network/networks
+  return 0
+}
+
+# open_hotspot - the hotspot first of all, whatever Wi-Fi the Pi has (one
+# from Raspberry Pi Imager included): phones can join it while Outpost is
+# installed, and it is there even when the install fails (the report says
+# why). hotspot-fallback.service (HOTSPOT_MODE=always) opens it again at
+# every start, also while the first start is retried. With the Network
+# module the Wi-Fi step of the setup is then due
 # (/var/lib/outpost-network/setup.pending, until it was applied).
-start_hotspot() {
-  local report_bin=/usr/local/bin/outpost-network-hotspot.sh
-  if module_installed network; then
+open_hotspot() {
+  local i devices=""
+  # this early NetworkManager may not know the Wi-Fi interface yet
+  for i in $(seq 1 30); do
+    devices="$(nmcli -t -f DEVICE,TYPE device status 2>/dev/null || true)"
+    [[ "$devices" == *":wifi"* ]] && break
+    sleep 1
+  done
+  [[ "$devices" == *":wifi"* ]] || log "WARNING: NetworkManager shows no Wi-Fi interface (yet)."
+  hotspot_helpers first "${PORT:-8080}"
+  if [[ ",$MODULES," == *",network,"* ]]; then
     mkdir -p /var/lib/outpost-network
     chmod 700 /var/lib/outpost-network
     touch /var/lib/outpost-network/setup.pending
-    nmcli device wifi rescan >/dev/null 2>&1 || true
-    sleep 5
-    [[ -x "$report_bin" ]] && "$report_bin" --report >/dev/null 2>&1 || true
+    remember_networks
   fi
   if systemctl start hotspot-fallback.service; then
     log "Hotspot started"
   else
     log "WARNING: the hotspot did not start (journalctl -u hotspot-fallback)."
   fi
+}
+
+# report_wifi - the Network screen's view of the Wi-Fi (hotspot.json, the
+# Wi-Fi step's interfaces and networks), once its helper is installed.
+report_wifi() {
+  local report_bin=/usr/local/bin/outpost-network-hotspot.sh
   [[ -x "$report_bin" ]] && "$report_bin" --report >/dev/null 2>&1 || true
   return 0
 }
@@ -443,7 +477,7 @@ case "${1:-}" in
     exit 0
     ;;
   "") ;;
-  -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown option: $1" >&2; exit 1 ;;
 esac
 
@@ -468,11 +502,12 @@ trap on_exit EXIT
 read_conf
 check_conf
 wifi_country
+[[ "$HOTSPOT" == on ]] && open_hotspot
 user_manager
 prepare_env
 install_outpost
 host_helpers first
-[[ "$HOTSPOT" == on ]] && start_hotspot
+report_wifi
 write_report
 forget_passwords
 touch "$DONE_FILE"
