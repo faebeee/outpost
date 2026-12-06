@@ -11,6 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.9.0 (2026-12-06)
+
+The Outpost OS image for the Raspberry Pi, a tactical Home dashboard, alerts on this device, and the Pi's Wi-Fi settings on the Network screen.
+
 ### Fixed
 - Outpost OS image: Wi-Fi works without a Wi-Fi country. Raspberry Pi OS keeps the Wi-Fi switched off until one is set, so every Wi-Fi interface (a USB stick's too) stayed down and no hotspot opened; the first start and the hotspot fallback now switch it on. The setup in the browser then asks for the country (or set `WIFI_COUNTRY` in `outpost.conf`).
 - Outpost OS image: the first start opens the hotspot before it installs Outpost, not at the end, so it is there within a minute of switching the Pi on, while the install runs and also when the install fails (`outpost-setup.txt` says why).
@@ -21,9 +27,7 @@ under **Unreleased**.
 - Outpost OS image: an Outpost banner on the Pi's screen before the login, with the addresses (updated at every start) and the setup code while no account exists, and after every login (also over SSH) with a short status: whether Outpost runs, its addresses, the hotspot and what setup is still due. Put `outpost-banner.txt` on the card's boot partition to show your own. While the hotspot runs, both show a QR code: scan it with a phone's camera to join the hotspot without typing its password. Where others can see the screen, switch the note before the login off on the System screen (The Pi's screen).
 - Outpost OS image: the first start always opens the hotspot, even when the Pi knows a Wi-Fi. Right after the admin account, the setup in the browser asks for the Wi-Fi country (the Pi's own, or a guess from the browser's language settings), which Wi-Fi interface runs the hotspot and which joins your Wi-Fi (with its password, from a list of the networks nearby); if the Wi-Fi can't be joined, the previous settings come back. A Wi-Fi from `outpost.conf` or Raspberry Pi Imager is offered there instead of being joined at the first start.
 - Hotspot fallback: `HOTSPOT_MODE=always` (the hotspot at every boot, the preferred Wi-Fi on a second interface, `CLIENT_IFACE`) and `hotspot-fallback.sh --apply`; open networks (empty `PREFERRED_PASSWORD`).
-
 - Home is now a tactical dashboard: a status bar with the condition (green, amber, red) and key figures, a map with saved places and the waypoints of open missions, what needs a look (expired or low supplies, water below your target, active and upcoming missions, open needs; for admins also under-voltage, a full disk, heat, memory and modules that should run but don't), the system's health (power, temperature, CPU, memory, disk, internet, modules, the last hour), a log of what happened (posts, missions, notes, supplies, places, power events; for admins also the activity log), and a short view of the board, missions and supplies. Every app is listed in the status bar with its state, the ones that are not running first; the module tiles are gone from Home.
-
 - **Alerts on this device** (account button): a notification when something needs a look appears or gets worse (an expired supply, a new need, a mission under way; for admins also under-voltage, a full disk, heat), while Outpost is open, also in the background. Needs the secure connection (HTTPS).
 - Home's log is now a journal of every change as it happens, by whom: deletions, supplies used and restocked, missions started and finished, and what a sync with another outpost brought. Repeated changes (a note saved while typing) are one line with a count.
 - Board and Supplies update live on every open screen and on Home, like Notes and Missions.
@@ -32,7 +36,6 @@ under **Unreleased**.
 ### Changed
 - Action needed: the Network module is now for admins only. Other accounts no longer see it; to apply the Wi-Fi card, update the network helper with `./manage.sh network install-guard` (the Outpost OS image does this on `outpost update`).
 - The Outpost logo: on the login and setup screens, the boot screen, as the app icon (install the app again to see the new icon on a phone's home screen) and on the landing site.
-
 - `update.sh` now checks release signatures: the maintainer's key is in `.github/release-signers`, so updates install only releases signed with it (from the release after this one).
 - On a phone the bottom bar shows Home, the apps used most (Board, Maps, Missions; more on a wider screen) and MENU, which opens the other apps, Info and Connect and, for admins, the admin screens. Wide screens keep the rail.
 - The on/off switches for modules moved from Home to the System screen (Modules on this Pi, admins only).
