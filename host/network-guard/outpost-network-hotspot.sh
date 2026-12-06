@@ -160,6 +160,16 @@ wifi_devices() {
     done <<< "$out"
 }
 
+# ap_mode IFACE - whether IFACE can run a hotspot (access-point mode): yes,
+# no, or empty when NetworkManager doesn't say (many USB Wi-Fi sticks can't)
+ap_mode() {
+    local v
+    v="$(nmcli -g WIFI-PROPERTIES.AP device show "$1" 2>/dev/null || true)"
+    case "$v" in
+        yes | no) printf '%s\n' "$v" ;;
+    esac
+}
+
 # networks - "signal:security:ssid" of the networks seen nearby, strongest
 # first, one per name; the last list seen when none is at hand now (a radio
 # that runs the hotspot does not scan)
@@ -179,11 +189,12 @@ networks() {
 # report_setup - the Wi-Fi part of hotspot.json: the setup step, the
 # interfaces, the networks nearby and the current settings (no password)
 report_setup() {
-    local pending=false devs="" nets="" line dev state con sig sec ssid sep=""
+    local pending=false devs="" nets="" line dev state con sig sec ssid sep="" ap
     [[ -f "$SETUP_PENDING" ]] && pending=true
     while IFS=: read -r dev state con; do
         [[ -n "$dev" ]] || continue
-        devs+="$sep{\"device\": $(json_exact "$dev"), \"state\": $(json_exact "$state"), \"connection\": $(json_exact "$con")}"
+        case "$(ap_mode "$dev")" in yes) ap=true ;; no) ap=false ;; *) ap=null ;; esac
+        devs+="$sep{\"device\": $(json_exact "$dev"), \"state\": $(json_exact "$state"), \"connection\": $(json_exact "$con"), \"ap\": $ap}"
         sep=", "
     done <<< "$(wifi_devices)"
     sep=""
@@ -294,6 +305,7 @@ apply_wifi_setup() {
     [[ -n "$hotspot_iface" || -n "$join_iface" ]] || fail wifi "Choose an interface for the hotspot or for joining a Wi-Fi."
     [[ -z "$hotspot_iface" ]] || is_wifi_device "$hotspot_iface" || fail wifi "'$hotspot_iface' is not a Wi-Fi interface of this Pi."
     [[ -z "$join_iface" ]] || is_wifi_device "$join_iface" || fail wifi "'$join_iface' is not a Wi-Fi interface of this Pi."
+    [[ -z "$hotspot_iface" || "$(ap_mode "$hotspot_iface")" != no ]] || fail wifi "'$hotspot_iface' can't run a hotspot (no access-point mode): choose another interface for it."
     [[ "$hotspot_iface" != "$join_iface" ]] || fail wifi "One interface can't run the hotspot and join a Wi-Fi."
     if [[ -n "$join_iface" ]]; then
         (( ${#ssid} >= 1 && ${#ssid} <= 32 )) || fail wifi "The Wi-Fi name must be 1 to 32 characters."
@@ -390,6 +402,25 @@ if [[ -n "$IFACE" ]]; then
     [[ "$IFACE" =~ ^[A-Za-z0-9._-]{1,15}$ ]] || fail on "Ignored an invalid interface name."
     wifi_devices="$(nmcli -t -f DEVICE,TYPE device status 2>/dev/null | awk -F: '$2=="wifi" {print $1}')"
     grep -Fxq -- "$IFACE" <<< "$wifi_devices" || fail on "'$IFACE' is not a Wi-Fi interface of this Pi (see: nmcli device status)."
+    [[ "$(ap_mode "$IFACE")" != no ]] || fail on "'$IFACE' can't run a hotspot (no access-point mode)."
+fi
+
+# HOTSPOT_MODE=always with a second interface joining a Wi-Fi (CLIENT_IFACE):
+# moving the hotspot onto that one swaps the two, so the Pi keeps both
+if [[ "$REQUEST" == on && -n "$IFACE" && -x "$FALLBACK_BIN" && -f "$FALLBACK_ENV" && ! -L "$FALLBACK_ENV" ]] \
+    && [[ "$(fallback_value HOTSPOT_MODE)" == always && "$(fallback_value CLIENT_IFACE)" == "$IFACE" ]]; then
+    old_iface="$(fallback_value WIFI_IFACE)"
+    [[ "$old_iface" != "$IFACE" ]] || old_iface=""
+    set_fallback WIFI_IFACE "$IFACE"
+    set_fallback CLIENT_IFACE "$old_iface"
+    log "Hotspot to $IFACE; ${old_iface:-no interface} joins the Wi-Fi instead."
+    rc=0
+    err="$("$FALLBACK_BIN" --apply </dev/null 2>&1)" || rc=$?
+    # 3: the hotspot runs, the Wi-Fi wasn't joined (out of range): still switched on
+    (( rc == 0 || rc == 3 )) || fail on "Could not start the hotspot: $(printf '%s' "$err" | tail -n 1)"
+    report on ""
+    log "Hotspot switched on on $IFACE."
+    exit 0
 fi
 
 # captured first: `nmcli | grep -q` fails at random under pipefail

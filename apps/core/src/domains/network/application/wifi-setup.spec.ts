@@ -10,8 +10,9 @@ const report = {
   setup_pending: true,
   hostname: 'outpost',
   wifi_devices: [
-    { device: 'wlan0', state: 'connected', connection: 'pi-hotspot' },
-    { device: 'wlan1', state: 'disconnected', connection: '' },
+    { device: 'wlan0', state: 'connected', connection: 'pi-hotspot', ap: true },
+    { device: 'wlan1', state: 'disconnected', connection: '', ap: false },
+    { device: 'wlan2', state: 'disconnected', connection: '', ap: 'maybe' },
     { device: '' },
     'junk',
   ],
@@ -30,10 +31,11 @@ describe('wifiSetupState', () => {
     assert.equal(s.helper, true);
     assert.equal(s.applying, false);
     assert.deepEqual(
-      s.interfaces.map((i) => [i.name, i.hotspot, i.connection]),
+      s.interfaces.map((i) => [i.name, i.hotspot, i.connection, i.ap]),
       [
-        ['wlan0', true, 'pi-hotspot'],
-        ['wlan1', false, null],
+        ['wlan0', true, 'pi-hotspot', true],
+        ['wlan1', false, null, false],
+        ['wlan2', false, null, null],
       ],
     );
     assert.deepEqual(s.networks, [
@@ -83,6 +85,13 @@ describe('checkWifiChoice', () => {
       password: 'secret123',
       country: 'DE',
     });
+  });
+
+  it('refuses a hotspot on an interface without access-point mode, takes one of unknown mode', () => {
+    assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan1', joinInterface: 'wlan0', ssid: 'Home' }, state), /can't run a hotspot/);
+    assert.equal(checkWifiChoice({ hotspotInterface: 'wlan2', joinInterface: 'wlan1', ssid: 'Home' }, state).hotspotIface, 'wlan2');
+    // joining a Wi-Fi needs no access-point mode
+    assert.equal(checkWifiChoice({ joinInterface: 'wlan1', ssid: 'Home' }, state).joinIface, 'wlan1');
   });
 
   it('drops the Wi-Fi without an interface to join it', () => {

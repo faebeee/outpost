@@ -104,6 +104,16 @@ switches between two modes:
   out of range at a start, the Pi opens the hotspot instead, so you can
   always reach it.
 
+**Hotspot and Wi-Fi at the same time** needs two Wi-Fi interfaces: the
+Pi's own (`wlan0`) and a USB Wi-Fi stick (`wlan1`). Choose **Hotspot**,
+the interface for it, and switch on **Also join a Wi-Fi**: one interface
+runs the hotspot, the other joins your Wi-Fi, both at every start. Devices
+on the hotspot then reach the internet through the Pi as well. Many USB
+Wi-Fi sticks can't run a hotspot (no access-point mode): the card marks
+them `can't run a hotspot` and offers them only for joining a Wi-Fi, so
+the hotspot stays on `wlan0` and the stick joins your Wi-Fi. The device
+list follows the hotspot to whichever interface runs it.
+
 The card also sets the **Wi-Fi country** (which channels the Wi-Fi may
 use; required by law). Before you apply, it says what happens to your
 device's connection: switching to **Wi-Fi network** closes the hotspot,
@@ -130,8 +140,11 @@ On the Pi, without the browser:
   the very end of the install, since switching drops every device on the
   hotspot, maybe also the SSH session you are installing over.
 - `./manage.sh network hotspot on` or `off`, any time; `on wlan1` starts it
-  on that Wi-Fi interface. This lasts until the next start: at boot the
-  hotspot fallback decides again from its settings.
+  on that Wi-Fi interface (one that can run a hotspot). With a second
+  interface joining a Wi-Fi, moving the hotspot onto that one swaps the
+  two: the other interface joins the Wi-Fi instead, so the Pi keeps both.
+  Otherwise this lasts until the next start: at boot the hotspot fallback
+  decides again from its settings.
 
 If applying fails, see `journalctl -u outpost-network-hotspot.service` on
 the Pi.

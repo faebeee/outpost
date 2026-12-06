@@ -6898,13 +6898,19 @@
           "hotspot": {
             "type": "boolean",
             "description": "it runs the hotspot now"
+          },
+          "ap": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "it can run a hotspot (access-point mode; many USB Wi-Fi sticks can't); null: unknown"
           }
         },
         "required": [
           "name",
           "state",
           "connection",
-          "hotspot"
+          "hotspot",
+          "ap"
         ]
       },
       "WifiNetwork": {

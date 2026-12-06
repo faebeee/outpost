@@ -220,10 +220,18 @@ export interface Snapshot {
   arp: Map<string, string>;
 }
 
-/** WANTED by name, else the first interface in AP mode. */
+const isAp = (i: Interface) => (i.type ?? '').toLowerCase() === 'ap';
+
+/**
+ * The hotspot's interface: WANTED (NETWORK_IFACE) while it runs the hotspot,
+ * else the interface that does (the hotspot moved, e.g. to wlan1 on the
+ * Network screen, while wlan0 joined a Wi-Fi), else WANTED as it is (the
+ * screen then says the hotspot is off), else none.
+ */
 export function pickInterface(interfaces: Interface[], wanted: string): Interface | null {
-  if (wanted) return interfaces.find((i) => i.name === wanted) ?? null;
-  return interfaces.find((i) => (i.type ?? '').toLowerCase() === 'ap') ?? null;
+  const named = wanted ? (interfaces.find((i) => i.name === wanted) ?? null) : null;
+  if (named && isAp(named)) return named;
+  return interfaces.find(isAp) ?? named;
 }
 
 export interface SnapshotSources {
@@ -240,7 +248,7 @@ export async function snapshot(src: SnapshotSources): Promise<Snapshot> {
   const iface = pickInterface(interfaces, src.iface);
   const snap: Snapshot = { iwAvailable: dev !== null, interfaces, interface: iface, stations: new Map(), leases: new Map(), arp: new Map() };
   if (!iface) return snap;
-  if ((iface.type ?? '').toLowerCase() === 'ap') {
+  if (isAp(iface)) {
     snap.stations = parseStationDump((await src.iw('dev', iface.name, 'station', 'dump')) ?? '');
   }
   snap.leases = readLeases(src.leasesDir);

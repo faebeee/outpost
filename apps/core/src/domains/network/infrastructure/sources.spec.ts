@@ -22,7 +22,8 @@ test('parsers: iw dev, station dump, leases, arp', () => {
   const [iface] = ifaces;
   assert.deepEqual([iface.name, iface.type, iface.ssid, iface.channel, iface.addr], ['wlan0', 'AP', 'Outpost', 6, 'dc:a6:32:00:00:01']);
   assert.equal(pickInterface(ifaces, '')?.name, 'wlan0');
-  assert.equal(pickInterface(ifaces, 'wlan1'), null);
+  // NETWORK_IFACE names an interface that isn't there: the hotspot is where AP mode is
+  assert.equal(pickInterface(ifaces, 'wlan1')?.name, 'wlan0');
 
   const st = parseStationDump(STATIONS);
   const a = st.get('12:34:56:78:9a:bc')!;
@@ -101,4 +102,16 @@ test('parseCsv: quotes, doubled quotes, commas and line breaks inside quotes, CR
     ['a', 'b, "c"', 'd'],
     ['e', 'f\ng', 'h'],
   ]);
+});
+
+test('pickInterface follows the hotspot to another interface', () => {
+  const ap = (name: string) => ({ name, type: 'AP', ssid: 'Outpost', channel: 6, addr: null });
+  const client = (name: string) => ({ name, type: 'managed', ssid: 'Home', channel: 36, addr: null });
+  // NETWORK_IFACE=wlan0, but the hotspot moved to wlan1 and wlan0 joined a Wi-Fi
+  assert.equal(pickInterface([client('wlan0'), ap('wlan1')], 'wlan0')?.name, 'wlan1');
+  // both named and in AP mode: the named one
+  assert.equal(pickInterface([ap('wlan0'), ap('wlan1')], 'wlan1')?.name, 'wlan1');
+  // no hotspot anywhere: the named one (the screen says the hotspot is off)
+  assert.equal(pickInterface([client('wlan0'), client('wlan1')], 'wlan0')?.name, 'wlan0');
+  assert.equal(pickInterface([client('wlan0')], ''), null);
 });

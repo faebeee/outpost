@@ -29,7 +29,8 @@ export function wifiSetupState(
       const name = str(d.device, 15);
       if (!name) return [];
       const connection = str(d.connection, 64);
-      return [{ name, state: str(d.state, 40) ?? 'unknown', connection, hotspot: connection === (str(r.connection, 64) ?? 'pi-hotspot') }];
+      const ap = typeof d.ap === 'boolean' ? d.ap : null;
+      return [{ name, state: str(d.state, 40) ?? 'unknown', connection, hotspot: connection === (str(r.connection, 64) ?? 'pi-hotspot'), ap }];
     });
   const networks: WifiNetwork[] = (Array.isArray(r.networks) ? r.networks : [])
     .filter(isObject)
@@ -92,6 +93,9 @@ export function checkWifiChoice(
     if (i && !known.has(i)) throw new BadRequestException(`'${i}' is not a Wi-Fi interface of this Pi.`);
   }
   if (hotspotIface === joinIface) throw new BadRequestException("One interface can't run the hotspot and join a Wi-Fi.");
+  if (hotspotIface && state.interfaces.find((i) => i.name === hotspotIface)?.ap === false) {
+    throw new BadRequestException(`'${hotspotIface}' can't run a hotspot (no access-point mode): choose another interface for it.`);
+  }
   if (!joinIface) return { hotspotIface, joinIface, ssid: '', password: '', country };
   const ssid = body.ssid ?? '';
   const password = body.password ?? '';

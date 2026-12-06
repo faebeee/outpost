@@ -18,4 +18,9 @@ export interface WifiInterface {
   connection: string | null;
   /** it runs the hotspot now */
   hotspot: boolean;
+  /**
+     * it can run a hotspot (access-point mode; many USB Wi-Fi sticks can't); null: unknown
+     * @nullable
+     */
+  ap: boolean | null;
 }

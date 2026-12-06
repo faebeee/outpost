@@ -82,8 +82,10 @@ function initialChoice(s: WifiSetupState) {
   const names = s.interfaces.map((i) => i.name);
   const hotspotNow = s.interfaces.find((i) => i.hotspot)?.name;
   const first = names[0] ?? "";
+  // the first that can run a hotspot (a USB stick often can't)
+  const firstAp = s.interfaces.find((i) => i.ap !== false)?.name ?? first;
   const mode: Mode = s.hotspotMode === "fallback" && !!s.joinSsid && !s.pending ? "wifi" : "hotspot";
-  const hotspotIface = (mode === "hotspot" ? s.hotspotInterface : null) ?? hotspotNow ?? first;
+  const hotspotIface = (mode === "hotspot" ? s.hotspotInterface : null) ?? hotspotNow ?? firstAp;
   const other = names.find((n) => n !== hotspotIface) ?? "";
   return {
     mode,
@@ -174,7 +176,8 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
   }
   if (hotspotIface && joinIface && ssid) effects.push(t("joinedUrl", { wifi, url: joinedUrl(s) }));
 
-  const valid = isCountry(country) && (!!hotspotIface || !!joinIface) && (!joinIface || !!ssid.trim());
+  const noAp = (name: string | null) => !!name && s.interfaces.find((i) => i.name === name)?.ap === false;
+  const valid = isCountry(country) && (!!hotspotIface || !!joinIface) && (!joinIface || !!ssid.trim()) && !noAp(hotspotIface);
 
   /** "wlan0 · runs the hotspot now" */
   const ifaceLabel = (name: string) => {
@@ -182,18 +185,26 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
     const now = !i ? "" : i.hotspot ? t("nowHotspot") : i.connection ? t("nowConnected", { name: i.connection }) : i.state;
     return now ? `${name} · ${now}` : name;
   };
-  const ifaceSelect = (key: string, value: string, options: string[], onChange: (v: string) => void, label: string) => (
+  const ifaceSelect = (
+    key: string,
+    value: string,
+    options: string[],
+    onChange: (v: string) => void,
+    label: string,
+    forHotspot = false,
+  ) => (
     <div className="field">
       <label className="label" htmlFor={`${id}-${key}`}>
         {label}
       </label>
       <select id={`${id}-${key}`} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((n) => (
-          <option key={n} value={n}>
-            {ifaceLabel(n)}
+          <option key={n} value={n} disabled={forHotspot && noAp(n)}>
+            {forHotspot && noAp(n) ? `${n} · ${t("noApShort")}` : ifaceLabel(n)}
           </option>
         ))}
       </select>
+      {forHotspot && noAp(value) && <span className="help">{t("noAp", { iface: value })}</span>}
     </div>
   );
 
@@ -208,7 +219,7 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!valid) return setError(t(isCountry(country) ? "noRole" : "noCountry"));
+    if (!valid) return setError(!isCountry(country) ? t("noCountry") : noAp(hotspotIface) ? t("noAp", { iface: hotspotIface ?? "" }) : t("noRole"));
     setBusy(true);
     setError(null);
     try {
@@ -280,7 +291,7 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
         <span className="help">{t(choice.mode === "hotspot" ? "modeHotspotHelp" : "modeWifiHelp", { ssid: hotspotName })}</span>
       </div>
 
-      {choice.mode === "hotspot" && two && ifaceSelect("h", choice.hotspotIface, names, (v) => set({ hotspotIface: v }), t("hotspotOn"))}
+      {choice.mode === "hotspot" && two && ifaceSelect("h", choice.hotspotIface, names, (v) => set({ hotspotIface: v }), t("hotspotOn"), true)}
       {choice.mode === "hotspot" && two && (
         <div className="switch-row">
           <div className="row-main">

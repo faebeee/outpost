@@ -368,6 +368,12 @@ if [[ "$HOTSPOT_MODE" == always && $FORCE_HOTSPOT == false ]]; then
     # the preferred profile must not hold the hotspot's interface
     preferred_dev="$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: -v c="$PREFERRED_CON_NAME" '$1==c {print $2; exit}' || true)"
     [[ "$preferred_dev" == "$WIFI_IFACE" ]] && deactivate_connection "$PREFERRED_CON_NAME"
+    # nothing to join on a second interface: our client profile goes, so
+    # NetworkManager doesn't bring it up on the hotspot's interface at boot
+    if [[ -z "$PREFERRED_SSID" || -z "$CLIENT_IFACE" || "$CLIENT_IFACE" == "$WIFI_IFACE" ]] && has_connection "$PREFERRED_CON_NAME"; then
+        log "No Wi-Fi to join on a second interface: removing the '$PREFERRED_CON_NAME' profile."
+        nmcli connection delete "$PREFERRED_CON_NAME" >/dev/null 2>&1 || true
+    fi
     if [[ -n "$PREFERRED_SSID" && -n "$CLIENT_IFACE" && "$CLIENT_IFACE" != "$WIFI_IFACE" ]]; then
         if iface_exists "$CLIENT_IFACE"; then
             log "Joining '$PREFERRED_SSID' on $CLIENT_IFACE ..."

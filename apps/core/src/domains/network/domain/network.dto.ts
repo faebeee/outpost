@@ -149,6 +149,8 @@ export class WifiInterface {
   connection!: string | null;
   /** it runs the hotspot now */
   hotspot!: boolean;
+  /** it can run a hotspot (access-point mode; many USB Wi-Fi sticks can't); null: unknown */
+  ap!: boolean | null;
 }
 
 /** A Wi-Fi network seen nearby (the last scan). */
