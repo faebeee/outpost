@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.9.1 (2026-12-06)
+
 ### Fixed
 - Network: the hotspot and a Wi-Fi connection at the same time on two Wi-Fi interfaces (`wlan0` and a USB stick) work reliably. The device list follows the hotspot when it moves to the other interface (it looked switched off before), the Wi-Fi card no longer offers a hotspot on an interface that can't run one (many USB sticks), `./manage.sh network hotspot on wlan1` swaps the two interfaces instead of dropping the Wi-Fi, and in hotspot mode without a second Wi-Fi the Pi no longer tries to join the old Wi-Fi on the hotspot's interface at boot. Update the network helper with `./manage.sh network install-guard` and the hotspot fallback with `sudo host/hotspot-pi/install-hotspot-fallback.sh` (it keeps its settings; the Outpost OS image does both on `outpost update`).
 
