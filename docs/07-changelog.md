@@ -11,10 +11,16 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+- Power saving for the Pi (`host/power-save`): Bluetooth and services Outpost doesn't use off, the screen dark after 10 minutes, a USB hard disk spinning down when idle, optionally the LEDs off. The Outpost OS image installs it at the first start (`POWER_SAVE` and `LEDS` in `outpost.conf`); elsewhere `sudo host/power-save/install-power-save.sh`, undone by `uninstall-power-save.sh`. See the new Power page under Operations.
+
 ### Changed
 - Action needed: update every outpost you sync with. Sync between outposts is now encrypted: each device trusts only the other's own certificate, handed over right after pairing (vouched for by the pairing secret) or at the first sync of devices paired before, over TLS 1.3. An outpost with an older version, or with `TLS=false`, can't sync with this one until it is updated (it is told so); existing pairings keep working without pairing again.
 - Browsers use Outpost over HTTPS only: an `http://` address is sent to `https://`, and plain HTTP no longer reaches the API, live updates or module files from another device. The captive portal's welcome page, the certificate download and the scripts on the Pi keep working over `http://`. `TLS_ONLY=false` in `.env` allows plain HTTP again; `TLS_REDIRECT` is gone. The install summary and the OS image's first-start notes show the `https://` addresses. A login made over `http://` from another device ends the next time the browser comes back (its cookie may have crossed the Wi-Fi unencrypted): log in again over `https://`.
 - Outpost runs on Node.js 26 (the current LTS, 26.14.0) instead of 22, in the container image and in process mode (`./update.sh` gets it; the Outpost OS image brings it along). To develop on Outpost you need Node.js 26 or newer.
+- Faster on phones: the web app's files go out compressed (brotli or gzip, prepared when it is built: the largest file drops from 1.1 MB to about 260 KB), core's API answers are gzipped, the app's files are cached for good once loaded (each new version has new file names), and Home shows at once while its map loads after it.
+- The Pi is sampled every 15 seconds while nobody has the System screen open (`SAMPLE_IDLE_INTERVAL_MS`), every 2 seconds while someone does (`SAMPLE_INTERVAL_MS`): less work for an idle Pi on battery or solar. The status strip shows values up to 15 seconds old.
+- Less power while idle: the containers and connections list is read every minute instead of every 5 seconds unless the System screen is open; the internet check spreads out to every 15 minutes while offline (a new network connection is checked at once); looking for nearby outposts happens every 15 minutes unless the Sync screen is open or a device with automatic sync is paired; the 24-hour history is saved every 15 minutes. Browsers get the module list pushed instead of asking every 4 seconds, and the status strip asks every 15 seconds (it notices a lost connection to the Pi within 15 seconds).
 - Network is listed with the admin screens in the nav (the bottom of the rail; ADMIN in the phone's menu) instead of with the apps.
 
 ## 0.9.1 (2026-12-06)

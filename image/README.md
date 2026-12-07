@@ -127,6 +127,9 @@ first start), `xz`.
    Pi knows. So the hotspot is there while the install runs, and also when
    it fails (the service opens it at every start, retries included).
 4. Lingering for `outpost` and its systemd user manager.
+   (After the install, with the other host helpers: power saving,
+   `host/power-save/install-power-save.sh --leds <LEDS>`, unless
+   `POWER_SAVE=off`; after an update it is re-installed with its settings.)
 5. `.env` from `.env.example` with `OUTPOST_RUNTIME=processes`, `MODULES`,
    `PORT`, `OUTPOST_DATA_DIR`, `NETWORK_IFACE`.
 6. `./install.sh --yes --processes` as `outpost`, with

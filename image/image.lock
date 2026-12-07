@@ -21,4 +21,4 @@ BASEMAPS_ASSETS_SHA256=57e40e8c512bd8042d0a3a251f19d0d1c8523ad963c666c3c6643bada
 #   dnsmasq-base: NetworkManager's shared mode (the hotspot's DHCP and DNS)
 #   network-manager, rfkill, wireless-regdb: the hotspot
 #   qrencode: the hotspot's QR code on the console and after a login
-APT_PACKAGES=git curl ca-certificates tar xz-utils unzip rsync iw ieee-data nftables avahi-daemon avahi-utils dnsmasq-base network-manager rfkill wireless-regdb qrencode
+APT_PACKAGES=git curl ca-certificates tar xz-utils unzip rsync iw ieee-data nftables avahi-daemon avahi-utils dnsmasq-base network-manager rfkill wireless-regdb qrencode hdparm

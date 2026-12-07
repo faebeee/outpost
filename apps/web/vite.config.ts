@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
+import { brotliCompressSync, constants as zlib, gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
@@ -27,7 +28,7 @@ function serviceWorker(): Plugin {
       const files: string[] = [];
       for (const name of (readdirSync(dir, { recursive: true }) as string[]).sort()) {
         const path = join(dir, name);
-        if (!statSync(path).isFile() || name.endsWith(".map") || name === "sw.js") continue;
+        if (!statSync(path).isFile() || /\.(map|br|gz)$/.test(name) || name === "sw.js") continue;
         files.push(`/${name.split(sep).join("/")}`);
         hash.update(name).update(readFileSync(path));
       }
@@ -40,12 +41,44 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** What compresses well: text. Fonts (woff2) and images are compressed already. */
+const COMPRESSIBLE = /\.(js|mjs|css|html|svg|json|webmanifest|txt|xml)$/;
+
+/**
+ * NAME.br and NAME.gz beside every text file of the build (after the
+ * service worker is written, so it gets them too): core sends the one the
+ * browser accepts (platform/web/web.ts), made once here at the highest
+ * level instead of per request on the Pi. Kept only where they save at
+ * least a tenth.
+ */
+function precompress(): Plugin {
+  return {
+    name: "outpost-precompress",
+    apply: "build",
+    enforce: "post",
+    writeBundle(options) {
+      const dir = options.dir!;
+      for (const name of readdirSync(dir, { recursive: true }) as string[]) {
+        const path = join(dir, name);
+        if (!COMPRESSIBLE.test(name) || !statSync(path).isFile()) continue;
+        const raw = readFileSync(path);
+        if (raw.length < 1024) continue;
+        const br = brotliCompressSync(raw, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11, [zlib.BROTLI_PARAM_SIZE_HINT]: raw.length } });
+        const gz = gzipSync(raw, { level: 9 });
+        if (br.length < raw.length * 0.9) writeFileSync(`${path}.br`, br);
+        if (gz.length < raw.length * 0.9) writeFileSync(`${path}.gz`, gz);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     // file-based routes: src/routes/** -> src/routeTree.gen.ts
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
     serviceWorker(),
+    precompress(),
   ],
   // served by core at the site root; client-side routes (/maps/, /library/...)
   base: "/",

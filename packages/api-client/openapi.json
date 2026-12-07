@@ -11634,7 +11634,8 @@
             }
           },
           "intervalMs": {
-            "type": "number"
+            "type": "number",
+            "description": "the longest time between two samples (slow while nobody watches; a chart breaks its line only beyond a few of these)"
           },
           "snapshot": {
             "nullable": true,

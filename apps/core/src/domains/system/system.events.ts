@@ -1,5 +1,14 @@
 import { Logger } from '@nestjs/common';
-import { OnGatewayConnection, OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
+import {
+  ConnectedSocket,
+  MessageBody,
+  OnGatewayConnection,
+  OnGatewayDisconnect,
+  OnGatewayInit,
+  SubscribeMessage,
+  WebSocketGateway,
+  WebSocketServer,
+} from '@nestjs/websockets';
 import { Namespace, Socket } from 'socket.io';
 import { registerEventModels } from '../../platform/openapi/openapi';
 import { socketOptions } from '../../platform/realtime/socket-options';
@@ -14,11 +23,15 @@ registerEventModels(SystemInit, Snapshot, UpdateStatus);
 /**
  * Socket.IO namespace /system. New clients get `init` (SystemInit: latest
  * snapshot, history, power events); then every sample is sent as `snapshot`,
- * and every new update check result as `update` (UpdateStatus).
+ * and every new update check result as `update` (UpdateStatus). While a
+ * client says it shows the live values (`watch` true: the System screen,
+ * visible) the collector samples at its fast rate; otherwise slowly.
  */
 @WebSocketGateway(socketOptions('/system'))
-export class SystemEvents implements OnGatewayInit, OnGatewayConnection {
+export class SystemEvents implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(SystemEvents.name);
+  /** per connected client: its hold on the fast sampling rate */
+  private readonly watching = new Map<string, () => void>();
 
   @WebSocketServer()
   nsp!: Namespace;
@@ -48,5 +61,20 @@ export class SystemEvents implements OnGatewayInit, OnGatewayConnection {
       events: this.history.events,
     };
     client.emit('init', init);
+  }
+
+  @SubscribeMessage('watch')
+  watch(@ConnectedSocket() client: Socket, @MessageBody() on: unknown) {
+    if (on === true) {
+      if (!this.watching.has(client.id)) this.watching.set(client.id, this.collector.watch());
+    } else {
+      this.watching.get(client.id)?.();
+      this.watching.delete(client.id);
+    }
+  }
+
+  handleDisconnect(client: Socket) {
+    this.watching.get(client.id)?.();
+    this.watching.delete(client.id);
   }
 }

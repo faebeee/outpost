@@ -19,7 +19,14 @@ import { Snapshot, ThrottleFlags, ThrottleState } from '../domain/snapshot.dto';
 import { Vcgencmd } from '../infrastructure/vcgencmd';
 import { InternetService } from './internet.service';
 
+/** While the System screen is open somewhere (a client in the /system namespace). */
 const INTERVAL_MS = Math.max(500, Number(process.env.SAMPLE_INTERVAL_MS) || 2000);
+/**
+ * Otherwise: enough for the day's minute history, the status strip and
+ * power events (the firmware's "since boot" flags keep what happened in
+ * between), without waking the Pi every 2 seconds for nobody.
+ */
+const IDLE_INTERVAL_MS = Math.max(INTERVAL_MS, Number(process.env.SAMPLE_IDLE_INTERVAL_MS) || 15_000);
 
 interface CpuTimes {
   idle: number;
@@ -37,8 +44,9 @@ interface Counters {
 const DT = join(HOST_SYS, 'firmware/devicetree/base');
 
 /**
- * Samples the host every SAMPLE_INTERVAL_MS and publishes a Snapshot on
- * `snapshots$`. Everything is read from /proc, /sys and vcgencmd; anything a
+ * Samples the host every SAMPLE_INTERVAL_MS while someone watches the live
+ * charts (watch()), else every SAMPLE_IDLE_INTERVAL_MS, and publishes a
+ * Snapshot on `snapshots$`. Everything is read from /proc, /sys and vcgencmd; anything a
  * given board doesn't expose is reported as null instead of failing.
  */
 @Injectable()
@@ -46,6 +54,8 @@ export class CollectorService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CollectorService.name);
   private readonly vc = new Vcgencmd();
   private timer?: NodeJS.Timeout;
+  private watchers = 0;
+  private stopped = false;
   private prev: Counters | null = null;
   private pmicSupported: boolean | null = null;
   private staticInfo?: { model: string | null; os: string | null; hostname: string; where: RuntimeWhere };
@@ -67,27 +77,59 @@ export class CollectorService implements OnModuleInit, OnModuleDestroy {
       where: runtimeWhere(),
     };
     this.logger.log(
-      `Sampling every ${INTERVAL_MS} ms on ${this.staticInfo.model ?? 'unknown hardware'}`,
+      `Sampling every ${INTERVAL_MS} ms while the System screen is open, else every ${IDLE_INTERVAL_MS} ms, on ${this.staticInfo.model ?? 'unknown hardware'}`,
     );
     await this.tick();
-    this.timer = setInterval(() => void this.tick(), INTERVAL_MS);
   }
 
   onModuleDestroy() {
-    clearInterval(this.timer);
+    this.stopped = true;
+    clearTimeout(this.timer);
   }
 
+  /** The time between two samples now. */
+  get currentIntervalMs() {
+    return this.watchers > 0 ? INTERVAL_MS : IDLE_INTERVAL_MS;
+  }
+
+  /** The longest time between two samples (charts draw a gap beyond a few of these; the liveness check). */
   get intervalMs() {
-    return INTERVAL_MS;
+    return IDLE_INTERVAL_MS;
+  }
+
+  /**
+   * Someone watches the live values: sample at the fast rate (at once,
+   * then every SAMPLE_INTERVAL_MS) until the returned function is called.
+   */
+  watch(): () => void {
+    this.watchers++;
+    // the System screen shows containers and connections too
+    const runtime = this.runtime.watch();
+    if (this.watchers === 1 && !this.stopped && this.latest && Date.now() - this.latest.ts >= INTERVAL_MS) {
+      clearTimeout(this.timer);
+      void this.tick();
+    }
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      runtime();
+      this.watchers = Math.max(0, this.watchers - 1);
+    };
   }
 
   private async tick() {
+    clearTimeout(this.timer);
     try {
       const snap = await this.collect();
       this.latest = snap;
       this.snapshots$.next(snap);
     } catch (err) {
       this.logger.error(`Sampling failed: ${(err as Error).stack ?? err}`);
+    }
+    if (!this.stopped) {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => void this.tick(), this.currentIntervalMs);
     }
   }
 

@@ -6,13 +6,16 @@ import { isLoopback, KNOWN_PORTS, readTcpSockets } from '../host/proc-net';
 import { descendants, Proc, readProcs, readRss, socketOwners } from '../host/procs';
 import { ConnectionsInfo, ContainerInfo, ContainersInfo } from './runtime.dto';
 
+/** While the System screen shows containers and connections (watch()). */
 const INTERVAL_MS = Math.max(2000, Number(process.env.RUNTIME_INTERVAL_MS) || 5000);
+/** Otherwise: module state of a module with a container of its own (a start or stop refreshes at once). */
+const IDLE_INTERVAL_MS = Math.max(INTERVAL_MS, Number(process.env.RUNTIME_IDLE_INTERVAL_MS) || 60_000);
 const MAX_CONNECTIONS = 300;
 const CLK_TCK = 100;
 
 /**
- * Slower-cadence sampler (default every 5 s) for things that cost more than
- * a /proc read: the containers podman knows about (read-only from its state
+ * Slower-cadence sampler (every 5 s while watched, else every minute) for
+ * things that cost more than a /proc read: the containers podman knows about (read-only from its state
  * DB) with per-container CPU/memory, and the host's TCP connections with
  * the process or container that owns each socket.
  */
@@ -20,6 +23,8 @@ const CLK_TCK = 100;
 export class RuntimeService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RuntimeService.name);
   private timer?: NodeJS.Timeout;
+  private watchers = 0;
+  private stopped = false;
   private prevCpu = new Map<string, { at: number; ticks: number }>();
   private dbWarned = false;
   private dbError: string | null = 'not sampled yet';
@@ -35,16 +40,35 @@ export class RuntimeService implements OnModuleInit, OnModuleDestroy {
   async onModuleInit() {
     await this.control.ready;
     await this.refresh();
-    this.timer = setInterval(() => void this.refresh(), INTERVAL_MS);
   }
 
   onModuleDestroy() {
-    clearInterval(this.timer);
+    this.stopped = true;
+    clearTimeout(this.timer);
   }
 
-  /** Re-sample now (e.g. right after a start/stop); joins a sample in flight. */
+  /**
+   * Someone shows containers and connections (the System screen): sample
+   * every INTERVAL_MS until the returned function is called.
+   */
+  watch(): () => void {
+    this.watchers++;
+    if (this.watchers === 1) void this.refresh();
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      this.watchers = Math.max(0, this.watchers - 1);
+    };
+  }
+
+  /** Re-sample now (e.g. right after a start/stop); joins a sample in flight. The next one follows at the current rate. */
   refresh(): Promise<void> {
-    this.running ??= this.sample().finally(() => (this.running = undefined));
+    this.running ??= this.sample().finally(() => {
+      this.running = undefined;
+      clearTimeout(this.timer);
+      if (!this.stopped) this.timer = setTimeout(() => void this.refresh(), this.watchers > 0 ? INTERVAL_MS : IDLE_INTERVAL_MS);
+    });
     return this.running;
   }
 

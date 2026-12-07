@@ -8,8 +8,12 @@ nav (`/system`). Only admins can open it (see [Users and login](14-users.md#admi
 The header shows the Pi's hostname. The context line shows the model, the
 operating system, how Outpost runs (`Podman` or `Docker` in a container,
 `Process mode` without containers, `Development` from a checkout) and the
-uptime. Values refresh every 2 seconds
-(`SAMPLE_INTERVAL_MS`); containers and connections every 5 seconds.
+uptime. Values refresh every 2 seconds while this screen is open
+(`SAMPLE_INTERVAL_MS`); with no System screen open anywhere the Pi is
+sampled every 15 seconds (`SAMPLE_IDLE_INTERVAL_MS`), which is what the
+status strip and Home show. Containers and connections refresh every 5
+seconds while this screen is open, else every minute. See
+[Power](../04-operations/06-power.md).
 
 ## Status and banners
 

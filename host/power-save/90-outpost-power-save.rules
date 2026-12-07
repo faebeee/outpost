@@ -1,0 +1,2 @@
+# A disk plugged in later gets its spin-down time too (host/power-save).
+ACTION=="add", SUBSYSTEM=="block", KERNEL=="sd[a-z]", ENV{DEVTYPE}=="disk", RUN+="/usr/local/bin/outpost-power-save.sh disk /dev/%k"

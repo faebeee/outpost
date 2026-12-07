@@ -91,6 +91,7 @@ module_installed() { [[ ",$(env_get MODULES)," == *",$1,"* ]]; }
 # else is ignored with a warning. Read line by line, never sourced.
 MODULES="maps,knowledge,network" DATA_DIR="" PORT="" WIFI_COUNTRY="" HOTSPOT=on
 HOTSPOT_SSID="" HOTSPOT_PASSWORD="" HOTSPOT_NAME="" PORTAL="" WIFI_IFACE="" WIFI_SSID="" WIFI_PASSWORD=""
+POWER_SAVE=on LEDS=on
 read_conf() {
   local line key value
   [[ -f "$CONF" ]] || return 0
@@ -107,7 +108,7 @@ read_conf() {
       value="${BASH_REMATCH[1]}"
     fi
     case "$key" in
-      MODULES|DATA_DIR|PORT|WIFI_COUNTRY|HOTSPOT|HOTSPOT_SSID|HOTSPOT_PASSWORD|HOTSPOT_NAME|PORTAL|WIFI_IFACE|WIFI_SSID|WIFI_PASSWORD)
+      MODULES|DATA_DIR|PORT|WIFI_COUNTRY|HOTSPOT|HOTSPOT_SSID|HOTSPOT_PASSWORD|HOTSPOT_NAME|PORTAL|WIFI_IFACE|WIFI_SSID|WIFI_PASSWORD|POWER_SAVE|LEDS)
         printf -v "$key" '%s' "$value" ;;
       *) log "WARNING: unknown setting $key in outpost.conf (ignored)" ;;
     esac
@@ -124,6 +125,8 @@ check_conf() {
   fi
   [[ -z "$WIFI_COUNTRY" || "$WIFI_COUNTRY" =~ ^[A-Z]{2}$ ]] || die "outpost.conf: WIFI_COUNTRY must be two capital letters (e.g. CH)."
   [[ "$HOTSPOT" == on || "$HOTSPOT" == off ]] || die "outpost.conf: HOTSPOT must be on or off."
+  [[ "$POWER_SAVE" == on || "$POWER_SAVE" == off ]] || die "outpost.conf: POWER_SAVE must be on or off."
+  [[ "$LEDS" == on || "$LEDS" == off ]] || die "outpost.conf: LEDS must be on or off."
   [[ -z "$WIFI_IFACE" || "$WIFI_IFACE" =~ ^[A-Za-z0-9._-]{1,15}$ ]] || die "outpost.conf: WIFI_IFACE is not an interface name."
   [[ -z "$HOTSPOT_NAME" || "$HOTSPOT_NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || die "outpost.conf: HOTSPOT_NAME: letters a-z, digits and '-'."
   case "$PORTAL" in ""|popup|quiet|off) ;; *) die "outpost.conf: PORTAL must be popup, quiet or off." ;; esac
@@ -265,6 +268,15 @@ host_helpers() {
     hotspot_helpers "" "$port"
   fi
   console_path_unit
+  # power saving: at the first start as outpost.conf says, later (after an
+  # update) the installed settings again with the new helper
+  if [[ "$first" == first && "$POWER_SAVE" == on ]]; then
+    "$ROOT_DIR/host/power-save/install-power-save.sh" --leds "$LEDS" >/dev/null
+    log "Power saving installed"
+  elif [[ "$first" != first && -f /etc/outpost-power-save.env ]]; then
+    "$ROOT_DIR/host/power-save/install-power-save.sh" >/dev/null
+    log "Power saving updated"
+  fi
   if module_installed network; then
     net_dir="$(abs_dir "$(env_get NETWORK_DATA_DIR)")"
     if [[ -d "$net_dir" ]]; then

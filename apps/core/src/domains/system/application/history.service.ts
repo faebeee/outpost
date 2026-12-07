@@ -11,7 +11,11 @@ const LIVE_WINDOW_MS = 15 * 60_000;
 const LONG_WINDOW_MS = 24 * 60 * 60_000;
 const BUCKET_MS = 60_000;
 const MAX_EVENTS = 200;
-const SAVE_EVERY_MS = 5 * 60_000;
+/**
+ * Saved this often (and when core stops): each save wakes the SD card or a
+ * USB disk. A power cut loses at most this much of the 24 h chart.
+ */
+const SAVE_EVERY_MS = 15 * 60_000;
 
 const EVENT_FLAGS: [keyof ThrottleFlags, PowerEvent['kind']][] = [
   ['underVoltage', 'under-voltage'],

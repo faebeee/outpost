@@ -66,6 +66,9 @@ app_uninstall_hook() {
 if [[ -f /etc/systemd/system/outpost-network-guard.path ]]; then
   EXTRA_STEPS+=("leaves the Network guard installed (remove it with: sudo host/network-guard/uninstall-network-guard.sh)")
 fi
+if [[ -f /etc/outpost-power-save.env ]]; then
+  EXTRA_STEPS+=("leaves power saving installed (remove it with: sudo host/power-save/uninstall-power-save.sh)")
+fi
 if [[ -f /etc/outpost-hotspot-name.env ]]; then
   EXTRA_STEPS+=("leaves the hotspot name and captive portal installed (remove them with: sudo host/hotspot-name/uninstall-hotspot-name.sh)")
 fi

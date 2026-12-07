@@ -74,6 +74,7 @@ host/hotspot-pi/         # host-level utility, no container (see below)
 host/network-guard/      # host-level: enforces the network module's block list (root)
 host/hotspot-name/       # host-level: <name>.local and the captive portal on the hotspot (avahi + dnsmasq + nft, root)
 host/usb-storage/        # host-level: automount a USB drive (fstab + udev)
+host/power-save/         # host-level: Bluetooth, unused services, LEDs, screen, disk spin-down (root)
 image/                   # the Outpost OS image: Raspberry Pi OS + Outpost, installed offline at first start
 .github/workflows/os-image.yml # CI: builds the image (arm64) per release only (image/build-local.sh to test)
 docs/                    # the documentation (Markdown chapters), shown by Info
@@ -890,6 +891,17 @@ apps/web/src/
   it; a screen's own state (its data source, counts, progress) goes in its
   context line or a banner.
 - No runtime network requests: no CDNs, web fonts or remote icons.
+- **Size**: the build writes `.br`/`.gz` copies of every text file
+  (`precompress` in `vite.config.ts`), which core sends by
+  `Accept-Encoding` (`platform/web/web.ts`); `/assets/*` is cached for a
+  year (hashed names). A heavy library (MapLibre, Tiptap) is imported
+  only by its screen's route or through `lazy()` (Home's map:
+  `SituationMiniMap.tsx`), never by the frame or Home directly. Core's
+  JSON answers are gzipped (`platform/http/compress.ts`).
+- **Vitals**: core samples every `SAMPLE_INTERVAL_MS` only while a client
+  sent `watch` true on `/system` (the visible System screen), else every
+  `SAMPLE_IDLE_INTERVAL_MS`; a screen that needs fast values asks for them
+  the same way.
 - **Translations** (`src/app/i18n.ts`): every text the screen shows goes
   through it, in English, German, French and Italian (de: du, „…“; fr:
   vous, « … »; it: tu, «…»). Each feature has a `messages.ts` with

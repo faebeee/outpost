@@ -184,6 +184,7 @@ export class History {
 
 /** First message on the /system socket namespace. */
 export class SystemInit extends History {
+  /** the longest time between two samples (slow while nobody watches; a chart breaks its line only beyond a few of these) */
   intervalMs!: number;
   snapshot!: Snapshot | null;
   /** every sample of the last 15 minutes */

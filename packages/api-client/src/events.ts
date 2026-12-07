@@ -60,6 +60,10 @@ export interface ServerEvents {
     /** items or the settings changed (both lists empty: reload everything) */
     changed: (data: SuppliesChanged) => void;
   };
+  "/modules": {
+    /** the module list changed (a state, a start or stop, an error): reload it */
+    changed: () => void;
+  };
 }
 
 /** Events the browser sends, per namespace. */
@@ -74,7 +78,10 @@ export interface ClientEvents {
     /** drop a proposal */
     reject: (proposalId: string) => void;
   };
-  "/system": Record<string, never>;
+  "/system": {
+    /** true: this screen shows the live values (fast sampling, every 2 s); false: no longer */
+    watch: (on: boolean) => void;
+  };
   "/maps": {
     watchJob: (jobId: string) => void;
     unwatchJob: (jobId: string) => void;
@@ -89,6 +96,7 @@ export interface ClientEvents {
   "/missions": Record<string, never>;
   "/board": Record<string, never>;
   "/supplies": Record<string, never>;
+  "/modules": Record<string, never>;
 }
 
 export type Namespace = keyof ServerEvents;

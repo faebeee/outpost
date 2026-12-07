@@ -68,6 +68,8 @@ you can skip this.
 | `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | `Outpost` / random | The hotspot's name and password. |
 | `HOTSPOT_NAME` | `outpost` | Devices on the hotspot open `http://<name>.local`. |
 | `PORTAL` | `popup` | Phones joining the hotspot show Outpost by themselves (`popup`), stay quiet (`quiet`) or nothing (`off`). |
+| `POWER_SAVE` | `on` | Power saving: Bluetooth and services Outpost doesn't use off, the screen dark after 10 minutes without input, a USB hard disk spinning down after 20 idle minutes. `off`: none of it. See [Power](../04-operations/06-power.md). |
+| `LEDS` | `on` | `off`: the activity and power LEDs stay dark. |
 | `WIFI_SSID` / `WIFI_PASSWORD` | none | Your Wi-Fi, offered with its password in the [Wi-Fi step](#choose-the-wi-fi) of the setup. Not joined before. |
 | `WIFI_IFACE` | `wlan0` | The interface the first start opens the hotspot on. |
 

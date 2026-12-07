@@ -66,12 +66,19 @@ export function useSystemLive() {
 
   useEffect(() => {
     if (!socket) return;
-    const onConnect = () => setLink("live");
     const onDisconnect = () => setLink("reconnecting");
     const onError = () => setLink("error");
     const onAttempt = () => setLink((l) => (l === "error" ? l : "reconnecting"));
+    // fast sampling while this screen is visible (a reconnect is a new
+    // client on core's side: ask again; a hidden tab doesn't need it)
+    const watch = () => socket.emit("watch", !document.hidden);
+    const onConnect = () => {
+      setLink("live");
+      watch();
+    };
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
+    document.addEventListener("visibilitychange", watch);
     socket.on("connect_error", onError);
     socket.io.on("reconnect_attempt", onAttempt);
 
@@ -79,6 +86,7 @@ export function useSystemLive() {
       // shared socket already connected (e.g. back from another screen):
       // its "init" went out before we listened, so seed over REST
       setLink("live");
+      watch();
       if (!store.current.snap) {
         void Promise.all([systemSnapshot(), systemHistory()])
           .then(([snap, history]) => {
@@ -98,6 +106,9 @@ export function useSystemLive() {
       setLink("connecting");
     }
     return () => {
+      // the socket may stay (Home's update banner): fast sampling ends here
+      if (socket.connected) socket.emit("watch", false);
+      document.removeEventListener("visibilitychange", watch);
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);
       socket.off("connect_error", onError);

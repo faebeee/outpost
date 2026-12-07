@@ -9,6 +9,7 @@ import { AuthIoAdapter } from './platform/auth/auth-io.adapter';
 import { access, authMiddleware } from './platform/auth/auth.middleware';
 import { AuthService } from './platform/auth/auth.service';
 import { CoreLogger } from './platform/logging/core-logger';
+import { compressApi } from './platform/http/compress';
 import { ErrorsFilter } from './platform/http/errors.filter';
 import { ModulesService } from './platform/modules/modules.service';
 import { buildOpenApi } from './platform/openapi/openapi';
@@ -81,7 +82,8 @@ async function bootstrap() {
     return access((req.url ?? '/').split('?')[0], user, adminIds()) === 'ok';
   });
 
-  // core's API: /api/<domain>/...
+  // core's API: /api/<domain>/... (its JSON answers gzipped, platform/http/compress.ts)
+  app.use(compressApi());
   app.useBodyParser('json', { limit: '1mb' });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
   app.useGlobalFilters(new ErrorsFilter(app.getHttpAdapter()));

@@ -1,0 +1,15 @@
+# Saves power on a headless Pi at every boot (host/power-save): Bluetooth
+# and unused services off, LEDs, screen blanking, disk spin-down, as
+# /etc/outpost-power-save.env says. Runtime settings only; the uninstaller
+# puts them back.
+[Unit]
+Description=Outpost: power saving
+After=bluetooth.service ModemManager.service systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/outpost-power-save.sh apply
+
+[Install]
+WantedBy=multi-user.target

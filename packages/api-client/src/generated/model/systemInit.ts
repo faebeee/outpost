@@ -13,6 +13,7 @@ export interface SystemInit {
   /** one point per minute, last 24 h */
   minutes: HistoryPoint[];
   events: PowerEvent[];
+  /** the longest time between two samples (slow while nobody watches; a chart breaks its line only beyond a few of these) */
   intervalMs: number;
   /** @nullable */
   snapshot: Snapshot | null;

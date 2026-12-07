@@ -10,8 +10,16 @@ import { PeerClient } from '../infrastructure/peer.client';
 import { PeersStore, type StoredPeer } from '../infrastructure/peers.store';
 import { announcement, answer, browseQuery, Browser, type Found, type Self } from './discovery';
 
-/** How often the network is asked for other outposts. */
+/**
+ * How often the network is asked for other outposts while someone looks at
+ * the list (WANTED_MS after the last look) or a device with automatic sync
+ * is paired (to follow its address) ...
+ */
 const BROWSE_MS = 60_000;
+/** ... and otherwise: a multicast query wakes every phone on the hotspot. */
+const IDLE_BROWSE_MS = 15 * 60_000;
+/** A look at the list (the Sync screen) keeps the fast rate this long. */
+const WANTED_MS = 3 * 60_000;
 /** A paired device's announced address is tried at most this often. */
 const FOLLOW_GAP_MS = 60_000;
 /** Answers to the same question on an interface at most this often (RFC 6762, 6). */
@@ -40,6 +48,8 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
   private readonly lastFollow = new Map<string, number>();
   private socket?: MdnsSocket;
   private timer?: NodeJS.Timeout;
+  private lastBrowse = 0;
+  private wantedUntil = 0;
   private version: string | null = null;
   private announced = '';
   private state: 'off' | 'on' | 'failed' = 'off';
@@ -75,12 +85,11 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
     void this.announce();
     setTimeout(() => void this.announce(true), 1_000).unref();
     setTimeout(() => void this.browse(), 2_000).unref();
-    this.timer = setInterval(() => void this.browse(), BROWSE_MS);
     this.log.log(`Announcing this outpost on the local networks (${socket.interfaces().map((i) => i.name).join(', ') || 'no interface yet'})`);
   }
 
   async onModuleDestroy(): Promise<void> {
-    clearInterval(this.timer);
+    clearTimeout(this.timer);
     const socket = this.socket;
     if (!socket) return;
     // goodbye: others drop this outpost at once
@@ -94,8 +103,15 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
     return this.state;
   }
 
-  /** The outposts heard on the network, paired or not. */
+  /** The time to the next look around. */
+  private browseEvery(): number {
+    return Date.now() < this.wantedUntil || this.peers.list().some((p) => p.auto) ? BROWSE_MS : IDLE_BROWSE_MS;
+  }
+
+  /** The outposts heard on the network, paired or not. Asking keeps the fast rate a while, and looks around at once when the last look is old. */
   nearby(): NearbyOutpost[] {
+    this.wantedUntil = Date.now() + WANTED_MS;
+    if (this.socket && Date.now() - this.lastBrowse >= BROWSE_MS) void this.browse();
     const paired = new Set(this.peers.list().map((p) => p.id));
     return this.browser.list(this.instance.id).map((f) => ({
       id: f.id,
@@ -132,6 +148,10 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
   private async browse(): Promise<void> {
     const socket = this.socket;
     if (!socket) return;
+    this.lastBrowse = Date.now();
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.browse(), this.browseEvery());
+    this.timer.unref();
     // renamed meanwhile: tell the others
     if (this.instance.name !== this.announced) await this.announce();
     const query = browseQuery();

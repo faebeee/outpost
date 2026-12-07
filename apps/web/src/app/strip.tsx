@@ -3,7 +3,11 @@ import { statusStrip, type Strip } from "@outpost/ui/outpost.js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { hostItems } from "../features/system/hostItems";
 
-const POLL_MS = 5000;
+/**
+ * Core samples the Pi every 15 s while no System screen is open
+ * (SAMPLE_IDLE_INTERVAL_MS): asking more often only wakes both radios.
+ */
+const POLL_MS = 15_000;
 
 /**
  * The status strip: the same on every screen and mounted across routes (one

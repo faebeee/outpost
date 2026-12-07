@@ -19,3 +19,5 @@ your normal user.
 - [Uninstall](04-uninstall.md): removing Outpost, with or without its
   data.
 - [Troubleshooting](05-troubleshooting.md): symptoms, causes and fixes.
+- [Power](06-power.md): running on a battery or solar panel: what Outpost
+  already saves, and power saving on the Pi.
