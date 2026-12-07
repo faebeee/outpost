@@ -11,6 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.11.0 (2026-12-07)
+
+Chat between the accounts of an outpost, features an admin can turn off, and a tidier admin side: new Config and Backup screens and an admin bar of their own.
+
 ### Added
 - Chat (`/chat`): the people with an account on this outpost write to each other, in Everyone (a room for every account) or privately from one account to another. Messages arrive live; unread messages are counted on Chat in the module nav, and a short notice shows a new message while you are on another screen. Private conversations are read by their two accounts only, admins included. Admins can delete messages in Everyone. Not shared with other outposts. See the new Chat page under Modules.
 - Features can be turned off: admins switch Files, Board, Supplies, Notes, Missions and Chat off and on on the new Config screen (`/config`). A feature turned off is hidden for everyone and left out of Home, search, the Assistant and the other screens; its content is kept and comes back when it is turned on again.
