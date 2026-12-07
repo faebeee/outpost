@@ -11,6 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.10.0 (2026-12-07)
+
+Encrypted sync between outposts, HTTPS only in browsers, Node.js 26, power saving on the Pi, and a friendlier app: first steps on Home, supplies and missions offline, no lost forms.
+
 ### Added
 - Power saving for the Pi (`host/power-save`): Bluetooth and services Outpost doesn't use off, the screen dark after 10 minutes, a USB hard disk spinning down when idle, optionally the LEDs off. The Outpost OS image installs it at the first start (`POWER_SAVE` and `LEDS` in `outpost.conf`); elsewhere `sudo host/power-save/install-power-save.sh`, undone by `uninstall-power-save.sh`. See the new Power page under Operations.
 - Home: a "First steps" checklist for admins after an install (accounts for the team, phones on HTTPS, a map region, books, supplies, a first backup), ticked off by itself and gone once everything is done; **Hide** removes it on that device.
