@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, it } from 'node:test';
+import { assertEncrypted } from './application/peer-guard.service';
+
+describe('PeerGuard: sync over HTTPS only', () => {
+  const req = (remoteAddress: string, secure: boolean) => ({ secure, socket: { remoteAddress } }) as never;
+  it('refuses plain HTTP from another device (426), takes HTTPS and loopback', () => {
+    assert.throws(() => assertEncrypted(req('192.168.1.20', false)), (e: { getStatus(): number }) => e.getStatus() === 426);
+    assert.doesNotThrow(() => assertEncrypted(req('192.168.1.20', true)));
+    assert.doesNotThrow(() => assertEncrypted(req('127.0.0.1', false)));
+  });
+});
+
+/**
+ * Two real outposts (dist-test/main.js, separate processes and data
+ * folders) on loopback: pairing pins each other's certificate, a board post
+ * goes over the pinned HTTPS, and a new certificate authority on one side
+ * is pinned again at the next sync. (Loopback is exempt from the plain
+ * HTTP refusal; that part is tested above.)
+ */
+const MAIN = join(__dirname, '..', '..', 'main.js');
+const freePort = () =>
+  new Promise<number>((resolve, reject) => {
+    const srv = createServer();
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address() as { port: number };
+      srv.close(() => resolve(port));
+    });
+    srv.on('error', reject);
+  });
+
+class Outpost {
+  proc?: ChildProcess;
+  log = '';
+  readonly dir = mkdtempSync(join(tmpdir(), 'outpost-sync-'));
+  constructor(readonly port: number) {}
+
+  async start(): Promise<void> {
+    this.proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', MAIN], {
+      env: {
+        ...process.env,
+        DATA_DIR: join(this.dir, 'core'),
+        FILES_DIR: join(this.dir, 'files'),
+        HOST_ROOT: this.dir,
+        PORT: String(this.port),
+        HOST: '127.0.0.1',
+        NODE_ENV: 'production',
+        CORE_UPDATE_CHECK: 'false',
+        SYNC_DISCOVERY: 'false',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    this.proc.stdout!.on('data', (d) => (this.log += d));
+    this.proc.stderr!.on('data', (d) => (this.log += d));
+    for (let i = 0; i < 120; i++) {
+      try {
+        if ((await fetch(`http://127.0.0.1:${this.port}/api/auth/state`)).ok) return;
+      } catch {
+        // not up yet
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    throw new Error(`core on ${this.port} did not start:\n${this.log}`);
+  }
+
+  async stop(): Promise<void> {
+    const p = this.proc;
+    if (!p || p.exitCode !== null) return;
+    await new Promise<void>((r) => {
+      p.once('exit', () => r());
+      p.kill('SIGTERM');
+    });
+  }
+
+  async api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+    const token = readFileSync(join(this.dir, 'core', 'cli.token'), 'utf8').trim();
+    const res = await fetch(`http://127.0.0.1:${this.port}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'X-Pi-Monitor': '1', 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text}`);
+    return (text ? JSON.parse(text) : undefined) as T;
+  }
+
+  pinnedCa(peerId: string): string | undefined {
+    const file = JSON.parse(readFileSync(join(this.dir, 'core', 'sync', 'peers.json'), 'utf8')) as { peers: { id: string; ca?: string }[] };
+    return file.peers.find((p) => p.id === peerId)?.ca;
+  }
+
+  caPem(): string {
+    return readFileSync(join(this.dir, 'core', 'tls', 'ca.crt'), 'utf8');
+  }
+}
+
+type Status = { peers: { id: string; lastSync: { ok: boolean; summary: string; error: string | null } | null }[]; run?: { state?: string } | null };
+
+async function syncNow(from: Outpost, peerId: string): Promise<NonNullable<Status['peers'][number]['lastSync']>> {
+  const before = (await from.api<Status>('GET', '/api/sync/status')).peers.find((p) => p.id === peerId)?.lastSync;
+  await from.api('POST', `/api/sync/peers/${peerId}/run`, {});
+  for (let i = 0; i < 120; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    const last = (await from.api<Status>('GET', '/api/sync/status')).peers.find((p) => p.id === peerId)?.lastSync;
+    if (last && last !== before && JSON.stringify(last) !== JSON.stringify(before)) return last;
+  }
+  throw new Error('the sync did not finish');
+}
+
+describe('two outposts sync over pinned HTTPS', { timeout: 120_000 }, () => {
+  const outposts: Outpost[] = [];
+  after(async () => {
+    for (const o of outposts) {
+      await o.stop();
+      rmSync(o.dir, { recursive: true, force: true });
+    }
+  });
+
+  it('pairs, pins, syncs, and pins a new certificate again', async () => {
+    const [a, b] = [new Outpost(await freePort()), new Outpost(await freePort())];
+    outposts.push(a, b);
+    await Promise.all([a.start(), b.start()]);
+
+    // pair: B enters A's code; B pins A's certificate right away
+    const { code } = await a.api<{ code: string }>('POST', '/api/sync/pair/code');
+    const peerA = await b.api<{ id: string }>('POST', '/api/sync/peers', { url: `http://127.0.0.1:${a.port}`, code });
+    const peerB = (await a.api<Status>('GET', '/api/sync/status')).peers[0];
+    assert.equal(b.pinnedCa(peerA.id), a.caPem(), 'B pinned A\'s certificate authority at pairing');
+
+    // a board post from A to B
+    await a.api('POST', '/api/board/posts', { kind: 'notice', title: 'Water at the bridge is safe' });
+    const board = (send: boolean, receive: boolean) => ({ profile: { board: { send, receive, items: null } } });
+    await a.api('PUT', `/api/sync/peers/${peerB.id}/profile`, board(true, true));
+    await b.api('PUT', `/api/sync/peers/${peerA.id}/profile`, board(true, true));
+    const first = await syncNow(b, peerA.id);
+    assert.ok(first.ok, first.error ?? '');
+    const titles = async (o: Outpost) => JSON.stringify(await o.api('GET', '/api/board/posts'));
+    assert.match(await titles(b), /Water at the bridge is safe/);
+
+    // the other way: A pins B's certificate before its first request
+    assert.equal(a.pinnedCa(peerB.id), undefined);
+    await b.api('POST', '/api/board/posts', { kind: 'need', title: 'Need batteries' });
+    const back = await syncNow(a, peerB.id);
+    assert.ok(back.ok, back.error ?? '');
+    assert.equal(a.pinnedCa(peerB.id), b.caPem());
+    assert.match(await titles(a), /Need batteries/);
+
+    // A gets a new certificate authority (restored on another device): B
+    // fails the pinned check once, fetches the new one (vouched for by the
+    // pairing secret) and syncs
+    const oldCa = a.caPem();
+    await a.stop();
+    rmSync(join(a.dir, 'core', 'tls'), { recursive: true, force: true });
+    await a.start();
+    assert.notEqual(a.caPem(), oldCa);
+    await a.api('POST', '/api/board/posts', { kind: 'notice', title: 'After the new certificate' });
+    const again = await syncNow(b, peerA.id);
+    assert.ok(again.ok, again.error ?? '');
+    assert.equal(b.pinnedCa(peerA.id), a.caPem());
+    assert.match(await titles(b), /After the new certificate/);
+  });
+});

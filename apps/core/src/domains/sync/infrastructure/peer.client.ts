@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { fetch as undiciFetch, type Agent } from 'undici';
 import { InstanceService } from '../../../platform/instance/instance.service';
-import { fingerprint, parseCa, pinnedAgent } from '../../../platform/tls/pinned-fetch';
+import { fingerprint, parseCa, peerKey, pinnedFor } from '../../../platform/tls/pinned-fetch';
 import { caProof, safeEqualHex, signedHeaders } from './peer-auth';
 import { plainBase, secureBase } from './peer-url';
 import { PeersStore, type StoredPeer } from './peers.store';
@@ -62,21 +62,16 @@ export function certError(err: unknown): boolean {
 @Injectable()
 export class PeerClient {
   private readonly log = new Logger('Sync');
-  /** per peer id: the agent that trusts its pinned CA */
-  private readonly agents = new Map<string, { fp: string; agent: Agent }>();
 
   constructor(
     private readonly instance: InstanceService,
     private readonly peers: PeersStore,
   ) {}
 
-  private agent(peer: StoredPeer & { ca: string }): Agent {
-    const fp = fingerprint(peer.ca);
-    const have = this.agents.get(peer.id);
-    if (have?.fp === fp) return have.agent;
-    if (have) void have.agent.close().catch(() => undefined);
-    const agent = pinnedAgent(peer.ca);
-    this.agents.set(peer.id, { fp, agent });
+  /** The agent that trusts PEER's pinned CA (PeersStore keeps them, closes an unpaired peer's). */
+  private agent(peer: StoredPeer): Agent {
+    const agent = pinnedFor(peerKey(peer.id));
+    if (!agent) throw new BadGatewayException(`${peer.name}: no pinned certificate; try again.`);
     return agent;
   }
 

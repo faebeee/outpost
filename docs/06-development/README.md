@@ -2,7 +2,7 @@
 
 This chapter is for people who change Outpost itself: fix a bug, add a
 screen or an endpoint, add a whole module, or work on the scripts and these
-docs. You need a checkout, Node.js 22 or newer and, to run the stack,
+docs. You need a checkout, Node.js 26 or newer and, to run the stack,
 Podman. A Mac works for most of it (see
 [macOS](../02-installation/04-macos.md)).
 

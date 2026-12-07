@@ -66,6 +66,14 @@ export class AuthService implements OnModuleInit {
   private setupCode: string | null = null;
   private readonly setupFile = join(CORE_DATA_DIR, 'setup.code');
 
+  /**
+   * Whether the plain HTTP session cookie (SESSION_COOKIE) counts for a
+   * request from PEER. main.ts sets it: while HTTPS is enforced only from
+   * loopback (the scripts, Vite's dev proxy); a browser on the network
+   * logs in over HTTPS and gets the Secure cookie.
+   */
+  plainCookie: (peer: string | undefined) => boolean = () => true;
+
   constructor(
     readonly users: UsersStore,
     readonly sessions: SessionsStore,
@@ -133,7 +141,7 @@ export class AuthService implements OnModuleInit {
       const given = Buffer.from(bearer);
       if (given.length === this.cliToken.length && timingSafeEqual(given, this.cliToken)) return LOCAL_ADMIN;
     }
-    for (const token of sessionTokens(parseCookies(cookie))) {
+    for (const token of sessionTokens(parseCookies(cookie), this.plainCookie(peer))) {
       const userId = this.sessions.userOf(token);
       const user = userId ? this.users.byId(userId) : undefined;
       if (user) {

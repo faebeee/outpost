@@ -147,7 +147,7 @@ refused.
 - **Clocks:** a sync refuses to run when the two devices' clocks differ by
   more than 10 minutes from what they were at pairing. Pair again if that
   happens (a Pi without internet can lose its time after a power cut).
-- **Encrypted on the network:** every sync goes over HTTPS, and each device
+- **Encrypted on the network:** every sync goes over HTTPS (TLS 1.3), and each device
   trusts only the other's own certificate, pinned at pairing (not the
   certificates browsers trust, nor any other outpost's). Every request is
   signed with the pairing secret on top, so nobody else can fetch or change

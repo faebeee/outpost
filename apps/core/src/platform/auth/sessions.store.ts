@@ -12,9 +12,13 @@ export const SESSION_COOKIE = 'outpost_session';
  */
 export const SECURE_SESSION_COOKIE = '__Secure-outpost_session';
 
-/** The session tokens a request carries, the HTTPS one first. */
-export function sessionTokens(cookies: Record<string, string>): string[] {
-  return [cookies[SECURE_SESSION_COOKIE], cookies[SESSION_COOKIE]].filter((t): t is string => !!t);
+/**
+ * The session tokens a request carries, the HTTPS one first. PLAIN: whether
+ * SESSION_COOKIE counts too (not while HTTPS is enforced, except on
+ * loopback: it may have crossed the network unencrypted).
+ */
+export function sessionTokens(cookies: Record<string, string>, plain = true): string[] {
+  return [cookies[SECURE_SESSION_COOKIE], plain ? cookies[SESSION_COOKIE] : undefined].filter((t): t is string => !!t);
 }
 export const SESSION_DAYS = 30;
 
@@ -156,8 +160,11 @@ export class SessionsStore implements OnModuleInit, OnModuleDestroy {
     return s.userId;
   }
 
-  async revoke(token: string | undefined): Promise<void> {
-    if (token && this.sessions.delete(digest(token))) await this.save();
+  /** End the session of TOKEN; whether there was one. */
+  async revoke(token: string | undefined): Promise<boolean> {
+    if (!token || !this.sessions.delete(digest(token))) return false;
+    await this.save();
+    return true;
   }
 
   /** End every session of a user, except KEEP (the one changing its password). */

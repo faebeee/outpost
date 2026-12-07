@@ -4,7 +4,7 @@
 # and served by core at /.
 
 # ---------------------------------------------------------------- prune ---
-FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS prune
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS prune
 ARG TURBO_VERSION=2.11.10
 RUN npm install -g "turbo@${TURBO_VERSION}"
 WORKDIR /repo
@@ -17,7 +17,7 @@ RUN mkdir -p /manifests \
     done
 
 # ---------------------------------------------------------------- build ---
-FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS build
 WORKDIR /app
 COPY --from=prune /repo/out/json/ ./
 RUN npm ci --ignore-scripts
@@ -68,7 +68,7 @@ RUN lock() { sed -n "s/^$1=//p" /tmp/tools.lock; } \
  && /usr/local/bin/kiwix-serve --version | head -n 1
 
 # -------------------------------------------------------------- runtime ---
-FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 WORKDIR /app
 COPY --from=prune /repo/out/json/ ./
 # the web app's packages are all devDependencies (bundled by Vite), so only

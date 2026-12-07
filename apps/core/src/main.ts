@@ -14,7 +14,7 @@ import { ModulesService } from './platform/modules/modules.service';
 import { buildOpenApi } from './platform/openapi/openapi';
 import { attachUpgrade, gatewayMiddleware } from './platform/passthrough/passthrough';
 import { polyglotServer } from './platform/tls/polyglot';
-import { httpsOnly, plainSocketAllowed, serveCaCert } from './platform/tls/routes';
+import { httpsOnly, plainCookieAllowed, plainSocketAllowed, serveCaCert } from './platform/tls/routes';
 import type { TLSSocket } from 'node:tls';
 import { TlsService } from './platform/tls/tls.service';
 import { serveWeb } from './platform/web/web';
@@ -55,7 +55,10 @@ async function bootstrap() {
   // refused (TLS_ONLY=false: allowed); /outpost-ca.crt is the certificate
   // authority to install on a phone (public: needed before the login)
   const tls = app.get(TlsService);
-  app.use(httpsOnly(tls));
+  const auth = app.get(AuthService);
+  // the plain HTTP session cookie: only from loopback while HTTPS is enforced
+  auth.plainCookie = (peer) => plainCookieAllowed(tls, peer);
+  app.use(httpsOnly(tls, (token) => auth.sessions.revoke(token)));
   serveCaCert(app, tls);
 
   // the login: every /api/ and /svc/ request needs a session (or the
@@ -65,7 +68,6 @@ async function bootstrap() {
   // the API (/api/<id>/) and over Socket.IO (/<id>) too.
   const modules = app.get(ModulesService);
   const adminIds = () => modules.list().filter((m) => m.adminOnly).map((m) => m.id);
-  const auth = app.get(AuthService);
   app.use(authMiddleware(auth, adminIds));
   app.useWebSocketAdapter(new AuthIoAdapter(app, auth, adminIds, (secure, remote) => plainSocketAllowed(tls, secure, remote)));
 

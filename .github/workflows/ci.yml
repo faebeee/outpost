@@ -27,8 +27,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          # the images' Node (node:22-slim)
-          node-version: 22
+          # the images' Node (node:26-slim) and tools.lock's
+          node-version: 26
           cache: npm
       - name: Install
         run: npm ci

@@ -28,13 +28,17 @@ export function fingerprint(pem: string): string {
     .digest('hex');
 }
 
-/** An HTTPS agent that trusts CA_PEM only. */
+/**
+ * An HTTPS agent that trusts CA_PEM only. TLS 1.3: both ends are outposts
+ * on the same Node, so nothing older is needed (forward secrecy, no
+ * renegotiation, the handshake encrypted).
+ */
 export function pinnedAgent(caPem: string): Agent {
   return new Agent({
     connect: {
       ca: caPem,
       rejectUnauthorized: true,
-      minVersion: 'TLSv1.2',
+      minVersion: 'TLSv1.3',
       // the chain must lead to CA_PEM; the name is that outpost's, whatever its address
       checkServerIdentity: () => undefined,
     },
@@ -43,32 +47,50 @@ export function pinnedAgent(caPem: string): Agent {
   });
 }
 
-/** Origins (https://host:port) of paired outposts -> their pinned agent. */
-const pins = new Map<string, { fp: string; agent: Agent }>();
+/**
+ * What is pinned now, set as a whole by the sync domain's PeersStore at
+ * every change of peers.json: keys (a peer's HTTPS origin for its signed
+ * links, peerKey(id) for the peer client) -> the CA's fingerprint, and
+ * one agent per fingerprint. An agent no key uses any more (an unpaired
+ * device, a replaced certificate) is closed at once.
+ */
+const pins = new Map<string, string>();
+const agents = new Map<string, Agent>();
 
-/** Trust CA_PEM for ORIGIN (replacing what was pinned there); null: forget ORIGIN. */
-export function pinOrigin(origin: string, caPem: string | null): void {
-  const old = pins.get(origin);
-  if (!caPem) {
-    if (old) void old.agent.close().catch(() => undefined);
-    pins.delete(origin);
-    return;
+/** The key of a paired device's agent (its address may change, its id doesn't). */
+export const peerKey = (id: string): string => `peer:${id}`;
+
+/** Pin exactly WANT (key -> CA PEM): what isn't in it is forgotten. */
+export function setPins(want: ReadonlyMap<string, string>): void {
+  pins.clear();
+  for (const [key, pem] of want) {
+    const fp = fingerprint(pem);
+    pins.set(key, fp);
+    if (!agents.has(fp)) agents.set(fp, pinnedAgent(pem));
   }
-  const fp = fingerprint(caPem);
-  if (old?.fp === fp) return;
-  if (old) void old.agent.close().catch(() => undefined);
-  pins.set(origin, { fp, agent: pinnedAgent(caPem) });
+  const used = new Set(pins.values());
+  for (const [fp, agent] of agents) {
+    if (used.has(fp)) continue;
+    agents.delete(fp);
+    void agent.close().catch(() => undefined);
+  }
 }
 
-/** The origins pinned now (for tidying up). */
-export function pinnedOrigins(): string[] {
-  return [...pins.keys()];
+/** The keys pinned and the number of open agents (tests, diagnostics). */
+export function pinState(): { keys: string[]; agents: number } {
+  return { keys: [...pins.keys()], agents: agents.size };
+}
+
+/** The agent pinned for KEY. */
+export function pinnedFor(key: string): Agent | undefined {
+  const fp = pins.get(key);
+  return fp ? agents.get(fp) : undefined;
 }
 
 /** The agent pinned for URL's origin, if any. */
 export function pinnedDispatcher(url: string): Dispatcher | undefined {
   try {
-    return pins.get(new URL(url).origin)?.agent;
+    return pinnedFor(new URL(url).origin);
   } catch {
     return undefined;
   }

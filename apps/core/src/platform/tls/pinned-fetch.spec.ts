@@ -15,7 +15,7 @@ const { TlsService } = require('./tls.service') as typeof import('./tls.service'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { polyglotServer } = require('./polyglot') as typeof import('./polyglot');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { fingerprint, outpostFetch, parseCa, pinnedAgent, pinOrigin, pinnedDispatcher } = require('./pinned-fetch') as typeof import('./pinned-fetch');
+const { fingerprint, outpostFetch, parseCa, peerKey, pinnedAgent, pinnedDispatcher, pinnedFor, pinState, setPins } = require('./pinned-fetch') as typeof import('./pinned-fetch');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { certError } = require('../../domains/sync/infrastructure/peer.client') as typeof import('../../domains/sync/infrastructure/peer.client');
 
@@ -70,14 +70,42 @@ test('HTTPS to another outpost trusts its pinned authority only', async () => {
     assert.ok(sys, 'plain fetch must refuse the outpost certificate');
 
     // outpostFetch: the pinned origin through its agent, others untouched
-    pinOrigin(origin, otherCa);
+    setPins(new Map([[origin, otherCa], [peerKey('a'), otherCa]]));
     assert.ok(pinnedDispatcher(`${origin}/api/x`));
+    // one agent per certificate, shared by a peer's id and its origin
+    assert.equal(pinnedFor(peerKey('a')), pinnedDispatcher(`${origin}/`));
+    assert.deepEqual(pinState(), { keys: [origin, peerKey('a')], agents: 1 });
     assert.equal(await (await outpostFetch(`${origin}/`)).text(), 'secure');
-    pinOrigin(origin, thirdCa);
+    // a replaced certificate: the old agent is closed
+    const old = pinnedFor(peerKey('a'))!;
+    setPins(new Map([[origin, thirdCa]]));
+    assert.ok(old.closed);
     await assert.rejects(outpostFetch(`${origin}/`));
-    pinOrigin(origin, null);
+    // unpaired: nothing pinned, nothing open
+    setPins(new Map());
+    assert.deepEqual(pinState(), { keys: [], agents: 0 });
     assert.equal(pinnedDispatcher(`${origin}/`), undefined);
   } finally {
     poly.server.close();
+  }
+});
+
+test('a pinned agent refuses TLS 1.2 (both ends are outposts: 1.3 only)', async () => {
+  const tls = new TlsService();
+  await tls.onModuleInit();
+  const ca = tls.caPem()!;
+  const cert = tls.cert()!;
+  tls.onModuleDestroy();
+  const { createServer: httpsServer } = await import('node:https');
+  const old = httpsServer({ key: cert.key, cert: cert.cert, maxVersion: 'TLSv1.2' }, (_req, res) => res.end('ok'));
+  const modern = httpsServer({ key: cert.key, cert: cert.cert }, (_req, res) => res.end('ok'));
+  await Promise.all([old, modern].map((srv) => new Promise<void>((r) => srv.listen(0, '127.0.0.1', r))));
+  try {
+    const url = (srv: typeof old) => `https://127.0.0.1:${(srv.address() as AddressInfo).port}/`;
+    assert.equal(await (await undiciFetch(url(modern), { dispatcher: pinnedAgent(ca) })).text(), 'ok');
+    await assert.rejects(undiciFetch(url(old), { dispatcher: pinnedAgent(ca) }));
+  } finally {
+    old.close();
+    modern.close();
   }
 });

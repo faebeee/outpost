@@ -285,7 +285,7 @@ the Pi.)
   docs show the check. The one-line `curl | bash` from main stays.
 - **images.yml**: `permissions: {}` at the top, per job; actions pinned by
   SHA (checkout v4.4.0, cosign-installer v4.1.4), `persist-credentials:
-  false`. Base images pinned by digest (node:22-slim, debian:bookworm-slim,
+  false`. Base images pinned by digest (node:26-slim, debian:bookworm-slim,
   python:3.13-slim-bookworm, kiwix-serve:3.8.2); vcgencmd at a fixed
   raspberrypi/utils commit (fetched by SHA); pmtiles archives checked by
   SHA-256 (matches GitHub's asset digests). Both stages built locally.

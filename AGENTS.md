@@ -293,9 +293,10 @@ guide: `docs/03-modules/14-users.md`.
     names), and a rate limit counts an attempt when it starts;
   - every answer gets `X-Frame-Options: SAMEORIGIN`, `nosniff` and
     `Referrer-Policy: same-origin`; the auth API `no-store`;
-  - sync between outposts is HTTPS only: `PeerClient` trusts the peer's
-    own CA alone (`StoredPeer.ca`, pinned with an undici `Agent`,
-    `platform/tls/pinned-fetch.ts`; no host name check), fetched over
+  - sync between outposts is HTTPS only (TLS 1.3): `PeerClient` trusts the
+    peer's own CA alone (`StoredPeer.ca`; `PeersStore` sets the pins of
+    `platform/tls/pinned-fetch.ts` at every save, by peer id and origin,
+    one undici `Agent` per CA, closed when unused; no host name check), fetched over
     plain HTTP from `peer/tls` with an HMAC of the pairing secret over a
     fresh challenge and the CA's fingerprint (`caProof`), and again once
     when a certificate check fails. `PeerGuard.verify`/`verifyBlob` refuse
@@ -375,7 +376,9 @@ guide: `docs/03-modules/14-users.md`.
   download, `/api/sync/pair`, `/api/sync/peer/*`). Loopback (the scripts'
   `core_api`, Vite's proxy) stays on `http://`. A new route that a phone
   must reach before it trusts the certificate goes into `PLAIN_API`;
-  nothing else does. Features that need a secure context (geolocation, clipboard,
+  nothing else does. The plain session cookie (`outpost_session`) counts
+  only from loopback then (`AuthService.plainCookie`); from another device
+  `httpsOnly` ends its session and clears it, over HTTPS too. Features that need a secure context (geolocation, clipboard,
   service workers) check `window.isSecureContext` and point to Connect.
 - **Scripts**: core writes a random local admin token to
   `CORE_DATA_DIR/cli.token` at start and accepts it only from a loopback
@@ -410,7 +413,9 @@ instance, the HLC of its last change (`InstanceService.now()`,
 tombstone (`platform/sync/record-merge.ts`). The store offers
 `changes(since)` and `applyRemote()`, and domain sync's `SenderService`
 and `RunService` get a case for it. Tests: `npm test` in `apps/core`
-(`node:test`, `*.spec.ts`, excluded from the build).
+(`node:test`, `*.spec.ts`, excluded from the build);
+`domains/sync/sync-tls.spec.ts` starts two real cores (`dist-test/main.js`)
+and syncs between them: extend it for a new kind of synced data.
 
 A feature may combine domains: import the other domain's Nest module and
 inject its exported client or service. A screen may also use another

@@ -1,8 +1,8 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CORE_DATA_DIR, JsonFile } from '../../../platform/storage/json-file';
-import { parseCa, pinnedOrigins, pinOrigin } from '../../../platform/tls/pinned-fetch';
+import { parseCa, peerKey, setPins } from '../../../platform/tls/pinned-fetch';
 import { secureBase } from './peer-url';
 import { DATASETS, type Dataset, type DatasetProfile, type LastSync, type PeerView, type SyncProfile } from '../domain/sync.dto';
 
@@ -67,9 +67,13 @@ export function cleanProfile(raw: unknown): SyncProfile {
  * with each stopped.
  */
 @Injectable()
-export class PeersStore implements OnModuleInit {
+export class PeersStore implements OnModuleInit, OnModuleDestroy {
   private readonly file = new JsonFile<{ peers?: StoredPeer[] }>(join(SYNC_DIR, 'peers.json'), () => ({}), { mode: 0o600, critical: true });
   private peers: StoredPeer[] = [];
+
+  onModuleDestroy(): void {
+    setPins(new Map());
+  }
 
   async onModuleInit(): Promise<void> {
     const raw = await this.file.load();
@@ -87,21 +91,22 @@ export class PeersStore implements OnModuleInit {
   }
 
   /**
-   * Each peer's HTTPS origin trusts its pinned CA only, also for the maps
-   * and library domains' downloads of its signed links (outpostFetch).
+   * Each peer's pinned CA, for the peer client (peerKey) and for its HTTPS
+   * origin, which the maps and library domains' downloads of its signed
+   * links use (outpostFetch). An unpaired peer's agent is closed.
    */
   private pin(): void {
     const want = new Map<string, string>();
     for (const p of this.peers) {
       if (!p.ca) continue;
+      want.set(peerKey(p.id), p.ca);
       try {
         want.set(secureBase(p.url), p.ca);
       } catch {
         // not an address
       }
     }
-    for (const origin of pinnedOrigins()) if (!want.has(origin)) pinOrigin(origin, null);
-    for (const [origin, ca] of want) pinOrigin(origin, ca);
+    setPins(want);
   }
 
   list(): StoredPeer[] {

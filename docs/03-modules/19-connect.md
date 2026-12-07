@@ -128,8 +128,10 @@ to the `https://` address if not.
 - `TLS=false` turns HTTPS off (and with it the HTTPS-only rule): Outpost is
   then plain `http://`, and [Sync](15-sync.md) with other outposts stops
   working, since it is encrypted only.
-- Logins over `https://` and over `http://` are separate: a browser
-  logged in on one is asked to log in on the other.
+- A login from before HTTPS only (over `http://`) ends the first time
+  the browser comes back: log in again over `https://`. A login cookie
+  that came over plain HTTP may have been seen on the Wi-Fi, so Outpost
+  doesn't keep it.
 - Back up `CORE_DATA_DIR/tls/` with the rest of `CORE_DATA_DIR`: with a
   new authority every device has to install the certificate again.
 

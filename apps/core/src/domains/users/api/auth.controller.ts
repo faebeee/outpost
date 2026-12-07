@@ -34,7 +34,7 @@ export class AuthController {
   /** Whether the first-run setup is due, and who is logged in. */
   @Get('state')
   state(@Req() req: Request): AuthState {
-    const user = this.auth.resolve(req.headers.cookie, undefined);
+    const user = this.auth.resolve(req.headers.cookie, undefined, req.socket.remoteAddress);
     const stored = user ? this.auth.users.byId(user.id) : undefined;
     return { setup: this.auth.users.needsSetup, user: user ? toAccount({ ...user, createdAt: stored?.createdAt }) : null };
   }
