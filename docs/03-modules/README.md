@@ -3,7 +3,7 @@
 Outpost is one web app. Open `http://<pi>:8080` in any browser on the
 same network or hotspot as the Pi (the port is `PORT` in `.env`, 8080 by
 default). Every module is a screen of that app: Maps, Library,
-Network, Assistant, Files, Board, Supplies, Notes and Missions, plus System, Logs, Info, Settings, Diagnostics,
+Network, Assistant, Files, Board, Chat, Supplies, Notes and Missions, plus System, Logs, Info, Settings, Diagnostics,
 Users and Sync, which are always there. This chapter explains how to use each
 screen.
 
@@ -159,6 +159,8 @@ Only admins can start and stop modules. See
   files from any device on its network.
 - [Board](12-board.md): a notice board for news, needs, offers and
   check-ins.
+- [Chat](20-chat.md): write to everyone on this outpost, or privately to
+  one person.
 - [Supplies](13-supplies.md): your emergency stock, best-before dates and
   how many days the water lasts.
 - [Users and login](14-users.md): the first admin account, logging in, the

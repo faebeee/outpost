@@ -7,7 +7,7 @@ import { useT, type T } from "../../app/i18n";
 import { usersMessages } from "./messages";
 
 /** The areas to filter by: the first part of an action. */
-const AREAS = ["", "auth", "users", "files", "board", "notes", "missions", "supplies", "maps", "network", "modules", "sync", "library", "connect", "assistant", "system"] as const;
+const AREAS = ["", "auth", "users", "files", "board", "chat", "notes", "missions", "supplies", "maps", "network", "modules", "sync", "library", "connect", "assistant", "system"] as const;
 
 type UT = T<(typeof usersMessages)["en"]>;
 

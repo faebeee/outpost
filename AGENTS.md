@@ -58,6 +58,7 @@ apps/info/               # the docs screen, served by core (reads docs/)
 apps/files/              # the shared folder, served by core (domain files)
 apps/supplies/           # the supplies list, served by core (domain supplies)
 apps/board/              # the notice board, served by core (domain board)
+apps/chat/               # chat between accounts: a room and private conversations (domain chat)
 apps/users/              # the accounts screen, served by core (domain users, admins only)
 apps/connect/            # QR codes to join the Wi-Fi and Outpost, HTTPS help (domain connect)
 apps/sync/               # sync with other outposts, served by core (domain sync, admins only)
@@ -706,7 +707,7 @@ then sources `lib/common.sh` (and what else it needs).
   `/etc/*.env`). `load_env` reads `KEY=VALUE` lines literally; root's
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
-  `board.json`, `supplies.json`, `users.json`, `sessions.json`,
+  `board.json`, `chat.json`, `supplies.json`, `users.json`, `sessions.json`,
   `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `console.json`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
   `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`).

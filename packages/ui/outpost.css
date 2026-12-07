@@ -498,6 +498,27 @@ a {
 }
 
 /* first item of the system group (System, Logs, Info, ...): a 1 px line before it */
+/* Addition (DESIGN.md changelog 1.19): a count on a nav item (Chat's
+   unread messages): a small --acc square at the icon's top right. It is a
+   <b>, not a span, so the label's truncation doesn't apply. */
+.nav-item.has-count {
+  position: relative;
+}
+
+.nav-count {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 4px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: var(--acc);
+  color: var(--on-acc);
+  font: 600 10px/18px var(--font-mono);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .nav-item.nav-split {
   border-left: 1px solid var(--line);
 }

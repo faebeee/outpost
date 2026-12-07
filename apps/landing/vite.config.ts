@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
-import { docsPlugin } from "./docs-plugin";
+import { docsPlugin } from "./docs-plugin.ts";
 
 // A static site: relative asset paths, so dist/ works from any folder or
 // sub path (e.g. GitHub Pages at /<repo>/). Two pages: the landing page and

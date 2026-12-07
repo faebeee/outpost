@@ -38,6 +38,7 @@ and off on the System screen.
 | [Network](apps/network/README.md) (core) | `/network` | `/api/network` | | The Pi's Wi-Fi (hotspot or a Wi-Fi network, interfaces, country) and who is on the hotspot: MAC address, vendor (offline IEEE registry), IP, hostname, signal, traffic; block and unblock devices (through the host helper [`host/network-guard`](host/network-guard)). Admins only. |
 | [Files](apps/files/README.md) (core) | `/files` | `/api/files` | | A shared folder for everyone on the Pi's network: upload, download, folders, rename; uploads and downloads stream through `/api/files/raw/`. |
 | [Board](apps/board/README.md) (core) | `/board` | `/api/board` | | Notice board: notices, needs, offers and check-ins; needs and offers can be marked done. |
+| [Chat](apps/chat/README.md) (core) | `/chat` | `/api/chat` | | Messages between the accounts of this outpost: one room for everyone and private conversations of two accounts. |
 | [Supplies](apps/supplies/README.md) (core) | `/supplies` | `/api/supplies` | | The household's emergency stock: what, how much, where, best-before dates; warns about expired, expiring and low items and says how many days the water lasts. |
 | [Library](apps/knowledge/README.md) (core) | `/library` | `/api/library` | `8082` (`kiwix-serve`, run by core) | Offline Wikipedia, medical and survival guides via `kiwix-serve`; you choose the books on the Library screen, core downloads them. |
 
@@ -188,7 +189,7 @@ documents every variable. The main ones:
 | `CORE_INTERNET_CHECK_URLS` | Protomaps, Kiwix | Servers asked about once a minute for the `NET` item in the status strip. Empty: no check. |
 | `ASSISTANT_OLLAMA_URL` | empty | The Ollama the Assistant uses (e.g. `http://127.0.0.1:11434`), set by `install.sh` when it finds one on the Pi. Empty: no Assistant. |
 | `CORE_UPDATE_CHECK` | `true` | Ask GitHub once a day (while online) whether a newer release exists, and show admins a banner. `false`: no request. |
-| `CORE_DATA_DIR` | `./data/core` | Dashboard history, power events, module on/off state, Board posts, Supplies list, Notes (`notes.json`), Missions (`missions.json`), the accounts (`users.json`: back it up), logins, and the paired devices of Sync (`sync/`). |
+| `CORE_DATA_DIR` | `./data/core` | Dashboard history, power events, module on/off state, Board posts, Chat messages (`chat.json`: private conversations too), Supplies list, Notes (`notes.json`), Missions (`missions.json`), the accounts (`users.json`: back it up), logins, and the paired devices of Sync (`sync/`). |
 | `MAPS_DATA_DIR` | `./data/maps` | Map regions (GBs) and unfinished downloads. Point at the SSD. |
 | `MAPS_ASSETS_DIR` | `./data/maps-assets` | Map fonts and sprites (~100 MB). |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files chosen on the Library screen (MB to hundreds of GB). Point at the SSD. |

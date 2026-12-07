@@ -1,0 +1,12 @@
+{
+  "id": "chat",
+  "num": 18,
+  "label": "Chat",
+  "icon": "message",
+  "description": "Write to everyone on this outpost, or privately to one person.",
+  "service": "core",
+  "path": "/chat/",
+  "dirs": [],
+  "optional": false,
+  "nav": "apps"
+}

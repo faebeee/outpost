@@ -1,6 +1,7 @@
 export * from './assistant/assistant';
 export * from './auth/auth';
 export * from './board/board';
+export * from './chat/chat';
 export * from './connect/connect';
 export * from './dashboard/dashboard';
 export * from './diagnostics/diagnostics';

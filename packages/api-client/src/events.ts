@@ -7,7 +7,7 @@
  * the payload classes, run `npm run api:gen`, then add them here.
  */
 import { io, type Socket } from "socket.io-client";
-import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantExecuted, AssistantFailed, AssistantProposal, AssistantState, AssistantTool, BoardChanged, Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SuppliesChanged, SystemInit, UpdateStatus } from "./generated/model";
+import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantExecuted, AssistantFailed, AssistantProposal, AssistantState, AssistantTool, BoardChanged, ChatDeleted, ChatMessageEvent, ChatRead, Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SuppliesChanged, SystemInit, UpdateStatus } from "./generated/model";
 
 export interface ServerEvents {
   "/assistant": {
@@ -56,6 +56,14 @@ export interface ServerEvents {
     /** posts changed or were deleted (both lists empty: reload everything) */
     changed: (data: BoardChanged) => void;
   };
+  "/chat": {
+    /** a new message in a conversation of this account (the room, or a private one) */
+    message: (data: ChatMessageEvent) => void;
+    /** a message was deleted */
+    deleted: (data: ChatDeleted) => void;
+    /** this account read a conversation, on this or another of its devices */
+    read: (data: ChatRead) => void;
+  };
   "/supplies": {
     /** items or the settings changed (both lists empty: reload everything) */
     changed: (data: SuppliesChanged) => void;
@@ -95,6 +103,7 @@ export interface ClientEvents {
   "/notes": Record<string, never>;
   "/missions": Record<string, never>;
   "/board": Record<string, never>;
+  "/chat": Record<string, never>;
   "/supplies": Record<string, never>;
   "/modules": Record<string, never>;
 }

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BoardRouteImport } from './routes/board'
+import { Route as ChatRouteImport } from './routes/chat'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as DiagnosticsRouteImport } from './routes/diagnostics'
 import { Route as FilesRouteImport } from './routes/files'
@@ -45,6 +46,11 @@ const AssistantRoute = AssistantRouteImport.update({
 const BoardRoute = BoardRouteImport.update({
   id: '/board',
   path: '/board',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatRoute = ChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnectRoute = ConnectRouteImport.update({
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/board': typeof BoardRoute
+  '/chat': typeof ChatRoute
   '/connect': typeof ConnectRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/files': typeof FilesRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/board': typeof BoardRoute
+  '/chat': typeof ChatRoute
   '/connect': typeof ConnectRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/files': typeof FilesRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/board': typeof BoardRoute
+  '/chat': typeof ChatRoute
   '/connect': typeof ConnectRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/files': typeof FilesRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/board'
+    | '/chat'
     | '/connect'
     | '/diagnostics'
     | '/files'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/board'
+    | '/chat'
     | '/connect'
     | '/diagnostics'
     | '/files'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/board'
+    | '/chat'
     | '/connect'
     | '/diagnostics'
     | '/files'
@@ -295,6 +307,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssistantRoute: typeof AssistantRoute
   BoardRoute: typeof BoardRoute
+  ChatRoute: typeof ChatRoute
   ConnectRoute: typeof ConnectRoute
   DiagnosticsRoute: typeof DiagnosticsRoute
   FilesRoute: typeof FilesRoute
@@ -337,6 +350,13 @@ declare module '@tanstack/react-router' {
       path: '/board'
       fullPath: '/board'
       preLoaderRoute: typeof BoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat': {
+      id: '/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof ChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connect': {
@@ -479,6 +499,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssistantRoute: AssistantRoute,
   BoardRoute: BoardRoute,
+  ChatRoute: ChatRoute,
   ConnectRoute: ConnectRoute,
   DiagnosticsRoute: DiagnosticsRoute,
   FilesRoute: FilesRoute,

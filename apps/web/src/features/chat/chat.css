@@ -1,0 +1,238 @@
+/* Chat: layout only, tokens only (components from @outpost/ui). The screen
+   fills the content area; the messages scroll, the composer stays below. */
+
+.chat {
+  display: flex;
+  min-height: 420px;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chat-side,
+.chat-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.chat-side > .btn {
+  align-self: flex-start;
+}
+
+/* phones: one pane, the list or the open conversation */
+.chat.has-open .chat-side,
+.chat:not(.has-open) .chat-main {
+  display: none;
+}
+
+.chat-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* the open conversation: the router marks its link aria-current="page",
+   which .row (styled for "true") doesn't highlight by itself */
+.chat-list .row[aria-current="page"] {
+  background: var(--s2);
+  box-shadow: inset 2px 0 0 var(--acc);
+}
+
+.chat-list .row.is-unread .row-title {
+  font-weight: 700;
+}
+
+.chat-preview {
+  overflow: hidden;
+  color: var(--fg2);
+  font-size: 14px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-row-end {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+/* the same square as the nav's count (.nav-count) */
+.chat-unread {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  background: var(--acc);
+  color: var(--on-acc);
+  font: 600 11px/20px var(--font-mono);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ thread --- */
+
+.chat-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.chat-back {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
+.chat-scroll {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.chat-older {
+  align-self: center;
+}
+
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-day {
+  align-self: center;
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.chat-msg {
+  display: flex;
+  max-width: min(85%, 560px);
+  flex-direction: column;
+  align-self: flex-start;
+  gap: var(--space-1);
+}
+
+.chat-msg.is-mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.chat-meta {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--fg3);
+  font: 500 11px/16px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.chat-author {
+  color: var(--fg2);
+}
+
+.chat-bubble {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line2);
+  background: var(--s2);
+}
+
+.chat-msg.is-mine .chat-bubble {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+
+.chat-text {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* the 44 px target reaches into the bubble's padding */
+.chat-delete {
+  flex: none;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) 0;
+  color: var(--fg3);
+}
+
+/* with a mouse: shown on hover or focus; on a touch screen always */
+@media (hover: hover) {
+  .chat-delete {
+    opacity: 0;
+  }
+
+  .chat-msg:hover .chat-delete,
+  .chat-delete:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------- composer --- */
+
+.chat-compose {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.chat-compose-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.chat-compose-row .textarea {
+  min-height: 0;
+  flex: 1;
+  resize: none;
+}
+
+.chat-count {
+  align-self: flex-end;
+}
+
+/* ------------------------------------------------------- wide screens --- */
+
+@media (min-width: 900px) {
+  .chat {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .chat.has-open .chat-side,
+  .chat:not(.has-open) .chat-main {
+    display: flex;
+  }
+
+  .chat-back {
+    display: none;
+  }
+}

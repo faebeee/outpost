@@ -11,6 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+- Chat (`/chat`): the people with an account on this outpost write to each other, in Everyone (a room for every account) or privately from one account to another. Messages arrive live; unread messages are counted on Chat in the module nav, and a short notice shows a new message while you are on another screen. Private conversations are read by their two accounts only, admins included. Admins can delete messages in Everyone. Not shared with other outposts. See the new Chat page under Modules.
+
+### Changed
+- Dependencies updated: NestJS 12.6, TanStack Router and Query, Tiptap, MapLibre 6.21, Vite 8.4, TypeScript 6, and the certificate library (`@peculiar/x509` 3). Existing certificates are kept; nothing to do.
+
 ### Fixed
 - Dialogs taller than the screen (long forms on a phone) scroll their content, while the title and the Save/Cancel buttons stay in view.
 

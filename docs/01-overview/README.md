@@ -48,6 +48,7 @@ on the home page.
 | Network | `/network` | The Pi's Wi-Fi, hotspot or your Wi-Fi network, and who is on the hotspot: MAC address, vendor, IP, signal; block and unblock devices. Admins only. |
 | Files | `/files` | A shared folder on the Pi: upload, download and share files with everyone on its network. |
 | Board | `/board` | Notice board: news, needs, offers and check-ins of everyone on the Pi's network. |
+| Chat | `/chat` | Write to everyone with an account on this outpost, or privately to one person. |
 | Supplies | `/supplies` | Your emergency stock: what, how much, where, best-before dates, and how long the water lasts. |
 | Library | `/library` | Offline Wikipedia, medical and survival guides (Kiwix). You choose the books on the Library screen. |
 | System | `/system` | Pi health: temperature, input voltage, throttling, CPU, memory, storage, network, containers. |

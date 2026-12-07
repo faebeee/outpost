@@ -40,6 +40,26 @@ import type { ErrorType } from '../../fetcher';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -270,25 +290,11 @@ export const getNetworkBlockUrl = (mac: string,) => {
 export const networkBlock = async (mac: string,
     blockRequest: BlockRequest, options?: Parameters<typeof apiFetch>[1]): Promise<HotspotClient> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<HotspotClient>(getNetworkBlockUrl(mac),
+  return apiFetch<HotspotClient>(getNetworkBlockUrl(mac),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(blockRequest)
   }
 );}
@@ -500,25 +506,11 @@ for devices not seen right now.
 export const networkSetName = async (mac: string,
     setDeviceNameRequest: SetDeviceNameRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<void>(getNetworkSetNameUrl(mac),
+  return apiFetch<void>(getNetworkSetNameUrl(mac),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setDeviceNameRequest)
   }
 );}
@@ -584,6 +576,9 @@ export const useNetworkSetName = <TError = ErrorType<unknown>,
   return `/api/network/wifi-setup`
 }
 
+/**
+ * @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins.
+ */
 export const networkWifiSetupState = async ( options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
 
   return apiFetch<WifiSetupState>(getNetworkWifiSetupStateUrl(),
@@ -628,6 +623,7 @@ export type NetworkWifiSetupStateQueryResult = NonNullable<Awaited<ReturnType<ty
 export type NetworkWifiSetupStateQueryError = ErrorType<unknown>
 
 
+/** @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
 export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -638,6 +634,7 @@ export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof netwo
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
 export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -648,10 +645,12 @@ export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof netwo
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
 export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
 export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -686,25 +685,11 @@ when the Wi-Fi can't be joined (409 without it). Admins.
  */
 export const networkWifiSetupApply = async (wifiSetupRequest: WifiSetupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<WifiSetupState>(getNetworkWifiSetupApplyUrl(),
+  return apiFetch<WifiSetupState>(getNetworkWifiSetupApplyUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(wifiSetupRequest)
   }
 );}

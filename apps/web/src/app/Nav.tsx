@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
 import { Icon } from "../ui/outpost";
+import { useChatLive } from "../features/chat/live";
 import { useModules } from "../features/modules/useModules";
 import { useMe } from "./auth";
 import { Dialog } from "./Dialog";
@@ -10,7 +11,7 @@ import { frameMessages } from "./messages";
 type Item = { id: string; label: string; icon: string; path: string; running: boolean; adminOnly: boolean };
 
 /** The apps used most on the move: they get the phone's bottom bar first (the rest after them, in nav order). */
-export const BAR_PRIORITY = ["board", "maps", "missions", "supplies", "notes", "files"];
+export const BAR_PRIORITY = ["board", "chat", "maps", "missions", "supplies", "notes", "files"];
 
 /** Apps always in the phone's bottom bar (after Home), and the ones more from 600 px. */
 export const BAR_APPS = 3;
@@ -29,6 +30,8 @@ export function Nav({ current }: { current: string }) {
   const { data } = useModules();
   const { isAdmin } = useMe();
   const [open, setOpen] = useState(false);
+  // chat stays live on every screen: its unread count on the Chat item
+  const unread = useChatLive();
   const HOME: Item = { id: "home", label: t("home"), icon: "hub", path: "/", running: true, adminOnly: false };
   const installed = (data?.modules ?? []).filter((m) => m.installed && (isAdmin || !m.adminOnly));
   const item = (m: (typeof installed)[number], running: boolean): Item => ({ id: m.id, label: m.label, icon: m.icon, path: m.path, running, adminOnly: m.adminOnly });
@@ -52,19 +55,27 @@ export function Nav({ current }: { current: string }) {
   const has = (list: Item[]) => list.some((m) => m.id === current);
   const menuCurrent = has(overflow) || has(system) ? " has-current" : has(wide) ? " has-current-wide" : "";
 
-  const link = (m: Item, cls = "", order?: number) => (
-    <Link
-      key={m.id}
-      to={m.path}
-      style={order === undefined ? undefined : ({ "--bar-order": order } as CSSProperties)}
-      className={`nav-item${m.running ? "" : " is-off"}${cls ? ` ${cls}` : ""}`}
-      aria-current={m.id === current ? "page" : undefined}
-      onClick={() => setOpen(false)}
-    >
-      <Icon name={m.icon} />
-      <span>{m.label}</span>
-    </Link>
-  );
+  const link = (m: Item, cls = "", order?: number) => {
+    const count = m.id === "chat" ? unread : 0;
+    return (
+      <Link
+        key={m.id}
+        to={m.path}
+        style={order === undefined ? undefined : ({ "--bar-order": order } as CSSProperties)}
+        className={`nav-item${m.running ? "" : " is-off"}${count ? " has-count" : ""}${cls ? ` ${cls}` : ""}`}
+        aria-current={m.id === current ? "page" : undefined}
+        onClick={() => setOpen(false)}
+      >
+        <Icon name={m.icon} />
+        <span>{m.label}</span>
+        {count > 0 && (
+          <b className="nav-count" aria-label={t("unreadMessages", { count })}>
+            {count > 99 ? "99+" : count}
+          </b>
+        )}
+      </Link>
+    );
+  };
 
   const group = (title: string, list: Item[], cls = "") =>
     list.length > 0 && (

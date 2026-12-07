@@ -1794,6 +1794,7 @@
             }
           }
         },
+        "summary": "The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins.",
         "tags": [
           "network"
         ]
@@ -2230,6 +2231,249 @@
         "summary": "Delete a post (whoever posted it, or an admin).",
         "tags": [
           "board"
+        ]
+      }
+    },
+    "/api/chat/people": {
+      "get": {
+        "operationId": "chatPeople",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatPerson"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The other accounts: whom a private conversation can be started with.",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/chat/conversations": {
+      "get": {
+        "operationId": "chatConversations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatConversation"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The room everyone shares, then the private conversations of the one asking, newest first.",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/chat/unread": {
+      "get": {
+        "operationId": "chatUnread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatUnread"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Unread messages in every conversation together (the nav's badge).",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/chat/conversations/{id}/messages": {
+      "get": {
+        "operationId": "chatMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A page of a conversation's messages, oldest first: the newest, or those older than `before`.",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "operationId": "chatSend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a message to the room (\"everyone\") or to another account (its id).",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/chat/conversations/{id}/read": {
+      "post": {
+        "operationId": "chatRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkReadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Note what the one asking has read, up to a message id (its other devices hear it too).",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/chat/conversations/{id}/messages/{messageId}": {
+      "delete": {
+        "operationId": "chatRemove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Delete a message: whoever wrote it, or an admin in the room everyone shares.",
+        "tags": [
+          "chat"
         ]
       }
     },
@@ -7446,6 +7690,188 @@
           }
         }
       },
+      "ChatPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "user"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ]
+      },
+      "ChatAuthor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ChatMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "conversation": {
+            "type": "string",
+            "description": "\"everyone\", or the id of the other account of a private conversation (seen from the one asking)"
+          },
+          "from": {
+            "$ref": "#/components/schemas/ChatAuthor"
+          },
+          "text": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "number",
+            "description": "unix seconds"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "written by the one asking"
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "the one asking may delete it: whoever wrote it, and an admin in the room everyone shares"
+          }
+        },
+        "required": [
+          "id",
+          "conversation",
+          "from",
+          "text",
+          "createdAt",
+          "mine",
+          "canDelete"
+        ]
+      },
+      "ChatConversation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "\"everyone\", or the other account's id"
+          },
+          "kind": {
+            "type": "string",
+            "description": "room: everyone on this outpost; direct: a private conversation of two accounts",
+            "enum": [
+              "room",
+              "direct"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "the other account's name (direct); null for the room"
+          },
+          "gone": {
+            "type": "boolean",
+            "description": "direct: the other account was deleted (the conversation can be read, not continued)"
+          },
+          "last": {
+            "nullable": true,
+            "description": "the newest message, null when there is none yet",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatMessage"
+              }
+            ]
+          },
+          "unread": {
+            "type": "number",
+            "description": "messages of others newer than what the one asking has read"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "gone",
+          "last",
+          "unread"
+        ]
+      },
+      "ChatUnread": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "unread messages in every conversation together"
+          }
+        },
+        "required": [
+          "total"
+        ]
+      },
+      "ChatPage": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            }
+          },
+          "more": {
+            "type": "boolean",
+            "description": "there are older ones (ask again with before = the first id)"
+          }
+        },
+        "required": [
+          "messages",
+          "more"
+        ]
+      },
+      "SendMessageRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "MarkReadRequest": {
+        "type": "object",
+        "properties": {
+          "upTo": {
+            "type": "number",
+            "description": "the newest message id seen",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "upTo"
+        ]
+      },
       "SupplyItem": {
         "type": "object",
         "properties": {
@@ -11679,6 +12105,47 @@
           "ok",
           "message",
           "path"
+        ]
+      },
+      "ChatMessageEvent": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "ChatDeleted": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "conversation",
+          "id"
+        ]
+      },
+      "ChatRead": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "string"
+          },
+          "upTo": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "conversation",
+          "upTo"
         ]
       },
       "SystemInit": {
