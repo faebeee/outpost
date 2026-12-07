@@ -31,7 +31,7 @@ ENV_EXAMPLE="$ROOT_DIR/.env.example"
 # images of this commit (sha-<commit>), "-local" with local changes, "local"
 # outside a git clone. See lib/images.sh.
 # package_value KEY - a value of .outpost-package (an unpacked install
-# package, see the System screen), read, never sourced; empty without one.
+# package, see the Backup screen), read, never sourced; empty without one.
 package_value() {
   [[ -f "$ROOT_DIR/.outpost-package" ]] || return 0
   sed -n "s/^${1}=//p" "$ROOT_DIR/.outpost-package" | head -n 1

@@ -74,13 +74,10 @@ into it.
 | Memory | Used, available and total memory, swap, and a usage chart |
 | Storage | Every disk (SD card, SSD, boot partition) with a fill bar, free space, device and file system. `NEARLY FULL` from 90%, `FULL` from 95%. Also disk read and write speed |
 | Network | Download and upload speed per interface, the Wi-Fi signal (in dBm and percent), the Pi's IP addresses, and a throughput chart |
-| Modules on this Pi | Every optional module with its badge and an on/off switch. See below |
 | Apps and containers | Every container on the Pi: module, state, health, path or ports, uptime, CPU, memory and image |
 | Connections | Open ports and active network connections |
 | System | Hostname, model, OS, kernel, architecture, how Outpost runs (container and its engine, process mode or development), uptime, processes and the time of the last reading |
 | Version | The installed version, the newest release, when the update check last reached GitHub and its last error. CHECK NOW asks at once; WHAT'S NEW shows the release notes. See [Updating](../04-operations/02-updating.md#the-update-banner) |
-| Backup | A zip of the accounts, notes, missions and everything else you can't download again, and restoring one. See below |
-| Install on another device | A zip of this Outpost without its data, to install it on a new device without internet. See below |
 | Power events | When under-voltage, throttling, frequency capping or the soft temperature limit started and ended: the latest 5, newest first. ALL opens a window with every recorded event (up to 200) |
 
 Values the Pi cannot measure show `--` or `n/a`. Voltage and throttle
@@ -89,63 +86,41 @@ show as unavailable.
 
 ### Badge states
 
-The same badges appear in the switch list, in the status bar on [Home](01-home.md#status-bar) and on a module's screen when it is not running.
+The optional modules (Maps, Library, Network) show these badges in the status bar on [Home](01-home.md#status-bar) and on a module's screen when it is not running.
 
 | Badge | Colour | Meaning | What to do |
 |---|---|---|---|
-| `RUNNING` | Green | The module runs. The line under it says `On`, or `On (switched off)` if it runs although its switch is off | Nothing |
+| `RUNNING` | Green | The module runs | Nothing |
 | `STARTING` | Amber, striped | Core is starting it, or its health check has not passed yet | Wait a few seconds |
 | `STOPPING` | Amber, striped | Core is stopping it | Wait |
-| `OFF` | Grey | Switched off on purpose | Switch it on if you need it |
-| `STOPPED` | Red | Switched on, but not running. The line shows the error, or `Switched on but not running` | Check [Logs](06-logs.md), then switch it off and on again |
+| `OFF` | Grey | Stopped on purpose | Press START on its screen if you need it |
+| `STOPPED` | Red | Started, but not running. Its screen shows the error | Check [Logs](06-logs.md), then press START on its screen |
 | `UNHEALTHY` | Red | Running, but its health check fails | Check [Logs](06-logs.md) |
 | `NO CONTAINER` | Red | Installed, but its container is missing | Run `./start.sh` on the Pi |
 | `NOT CONFIGURED` | Amber | A setting the module needs (its `requires` in the manifest) is still empty | Run `./install.sh` on the Pi |
 | `NOT INSTALLED` | Grey | Not chosen during installation | Run `./install.sh` on the Pi and select it |
 
-### Modules on this Pi
+### Starting and stopping modules
 
-This card lists every optional module (Maps, Library, Network) with its
-badge, a short status line and an on/off switch. The card head shows how
-many installed modules are running, for example `2 OF 3 RUNNING`. Every
-app, with the state of those that don't run, is also in the status bar on
-[Home](01-home.md#status-bar), for every account.
-
-- Turn a switch on to start the module, off to stop it. The badge changes
-  to `STARTING` or `STOPPING` while core works.
-- A switch is disabled when the module is not installed, not configured,
-  busy, or when core cannot control containers. The line under the name
-  says why.
-- If starting or stopping fails, a red banner `Could not start <module>`
-  or `Could not stop <module>` shows the error.
-
-You can do the same from a terminal on the Pi with
-`./manage.sh start <module>` and `./manage.sh stop <module>`. See
+An installed optional module (Maps, Library, Network) runs until it is
+stopped. To stop one you don't need, run `./manage.sh stop <module>` on
+the Pi. A stopped module's screen says so and offers START; `./manage.sh
+start <module>` does the same. See
 [Everyday commands](../04-operations/01-everyday-commands.md).
 
-#### What survives a reboot
+The choice is stored on the Pi: a stopped module stays stopped after a
+restart of the Pi or of Outpost until it is started again; every other
+module is started again when the Pi boots. Stopping a module never deletes
+its data: map regions, library books and saved places stay on disk.
 
-Your choice is stored on the Pi, not in the browser. A module you switched
-off stays off after a restart of the Pi or of Outpost, until you switch
-it on again. Outpost starts by itself when the Pi boots, and every module
-that is switched on is started again.
+To add or remove a module, run `./install.sh` on the Pi again and change
+your choice (see [Install](../02-installation/01-install.md)). Files,
+Board, Supplies, Notes, Missions and Chat are turned on and off on
+[Config](21-config.md).
 
-Stopping a module never deletes its data. Maps regions, library books and
-saved places stay on disk.
-
-#### Adding or removing modules
-
-The switches only start and stop modules that are installed. To add or
-remove a module, run `./install.sh` on the Pi again and change your choice.
-See [Install](../02-installation/01-install.md).
-
-#### Admins and users
-
-Only admins can start and stop modules (see
-[Users and login](14-users.md#admins-and-users)), and only admins open the
-System screen. The START button on a module's screen, shown while it is
-not running, is for admins too; a user sees `Ask an admin to start it`
-there.
+Only admins can start modules (see
+[Users and login](14-users.md#admins-and-users)); a user sees `Ask an
+admin to start it` on the module's screen.
 
 ### Apps and containers
 
@@ -156,58 +131,8 @@ their screen.
 
 Optional modules have START and STOP buttons. STOP asks for a second press
 (CONFIRM STOP within 4 seconds). Core's own row says `This app`. This works
-like the switches under Modules on this Pi, and only admins can use the
+like `./manage.sh start|stop`, and only admins can use the
 buttons.
-
-### Backup
-
-MAKE BACKUP writes a zip of everything Outpost keeps that you can't
-download again: accounts, notes, missions, places, the board, supplies,
-sync pairings, the HTTPS certificate authority and the other settings in
-`CORE_DATA_DIR`. With *Include the shared files* it also holds the Files
-folder (its size is shown next to the box). DOWNLOAD BACKUP saves it; keep
-it on another disk. The zip is made next to the data
-(`CORE_DATA_DIR/backup/`); MAKE A NEW BACKUP replaces it, DELETE frees the
-space. Map regions and books are not inside.
-
-Keep the file private: it holds the password hashes, the pairing secrets
-of other outposts, the Wi-Fi password of Connect and the certificate
-authority's key.
-
-RESTORE A BACKUP takes such a zip (CHOOSE A BACKUP, then hold RESTORE).
-Outpost checks it first: a file that is not an Outpost backup, is damaged,
-or comes from a newer Outpost is refused and nothing changes. Then Outpost
-restarts and replaces its data with the backup's; the page loads again by
-itself, and you log in with an account from the backup. The data it
-replaced stays in the data folder (`before-restore-<time>/`, the last two
-are kept). Shared files in the backup are written over; other shared files
-stay. *Last restore* shows when that happened. Where Outpost runs without
-a service manager that would start it again, the card says so: run
-`./start.sh` on the device to finish. More in
-[Backup and restore](../04-operations/03-backup-and-restore.md). Admins
-only; both are listed in the activity log.
-
-### Install on another device
-
-MAKE THE PACKAGE writes a zip of this Outpost: the project files without
-any data (no accounts, notes, maps, books, files, settings or
-certificates), together with what installing would otherwise download.
-DOWNLOAD saves it; copy it to the new device (USB stick, network) and
-install from it, see
-[Install](../02-installation/01-install.md#from-an-install-package).
-
-| Row | Meaning |
-|---|---|
-| Contents | What is inside besides the project files. In containers: the core image (the new device needs Podman). Without containers: Node.js, the tools and the built app (the new device needs nothing else). In a development checkout: nothing more (the new device needs internet). |
-| For | The processor type: the new device must have the same (a Raspberry Pi 4 or 5 with 64-bit OS, or a 64-bit PC). |
-| Map fonts | Whether the map fonts and sprites are inside. Maps downloads them at its first start with internet; until then, maps on the new device show no labels until it is online once. |
-| Size | About 0.5 GB with the core image, more without containers; a few tens of MB for project files only. |
-
-The zip is made on this device's disk, next to the data
-(`CORE_DATA_DIR/package/`), and takes a few minutes; there must be room for
-it. MAKE IT AGAIN replaces it, DELETE frees the space. Map regions and books
-are not inside: bring them over with [Sync](15-sync.md). Admins only; it is
-listed in the activity log.
 
 ### Connections
 

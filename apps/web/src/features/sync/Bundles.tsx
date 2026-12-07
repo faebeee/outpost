@@ -1,3 +1,4 @@
+import { useFeatureOn } from "../modules/useModules";
 import { syncExportBundle, syncImportBundle, useFilesList, useSyncImportPreview, type ExportRequestDatasetsItem } from "@outpost/api-client";
 import { toast } from "@outpost/ui/outpost.js";
 import { ago } from "../../app/format";
@@ -83,7 +84,9 @@ function ImportForm({ busy }: { busy: boolean }) {
   const [previewing, setPreviewing] = useState<string | null>(null);
   const id = useId();
   // bundles already in Files (Sync/), to pick instead of typing
-  const found = useFilesList({ path: "Sync" }, { query: { retry: false, staleTime: 10_000 } });
+  // (not while Files is turned off: the bundle's path can still be typed)
+  const filesOn = useFeatureOn("files");
+  const found = useFilesList({ path: "Sync" }, { query: { enabled: filesOn, retry: false, staleTime: 10_000 } });
   const bundles = (found.data?.entries ?? [])
     .filter((e) => e.kind === "folder" && e.name.startsWith("outpost-sync-"))
     .sort((a, b) => b.modified - a.modified)

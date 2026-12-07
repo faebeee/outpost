@@ -263,7 +263,7 @@ export class DiagnosticsService {
       return check('modules', cid, title, 'info', module.inCore ? 'Switched off' : `Switched off (container ${m.state})`, {
         module: id,
         details,
-        fix: 'Start it on the System screen when you need it.',
+        fix: 'Start it with START on its screen when you need it.',
       });
     }
     if (m.state !== 'running') {
@@ -277,7 +277,7 @@ export class DiagnosticsService {
         {
           module: id,
           details: [...details, ended && `Stopped${ended}.`],
-          fix: `See why on the Logs screen (${logsOf}), then press START on the System screen.`,
+          fix: `See why on the Logs screen (${logsOf}), then press START on its screen.`,
         },
       );
     }
@@ -311,7 +311,7 @@ export class DiagnosticsService {
     return check('modules', cid, title, status, summary, {
       module: id,
       details: [...details, c?.memoryBytes != null && `Memory ${fmtBytes(c.memoryBytes)}`],
-      fix: status === 'fail' ? `See the Logs screen (${logsOf}); restart it on the System screen.` : null,
+      fix: status === 'fail' ? `See the Logs screen (${logsOf}); restart it with ./manage.sh stop ${id} and ./manage.sh start ${id}.` : null,
     });
   }
 
@@ -532,7 +532,7 @@ export class DiagnosticsService {
       out.push(
         check('host', 'memory', 'Memory', status, `${fmtBytes(m.available)} available of ${fmtBytes(m.total)}`, {
           details: [m.swapTotal > 0 ? `Swap ${fmtBytes(m.swapUsed)} used of ${fmtBytes(m.swapTotal)}` : 'No swap'],
-          fix: status === 'ok' ? null : 'Stop modules you do not need on the System screen.',
+          fix: status === 'ok' ? null : 'Stop modules you do not need: ./manage.sh stop <module>.',
         }),
       );
     }

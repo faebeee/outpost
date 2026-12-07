@@ -13,8 +13,12 @@ under **Unreleased**.
 
 ### Added
 - Chat (`/chat`): the people with an account on this outpost write to each other, in Everyone (a room for every account) or privately from one account to another. Messages arrive live; unread messages are counted on Chat in the module nav, and a short notice shows a new message while you are on another screen. Private conversations are read by their two accounts only, admins included. Admins can delete messages in Everyone. Not shared with other outposts. See the new Chat page under Modules.
+- Features can be turned off: admins switch Files, Board, Supplies, Notes, Missions and Chat off and on on the new Config screen (`/config`). A feature turned off is hidden for everyone and left out of Home, search, the Assistant and the other screens; its content is kept and comes back when it is turned on again.
 
 ### Changed
+- The admin screens (System, Logs, Settings, Config, Backup, Diagnostics, Users, Sync, Network) moved out of the module nav and the phone's menu into an admin bar at the bottom of the screen, shown to admins only.
+- Backup and Install on another device moved from the System screen to a new Backup screen (`/backup`, admins only).
+- The System screen no longer has the "Modules on this Pi" card. A stopped module is started with START on its own screen; stop one with `./manage.sh stop <module>`. Turning features on and off is on Config.
 - Dependencies updated: NestJS 12.6, TanStack Router and Query, Tiptap, MapLibre 6.21, Vite 8.4, TypeScript 6, and the certificate library (`@peculiar/x509` 3). Existing certificates are kept; nothing to do.
 
 ### Fixed

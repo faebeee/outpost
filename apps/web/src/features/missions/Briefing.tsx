@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useSocketEvent } from "../../app/realtime";
 import { Icon } from "../../ui/outpost";
-import { isRunning, useModule } from "../modules/useModules";
+import { isRunning, useFeatureOn, useModule } from "../modules/useModules";
 import { EXTENSIONS, Toolbar } from "../notes/Toolbar";
 import { titleOf as noteTitle } from "../notes/tree";
 import "../notes/notes.css";
@@ -16,13 +16,15 @@ import { missionsMessages } from "./messages";
 
 /** The briefing (rich text, the Notes editor) and the notes the mission refers to. */
 export function Briefing({ m }: { m: MissionDraft }) {
+  // Notes may be turned off by an admin: no linked notes then (the links are kept)
+  const notesOn = useFeatureOn("notes");
   return (
     <div className="mission-section">
       <div className="notes-body">
         {/* a new editor when core's copy replaced the draft (Reload, change elsewhere) */}
         <BriefingEditor key={m.version} m={m} />
       </div>
-      <LinkedNotes m={m} />
+      {notesOn && <LinkedNotes m={m} />}
     </div>
   );
 }

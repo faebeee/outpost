@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # lib/backup.sh - ./manage.sh backup / restore. The backup is made by core
-# (System screen, the same zip): this asks for it through core's API and
+# (Backup screen, the same zip): this asks for it through core's API and
 # copies the file core wrote. A restore needs no running core: the zip is
 # put where core looks at its start (CORE_DATA_DIR/restore/pending.zip),
 # then Outpost is restarted and core applies it before anything else

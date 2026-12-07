@@ -25,8 +25,8 @@ The condition of the outpost in one word, and the key figures:
   [the badges](05-system.md#badge-states)): switched off, stopped,
   starting or not configured. Tap an app to open it; one that doesn't run
   says why there and, for an admin, offers START. A module switched on but not
-  running also makes the condition red. Modules are switched on and off on
-  the [System](05-system.md#modules-on-this-pi) screen.
+  running also makes the condition red. How to stop a module: see
+  [System](05-system.md#starting-and-stopping-modules).
 
 ## First steps
 

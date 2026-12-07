@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { useT } from "../../app/i18n";
 import { Icon } from "../../ui/outpost";
-import { isRunning, useModule } from "../modules/useModules";
+import { isRunning, useFeatureOn, useModule } from "../modules/useModules";
 import { homeMessages } from "./messages";
 
 /** The map with MapLibre: its own chunk, fetched once Home is on screen. */
@@ -22,7 +22,9 @@ export function SituationMap() {
   const running = isRunning(maps);
   const regions = useMapsRegions({ query: { enabled: running } });
   const pois = useMapsPois(undefined, { query: { enabled: running, refetchInterval: 30_000 } });
-  const waypoints = useMissionsWaypoints({ query: { enabled: running, refetchInterval: 30_000 } });
+  // Missions may be turned off by an admin: places only then
+  const missionsOn = useFeatureOn("missions");
+  const waypoints = useMissionsWaypoints({ query: { enabled: running && missionsOn, refetchInterval: 30_000 } });
   const placeList = pois.data?.pois ?? [];
   const waypointList = waypoints.data ?? [];
 

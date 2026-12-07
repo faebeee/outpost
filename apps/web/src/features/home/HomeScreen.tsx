@@ -17,7 +17,7 @@ import { Badge, Banner, Icon } from "../../ui/outpost";
 import { boardMessages } from "../board/messages";
 import { missionsMessages } from "../missions/messages";
 import { describe } from "../modules/describe";
-import { useModules } from "../modules/useModules";
+import { isAvailable, useModules } from "../modules/useModules";
 import { UpdateBanner } from "../system/update";
 import "./home.css";
 import { useAlertText } from "./alertText";
@@ -41,7 +41,7 @@ type Alert = { key: string; tone: Tone; text: string; link: string };
  * figures), the situation map, what needs a look, the system's health, the
  * log of what happened, and a short view of the board, missions and
  * supplies. Every app is listed in the status bar with its state, the ones
- * that don't run first (the switches are on the System screen). Core's digest is polled every 30 s and
+ * that don't run first (START on a module's own screen). Core's digest is polled every 30 s and
  * refreshed on the notes and missions events.
  */
 export function HomeScreen() {
@@ -57,7 +57,7 @@ export function HomeScreen() {
   useSocketEvent("/supplies", "changed", refresh);
   const alertText = useAlertText();
 
-  const installed = (data?.modules ?? []).filter((m) => m.installed && (isAdmin || !m.adminOnly));
+  const installed = (data?.modules ?? []).filter((m) => isAvailable(m) && (isAdmin || !m.adminOnly));
   // the apps (the nav's top group) for the status bar: the ones that don't run first
   // (failing, then starting or not configured, then switched off), then the rest in nav order
   const apps = installed

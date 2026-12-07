@@ -24,7 +24,7 @@ import { Screen } from "../../app/Screen";
 import { useMe } from "../../app/auth";
 import { Banner, HoldButton, Icon, Illustration, useThemeMode } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
-import { isRunning, useModule } from "../modules/useModules";
+import { isRunning, useFeatureOn, useModule } from "../modules/useModules";
 import { AddRegion, JobBadge } from "./AddRegion";
 import { JobView } from "./JobView";
 import { formatBuild, isJobFinished, pmtilesUrl, toBbox, type Bbox } from "./lib";
@@ -86,7 +86,9 @@ export function MapsScreen({ place }: { place?: string } = {}) {
   // --- the waypoints of open missions (a layer, on by default, remembered per browser) ---
   const navigate = useNavigate();
   const [showMissions, setShowMissions] = useState(readShowMissions);
-  const missionWaypoints = useMissionsWaypoints({ query: { enabled: running && showMissions, staleTime: 60_000 } });
+  // Missions may be turned off by an admin: then no layer and no button for it
+  const missionsOn = useFeatureOn("missions");
+  const missionWaypoints = useMissionsWaypoints({ query: { enabled: running && missionsOn && showMissions, staleTime: 60_000 } });
   useSocketEvent("/missions", "changed", () => void qc.invalidateQueries({ queryKey: getMissionsWaypointsQueryKey() }));
   const toggleMissions = () => {
     const next = !showMissions;
@@ -444,8 +446,8 @@ export function MapsScreen({ place }: { place?: string } = {}) {
           onTogglePanel={() => setPanelOpen(!showPanel)}
           onFix={setFix}
           missionWaypoints={missionWaypoints.data ?? []}
-          showMissions={showMissions}
-          onToggleMissions={toggleMissions}
+          showMissions={missionsOn && showMissions}
+          onToggleMissions={missionsOn ? toggleMissions : undefined}
           onOpenMission={(id) => void navigate({ to: "/missions", search: { id } })}
         />
       </div>

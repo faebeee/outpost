@@ -16,14 +16,18 @@ const user: SessionUser = { id: 'u', username: 'kim', role: 'user' };
 const mod = (id: string, label: string, extra: Record<string, unknown> = {}) => ({
   id, label, path: `/${id}/`, description: `${label} screen.`, installed: true, adminOnly: false, optional: false, state: 'missing', ...extra,
 });
+/** the features an admin turned off (switchable screens), per test */
+const turnedOff = new Set<string>();
 const modules = {
   list: () => [
     mod('maps', 'Maps', { optional: true, state: 'running' }),
     mod('knowledge', 'Library', { path: '/library/', optional: true, state: 'exited' }),
-    mod('notes', 'Notes'),
+    mod('notes', 'Notes', { switchable: true, enabled: !turnedOff.has('notes') }),
+    mod('chat', 'Chat', { switchable: true, enabled: !turnedOff.has('chat') }),
     mod('sync', 'Sync', { adminOnly: true }),
     mod('network', 'Network', { optional: true, installed: false }),
   ],
+  isInstalled: (id: string) => !turnedOff.has(id),
 };
 const fakes = {
   instance: { name: 'Base camp' },
@@ -43,6 +47,19 @@ test('screens: installed only, admin-only ones for admins, switched-off modules 
   assert.doesNotMatch(forUser.system, /\[Network\]/);
   const forAdmin = await ctx().build(admin, 'hello', '');
   assert.match(forAdmin.system, /\[Sync\]\(\/sync\).*admins only/);
+});
+
+test('a feature an admin turned off is neither a screen nor in the situation', async () => {
+  turnedOff.add('chat').add('missions').add('supplies');
+  try {
+    const c = await ctx().build(admin, 'what should I do today', '');
+    assert.match(c.system, /\[Notes\]\(\/notes\)/);
+    assert.doesNotMatch(c.system, /\[Chat\]/);
+    assert.doesNotMatch(c.system, /Supply run|Supplies: 5 items/);
+    assert.match(c.system, /Board: 1 open needs/);
+  } finally {
+    turnedOff.clear();
+  }
 });
 
 test('the manual sections that fit the question, with their pages as sources', async () => {

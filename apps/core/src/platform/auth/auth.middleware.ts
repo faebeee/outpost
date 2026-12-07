@@ -39,7 +39,7 @@ const ANY_ACCOUNT = new Set(['/api/system/vitals']);
 
 /**
  * Whether a path belongs to an admin-only screen: /api/<id> and below for
- * every module whose manifest says "admin": true (System, Logs, Settings,
+ * every module whose manifest says "admin": true (System, Logs, Settings, Config, Backup,
  * Diagnostics, Users). ADMIN_IDS comes from the module registry.
  */
 export function adminOnlyPath(path: string, adminIds: readonly string[]): boolean {

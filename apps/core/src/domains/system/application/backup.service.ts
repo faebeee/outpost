@@ -36,7 +36,7 @@ const META = join(OUT_DIR, 'backup.json');
 const MARGIN = 256 * 1024 * 1024;
 /** Already compressed: stored as they are. */
 const STORED = /\.(gz|tgz|zip|xz|br|zst|7z|png|jpe?g|webp|gif|heic|mp3|m4a|ogg|mp4|webm|mov|mkv|pdf|docx|xlsx|pptx)$/i;
-/** How long the sizes shown on the System screen are reused. */
+/** How long the sizes shown on the Backup screen are reused. */
 const SIZES_TTL = 60_000;
 
 type Meta = { fileName: string; size: number; createdAt: number; files: boolean };
@@ -48,7 +48,7 @@ export async function outpostVersion(): Promise<string | null> {
 }
 
 /**
- * Backups (System screen, ./manage.sh backup): one zip at a time in
+ * Backups (Backup screen, ./manage.sh backup): one zip at a time in
  * CORE_DATA_DIR/backup/, like the install package. Restores: the uploaded
  * zip is checked, kept as CORE_DATA_DIR/restore/pending.zip and applied at
  * core's next start (applyPendingRestore in main.ts); core restarts itself
@@ -332,7 +332,7 @@ outposts, the Wi-Fi password of Connect and the certificate authority's key.
 
 To restore it, on an installed Outpost (as an admin):
 
-    System screen > Backup > Restore a backup
+    Backup screen > Restore a backup
 
 or on the device itself, in the project folder:
 

@@ -121,7 +121,7 @@ export class ContextService {
     const admin = user?.role === 'admin';
     const lines: string[] = [];
     for (const m of this.modules.list()) {
-      if (!m.installed || (m.adminOnly && !admin) || m.id === 'home') continue;
+      if (!m.installed || (m.switchable && !m.enabled) || (m.adminOnly && !admin) || m.id === 'home') continue;
       const stopped = m.optional && m.state !== 'running';
       const path = m.path.replace(/\/$/, '');
       lines.push(`- [${m.label}](${path}): ${m.description}${stopped ? ' (installed but switched off now; an admin starts it on Home)' : ''}${m.adminOnly ? ' (admins only)' : ''}`);
@@ -158,7 +158,7 @@ export class ContextService {
       flush();
     }
     // admins' pages only for admins: admin-only screens, running the Pi, the technical reference
-    const adminPages = /^(03-modules\/(05-system|06-logs|08-settings|09-diagnostics|14-users|15-sync)|04-operations|02-installation|05-reference\/0[1-3])/;
+    const adminPages = /^(03-modules\/(05-system|06-logs|08-settings|09-diagnostics|14-users|15-sync|21-config|22-backup)|04-operations|02-installation|05-reference\/0[1-3])/;
     const pool = sections.filter((s) => user?.role === 'admin' || !adminPages.test(s.file));
     // whole words from their start: "map" finds "maps", not "bitmap"; "plan" not "explanation"
     const re = new Map(want.map((t) => [t, new RegExp(`(?<![\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gu')]));
@@ -214,19 +214,21 @@ export class ContextService {
   /** What is going on, in a few lines (people's own words: data, not instructions). */
   private situation(): string {
     const lines: string[] = [];
-    const missions = this.missions.list().filter((m) => m.status === 'active' || m.status === 'ready');
+    // a feature an admin turned off says nothing here
+    const on = (id: string) => this.modules.isInstalled(id);
+    const missions = on('missions') ? this.missions.list().filter((m) => m.status === 'active' || m.status === 'ready') : [];
     if (missions.length) {
       lines.push(`Missions: ${missions.slice(0, 5).map((m) => `"${m.title.slice(0, 60)}" (${m.status}${m.start ? `, ${m.start.replace('T', ' ')}` : ''})`).join('; ')}.`);
     }
     const s = this.supplies.status();
-    if (s.items) {
+    if (on('supplies') && s.items) {
       const warn = [s.expired && `${s.expired} expired`, s.expiring && `${s.expiring} expiring soon`, s.low && `${s.low} running low`].filter(Boolean).join(', ');
       lines.push(`Supplies: ${s.items} items${warn ? ` (${warn})` : ''}${s.waterDays !== null ? `; water lasts about ${s.waterDays} days for ${s.settings.people} people` : ''}.`);
     }
     const b = this.board.status();
     const needs = b.kinds.need.open;
     const offers = b.kinds.offer.open;
-    if (b.total) {
+    if (on('board') && b.total) {
       const pinned = this.board.list('notice', false).filter((p) => p.pinned).slice(0, 3).map((p) => `"${p.title.slice(0, 60)}"`);
       lines.push(`Board: ${needs} open needs, ${offers} open offers${pinned.length ? `; pinned notices: ${pinned.join(', ')}` : ''}.`);
     }

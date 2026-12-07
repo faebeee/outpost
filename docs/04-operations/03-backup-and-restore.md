@@ -1,7 +1,7 @@
 # Backup and restore
 
 Outpost makes a backup of everything you can't download again: on the
-System screen (admins) or with `./manage.sh backup`. It is one zip file;
+[Backup](../03-modules/22-backup.md) screen (admins) or with `./manage.sh backup`. It is one zip file;
 keep it on another disk than the Pi's. This page says what is inside, how
 to make one, how to restore it, and how to copy the data by hand.
 
@@ -39,7 +39,7 @@ grep '_DIR=' .env
 
 ## Make a backup
 
-On the System screen, card *Backup*: MAKE BACKUP, then DOWNLOAD BACKUP. Tick
+On the Backup screen, card *Backup*: MAKE BACKUP, then DOWNLOAD BACKUP. Tick
 *Include the shared files* to have the Files folder inside too.
 
 On the Pi, in the project folder:
@@ -69,7 +69,7 @@ authority's key. Only one backup is kept on the Pi; a new one replaces it.
 
 ## Restore a backup
 
-On the System screen: *Restore a backup*, CHOOSE A BACKUP, hold RESTORE.
+On the Backup screen: *Restore a backup*, CHOOSE A BACKUP, hold RESTORE.
 On the Pi:
 
 ```sh
@@ -87,7 +87,7 @@ first). Then Outpost restarts, and before anything else core:
    the same name; other shared files stay.
 
 If unpacking fails half way, the old data is moved back and nothing is
-changed. The outcome is on the System screen (*Last restore*), in the
+changed. The outcome is on the Backup screen (*Last restore*), in the
 activity log and in core's log (`./manage.sh logs`, lines with
 `[restore]`).
 
@@ -101,7 +101,7 @@ the old device on the same network at the same time.
    [Install](../02-installation/01-install.md)); you don't need to create
    the admin account.
 2. Restore the backup: `./manage.sh restore <file>`, or open the web app,
-   create a temporary admin, and use the System screen.
+   create a temporary admin, and use the Backup screen.
 3. Download the map regions and books again, or copy them by hand (below).
 
 ## Copy by hand

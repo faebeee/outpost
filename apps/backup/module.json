@@ -1,0 +1,13 @@
+{
+  "id": "backup",
+  "num": 20,
+  "label": "Backup",
+  "icon": "storage",
+  "description": "Back up and restore this outpost, and make an install package for another device.",
+  "service": "core",
+  "path": "/backup/",
+  "dirs": [],
+  "optional": false,
+  "admin": true,
+  "nav": "system"
+}

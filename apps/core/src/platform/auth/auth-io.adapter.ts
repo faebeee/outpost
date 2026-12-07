@@ -2,6 +2,7 @@ import type { TLSSocket } from 'node:tls';
 import type { INestApplicationContext } from '@nestjs/common';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import type { Namespace, Server, ServerOptions, Socket } from 'socket.io';
+import { turnedOffFeature, turnedOffMessage } from '../modules/feature-gate';
 import { access } from './auth.middleware';
 import { AuthService } from './auth.service';
 
@@ -20,9 +21,15 @@ export class AuthIoAdapter extends IoAdapter {
     private readonly adminIds: () => readonly string[],
     /** HTTPS only (platform/tls): whether a connection over plain HTTP (not SECURE) from REMOTE may go on */
     private readonly plainAllowed: (secure: boolean, remote: string | undefined) => boolean = () => true,
+    /** the features an admin turned off (Module.switchable), and a feature's label: their namespace /<id> is refused */
+    private readonly turnedOff: () => readonly string[] = () => [],
+    private readonly label: (id: string) => string = (id) => id,
   ) {
     super(app);
   }
+
+  /** The Socket.IO server, once created: main.ts closes a feature's connections when it is turned off. */
+  server?: Server;
 
   createIOServer(port: number, options?: ServerOptions): Server {
     // HTTPS only: a plain HTTP connection from another device doesn't even get its handshake
@@ -37,10 +44,13 @@ export class AuthIoAdapter extends IoAdapter {
       // every namespace needs a login, whatever the HTTP rule says about its path
       if (!user) return next(new Error('Log in first.'));
       if (access(`/api${nsp.name}`, user, this.adminIds()) !== 'ok') return next(new Error('Only an admin can open this.'));
+      const off = turnedOffFeature(`/api${nsp.name}`, this.turnedOff());
+      if (off) return next(new Error(turnedOffMessage(this.label(off))));
       // the account, for gateways that answer per user (Assistant: what this account may open)
       socket.data.user = user;
       next();
     };
+    this.server = server;
     server.use(check(server.of('/')));
     server.on('new_namespace', (nsp: Namespace) => nsp.use(check(nsp)));
     return server;

@@ -25,8 +25,10 @@ export interface ModuleStatus {
   container: string;
   /** served by core itself (Maps, Library, Network): no container of its own */
   inCore: boolean;
-  /** can be switched on and off on the dashboard (a container, or a process core runs for it) */
+  /** can be switched on and off on the dashboard (a container, a process core runs for it, or a feature) */
   controllable: boolean;
+  /** a feature an admin may turn off and on (Board, Supplies, Chat, Missions, Notes, Files); off: enabled false, state "exited" */
+  switchable: boolean;
   installed: boolean;
   /** switched on (persisted); modules not installed are never enabled */
   enabled: boolean;

@@ -6,9 +6,9 @@ import { ago, bytes } from "../../app/format";
 import { formatDate, translate, useT } from "../../app/i18n";
 import { Rich } from "../../app/Rich";
 import { Banner, HoldButton, Icon, Progress } from "../../ui/outpost";
-import { systemMessages } from "./messages";
-import { Kv } from "./parts";
-import "./update.css";
+import { systemMessages } from "../system/messages";
+import { Kv } from "../system/parts";
+import "../system/update.css";
 
 /** What the restore part of the card is doing. */
 type Restore =
@@ -21,7 +21,7 @@ type Restore =
 const dateTime = (ms: number) => formatDate(ms, { dateStyle: "medium", timeStyle: "short" });
 
 /**
- * Backup and restore (System screen, admins): a zip of what can't be
+ * Backup and restore (Backup screen, admins): a zip of what can't be
  * downloaded again, made on the Pi and downloaded; restoring one uploads
  * it, core checks it and restarts to apply it.
  */

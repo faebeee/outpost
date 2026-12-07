@@ -1,3 +1,4 @@
+import { useFeatureOn } from "../modules/useModules";
 import { missionsDuplicate, type Mission } from "@outpost/api-client";
 import { toast, utcDateTime } from "@outpost/ui/outpost.js";
 import { ago } from "../../app/format";
@@ -38,6 +39,7 @@ export function Overview({
   const syncId = useId();
   const [deleting, setDeleting] = useState(false);
 
+  const filesOn = useFeatureOn("files");
   const save = useMutation({
     mutationFn: onSaveToFiles,
     onSuccess: () => toast(t("briefingSaved")),
@@ -183,14 +185,17 @@ export function Overview({
           <button type="button" className="btn" onClick={onPrint} disabled={!!preparing} aria-live="polite">
             {preparing && !save.isPending ? t("preparing", { done: preparing.done, total: preparing.total }) : t("print")}
           </button>
-          <button type="button" className="btn" onClick={() => save.mutate()} disabled={!!preparing || save.isPending} aria-live="polite">
-            <Icon name="folder" />
-            {save.isPending
-              ? preparing
-                ? t("preparing", { done: preparing.done, total: preparing.total })
-                : t("saving")
-              : t("saveToFiles")}
-          </button>
+          {/* Files may be turned off by an admin: nowhere to save to then */}
+          {filesOn && (
+            <button type="button" className="btn" onClick={() => save.mutate()} disabled={!!preparing || save.isPending} aria-live="polite">
+              <Icon name="folder" />
+              {save.isPending
+                ? preparing
+                  ? t("preparing", { done: preparing.done, total: preparing.total })
+                  : t("saving")
+                : t("saveToFiles")}
+            </button>
+          )}
           {mission.canDelete && (
             <button type="button" className="btn btn-ghost" onClick={() => setDeleting(true)}>
               <Icon name="trash" />

@@ -9,7 +9,7 @@ import { PackageService } from '../application/package.service';
 import { InstallPackageStatus } from '../domain/package.dto';
 
 /**
- * "Install on another device" (System screen): a zip of this Outpost
+ * "Install on another device" (Backup screen): a zip of this Outpost
  * without its data, with what the installer would download, for a device
  * without internet. Admins only.
  */

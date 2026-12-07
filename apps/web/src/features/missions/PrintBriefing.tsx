@@ -1,3 +1,4 @@
+import { useFeatureOn } from "../modules/useModules";
 import { notesGet, useNotesList, type Mission } from "@outpost/api-client";
 import { coords, utcDateTime } from "@outpost/ui/outpost.js";
 import { generateHTML, type JSONContent } from "@tiptap/react";
@@ -139,7 +140,9 @@ type SheetProps = { mission: Mission; draft: Draft; shots: MapShots | null; shot
  * print command first), the titles from the notes list, without content.
  */
 export function PrintBriefing({ notes, ...props }: SheetProps & { notes: LinkedNote[] | null }) {
-  const list = useNotesList({ query: { staleTime: 60_000 } });
+  // Notes turned off by an admin: the sheet leaves them out
+  const notesOn = useFeatureOn("notes");
+  const list = useNotesList({ query: { enabled: notesOn, staleTime: 60_000 } });
   const fresh = notes && notes.length === props.draft.noteIds.length && notes.every((n, i) => n.id === props.draft.noteIds[i]);
   const linked: LinkedNote[] = fresh
     ? notes
@@ -147,7 +150,7 @@ export function PrintBriefing({ notes, ...props }: SheetProps & { notes: LinkedN
         const n = list.data?.find((x) => x.id === id);
         return { id, title: n ? noteTitle(n) : null, content: null, updatedAt: n?.updatedAt ?? null, from: n?.origin?.name ?? null };
       });
-  return createPortal(<BriefingSheet {...props} notes={linked} />, document.body);
+  return createPortal(<BriefingSheet {...props} notes={notesOn ? linked : []} />, document.body);
 }
 
 /** A stored Tiptap document as HTML, with the editor's own schema (text escaped). */

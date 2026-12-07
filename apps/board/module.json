@@ -8,5 +8,6 @@
   "path": "/board/",
   "dirs": [],
   "optional": false,
+  "switchable": true,
   "nav": "apps"
 }

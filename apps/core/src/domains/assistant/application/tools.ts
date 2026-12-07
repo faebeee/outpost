@@ -3,6 +3,8 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { CreatePostRequest, POST_KINDS, type PostKind } from '../../board/domain/board.dto';
+import { turnedOffMessage } from '../../../platform/modules/feature-gate';
+import { ModulesService } from '../../../platform/modules/modules.service';
 import { BoardStore } from '../../board/infrastructure/board.store';
 import { LOCAL_TIME } from '../../missions/domain/missions.dto';
 import { MissionsStore } from '../../missions/infrastructure/missions.store';
@@ -113,6 +115,22 @@ async function checked<T extends object>(cls: new () => T, body: object): Promis
  * would do (a Plan) until the person confirms it on the screen. Nothing is
  * ever deleted, and no admin action is offered.
  */
+/** The feature each tool works on: a feature an admin turned off offers none of its tools. */
+const TOOL_FEATURE: Record<string, 'notes' | 'board' | 'supplies' | 'missions'> = {
+  search_notes: 'notes',
+  read_note: 'notes',
+  create_note: 'notes',
+  board_posts: 'board',
+  add_board_post: 'board',
+  supplies: 'supplies',
+  add_supply_item: 'supplies',
+  change_supply_quantity: 'supplies',
+  list_missions: 'missions',
+  read_mission: 'missions',
+  create_mission: 'missions',
+  add_mission_items: 'missions',
+};
+
 @Injectable()
 export class ToolRegistry {
   readonly tools: Record<string, Tool>;
@@ -122,6 +140,7 @@ export class ToolRegistry {
     private readonly board: BoardStore,
     private readonly supplies: SuppliesStore,
     private readonly missions: MissionsStore,
+    private readonly modules: ModulesService,
   ) {
     this.tools = {
       // --------------------------------------------------------- read --
@@ -400,8 +419,42 @@ export class ToolRegistry {
     };
   }
 
+  /** Whether tool NAME may be used now: its feature isn't turned off (a tool without one, always). */
+  private usable(name: string): boolean {
+    const feature = TOOL_FEATURE[name];
+    return !feature || this.modules.isInstalled(feature);
+  }
+
+  /** The tools offered to the model: those of the features that are on. */
   specs(): ToolSpec[] {
-    return Object.values(this.tools).map((t) => t.spec);
+    return Object.entries(this.tools)
+      .filter(([name]) => this.usable(name))
+      .map(([, t]) => t.spec);
+  }
+
+  /**
+   * Tool NAME, if it exists and its feature is on (a model may name one it
+   * wasn't offered). A write tool's plan checks again when it is confirmed:
+   * the feature may have been turned off meanwhile.
+   */
+  tool(name: string): Tool | undefined {
+    if (!Object.hasOwn(this.tools, name) || !this.usable(name)) return undefined;
+    const tool = this.tools[name]!;
+    if (tool.kind === 'read') return tool;
+    return {
+      ...tool,
+      plan: async (a, user) => {
+        const plan = await tool.plan(a, user);
+        return {
+          ...plan,
+          run: (u) => {
+            const feature = TOOL_FEATURE[name];
+            if (feature && !this.usable(name)) throw new Error(turnedOffMessage(this.modules.get(feature)?.label ?? feature));
+            return plan.run(u);
+          },
+        };
+      },
+    };
   }
 
   /** A read tool's result, as compact JSON for the model. */

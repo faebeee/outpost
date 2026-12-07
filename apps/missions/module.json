@@ -8,5 +8,6 @@
   "path": "/missions/",
   "dirs": [],
   "optional": false,
+  "switchable": true,
   "nav": "apps"
 }

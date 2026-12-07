@@ -4800,7 +4800,11 @@
           },
           "controllable": {
             "type": "boolean",
-            "description": "can be switched on and off on the dashboard (a container, or a process core runs for it)"
+            "description": "can be switched on and off on the dashboard (a container, a process core runs for it, or a feature)"
+          },
+          "switchable": {
+            "type": "boolean",
+            "description": "a feature an admin may turn off and on (Board, Supplies, Chat, Missions, Notes, Files); off: enabled false, state \"exited\""
           },
           "installed": {
             "type": "boolean"
@@ -4852,6 +4856,7 @@
           "container",
           "inCore",
           "controllable",
+          "switchable",
           "installed",
           "enabled",
           "busy",
@@ -10666,9 +10671,9 @@
             "type": "string",
             "description": "on: announcing and listening; off: SYNC_DISCOVERY=false; failed: port 5353 can't be used here",
             "enum": [
-              "failed",
               "on",
-              "off"
+              "off",
+              "failed"
             ]
           },
           "outposts": {

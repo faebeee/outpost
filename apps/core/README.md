@@ -7,7 +7,7 @@ too (their data in their own `*_DIR` folders, mounted into core); for the
 Library it runs `kiwix-serve` as a child process. It serves:
 
 - `/`: the **web app** ([`apps/web`](../web/README.md)), every screen of
-  every module: home (tiles and on/off switches), `/system` (the System
+  every module: home (tiles), `/system` (the System
   module, below), `/logs` (the Logs module, [`apps/logs`](../logs/README.md)), `/maps`, `/library`, ... (client-side routes; page loads get
   its `index.html`);
 - `/api/<domain>/`: the API (table below), Swagger UI at `/api/docs`, the

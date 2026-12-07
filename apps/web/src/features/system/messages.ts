@@ -1,6 +1,6 @@
 import { defineMessages } from "../../app/i18n";
 
-/** The System screen: dashboard, containers, connections, power events, version, install package. */
+/** The System screen: dashboard, containers, connections, power events, version; also the Backup screen's cards. */
 export const systemMessages = defineMessages({
   en: {
     "sev.good": "Normal",

@@ -58,6 +58,8 @@ apps/info/               # the docs screen, served by core (reads docs/)
 apps/files/              # the shared folder, served by core (domain files)
 apps/supplies/           # the supplies list, served by core (domain supplies)
 apps/board/              # the notice board, served by core (domain board)
+apps/backup/             # backup, restore, install package: a screen served by core, admins only (domain system)
+apps/config/             # the feature switches (Board, Chat, ...): a screen served by core, admins only
 apps/chat/               # chat between accounts: a room and private conversations (domain chat)
 apps/users/              # the accounts screen, served by core (domain users, admins only)
 apps/connect/            # QR codes to join the Wi-Fi and Outpost, HTTPS help (domain connect)
@@ -162,8 +164,8 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   core's image carries them, checksum-pinned (`apps/core/Dockerfile`,
   stage `tools`). The browser only ever talks to one origin: no CORS, no
   ports in links.
-- **Start/stop**: which installed modules run is chosen on the System
-  screen (`ModuleSwitches`)
+- **Start/stop**: which installed modules run is chosen with START on a
+  module's gate (`ModuleGate`) or `./manage.sh start|stop <module>`,
   and stored in `CORE_DATA_DIR/modules.json` (the modules switched
   *off*). A domain that runs a process for its module calls
   `ModulesService.attach(id, { state, start, stop })` (start must be
@@ -462,17 +464,32 @@ small.
      `stripPrefix`, `health`), passed through to a process core runs for
      it on loopback (the Library: `kiwix-serve`, `stripPrefix: false` for
      its `--urlRootLocation=/svc/library`).
-   - `admin`: optional, `true` makes the screen admins only (System, Logs,
-     Settings, Diagnostics, Users): hidden from users' nav and tiles
+   - `admin`: optional, `true` makes the screen admins only and puts it in
+     the admin bar (`AdminBar` in `apps/web/src/app/Nav.tsx`, shown to
+     admins only) instead of the module nav (System, Logs,
+     Settings, Config, Diagnostics, Users): hidden from users' nav and tiles
      (`adminOnly` in `/api/modules`), its route wrapped in `<AdminOnly>`
      (`apps/web/src/app/AdminOnly.tsx`), and core refuses `/api/<id>/...`
      and the Socket.IO namespace `/<id>` to non-admins (`authMiddleware`,
      `AuthIoAdapter`). Exceptions for every account go in `ANY_ACCOUNT` in
      `auth.middleware.ts` (`/api/system/vitals`, the status strip).
+   - `switchable`: optional, only with `"optional": false`; `true` makes
+     the screen a **feature** an admin may turn off and on (the Config
+     screen, `/config`: Board, Supplies, Chat, Missions, Notes, Files), through the
+     same `/api/modules/:id/start|stop` and `modules.json` as a module.
+     Turned off it is hidden for everyone (the web app's `isAvailable()`),
+     core refuses `/api/<id>/...` (404, `platform/modules/feature-gate.ts`)
+     and the namespace `/<id>` (`AuthIoAdapter`; open connections are
+     closed), and `ModulesService.isInstalled(id)` is false; the data is
+     kept. So whatever reads another feature's data asks first: in core
+     `modules.isInstalled('<id>')` (Home, search, the Assistant's tools and
+     situation), in the web app `useFeatureOn('<id>')` (a hook's `enabled`,
+     a button or a section left out).
    - `nav`: `"apps"` (top of the nav) or `"system"` (the bottom group);
      default: optional modules are apps, core screens system. Board is a
      core screen with `"nav": "apps"`; Network an optional module with
-     `"nav": "system"` (with the admin screens).
+     `"nav": "system"`. A screen with `"admin": true` is in the admin bar
+     whatever its `nav`.
    - `port`: the default internal port of its process, the same as in
      `.env.example`. Core uses it when `portEnv` is not in `.env`
      (`install.sh` writes `.env` once, so an older install lacks the
@@ -634,7 +651,7 @@ then sources `lib/common.sh` (and what else it needs).
   branch on `is_process_mode`; switching to it stops (never removes) this
   checkout's core container, switching back stops the process. Every
   script that sources `lib/autostart.sh` sources `lib/runtime.sh` too.
-- **Install package** (System screen, `domains/system/application/package.service.ts`,
+- **Install package** (Backup screen, `domains/system/application/package.service.ts`,
   `/api/system/package`, admins): a ZIP (`platform/storage/zip-writer.ts`,
   ZIP64, modes and symlinks kept) in `CORE_DATA_DIR/package/` of the files
   git tracks (read from `.git/index`, `infrastructure/git-index.ts`: no git
@@ -648,7 +665,7 @@ then sources `lib/common.sh` (and what else it needs).
   git is missing (`lib/common.sh`, `lib/runtime.sh`), the runtime default
   (`install_choose_runtime`), `maps_configure` copies the fonts. What it
   adds to a checkout is gitignored and dockerignored.
-- **Backup and restore** (System screen, `./manage.sh backup|restore`;
+- **Backup and restore** (Backup screen, `./manage.sh backup|restore`;
   `domains/system/application/backup.ts`, `backup.service.ts`): a zip of
   `CORE_DATA_DIR` (`core/`, minus `cli.token`, `setup.code`, `package/`,
   `backup/`, `restore/`, `before-restore-*`, tmp/broken files), the Files
@@ -685,7 +702,7 @@ then sources `lib/common.sh` (and what else it needs).
   folder and gets the new images. Never discards local commits or changes; prints the
   `git reset --hard <old> && ./start.sh` way back.
 - **`manage.sh`**: `status`, `start|stop <module>` (through core's API, so
-  the System screen's switches stay right), `logs [module]`, `autostart
+  the module gates and `modules.json` stay right), `logs [module]`, `autostart
   on|off|status`, `users` (accounts and roles), `users reset-password
   NAME` (hidden prompt twice, logs the account out everywhere; the way back
   from a forgotten admin password), `<module> <cmd>`.

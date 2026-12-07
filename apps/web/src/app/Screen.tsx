@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Banner, Icon, Illustration, ThemeToggle } from "../ui/outpost";
 import { AccountButton, useMe } from "./auth";
 import { useModules } from "../features/modules/useModules";
-import { Nav } from "./Nav";
+import { AdminBar, Nav } from "./Nav";
 import { CommandMenuButton } from "./CommandMenu";
 import { applyUpdate, usePwa } from "./pwa";
 import { formatDate, useT } from "./i18n";
@@ -36,7 +36,7 @@ export function Screen({
   const { isAdmin } = useMe();
   const entry = data?.modules.find((m) => m.id === module);
   const label = module === "home" ? t("home") : (entry?.label ?? module);
-  // admin-only screens (System, Logs, Settings, Diagnostics, Users): core
+  // admin-only screens (System, Logs, Settings, Config, Backup, Diagnostics, Users): core
   // refuses their data to others anyway; say so instead of showing errors
   const blocked = !!entry?.adminOnly && !isAdmin;
   return (
@@ -74,6 +74,7 @@ export function Screen({
             </>
           )}
         </main>
+        <AdminBar current={module} />
         <Nav current={module} />
       </div>
     </>

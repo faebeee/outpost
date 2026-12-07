@@ -54,7 +54,7 @@ On a first install there are only a few questions:
    [Ollama](../03-modules/18-assistant.md) is installed on the Pi, it
    also asks whether to use it for the Assistant.
    Files, Board, Supplies, Notes and Missions are always included, like
-   System, Logs, Info, Settings, Diagnostics, Users and Sync.
+   System, Logs, Info, Settings, Config, Backup, Diagnostics, Users and Sync.
 2. **Where should Outpost keep its data?** One folder for everything,
    `~/outpost/data` by default. Maps and books can take hundreds of GB: if
    you have an SSD, answer with a folder on it, for example
@@ -142,7 +142,7 @@ It needs 64-bit Linux (or macOS for development), `curl` and `tar`.
 ## From an install package
 
 An Outpost that runs can make an **install package** for another device:
-System screen, card **Install on another device** (admins). It is a zip of
+[Backup](../03-modules/22-backup.md#install-on-another-device) screen, card **Install on another device** (admins). It is a zip of
 the project without any data, plus what installing would download, so the
 new device needs no internet. The new device needs the same processor type.
 

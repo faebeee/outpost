@@ -8,5 +8,6 @@
   "path": "/files/",
   "dirs": ["FILES_DATA_DIR"],
   "optional": false,
+  "switchable": true,
   "nav": "apps"
 }

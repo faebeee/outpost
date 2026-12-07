@@ -3,7 +3,7 @@
 Outpost is one web app. Open `http://<pi>:8080` in any browser on the
 same network or hotspot as the Pi (the port is `PORT` in `.env`, 8080 by
 default). Every module is a screen of that app: Maps, Library,
-Network, Assistant, Files, Board, Chat, Supplies, Notes and Missions, plus System, Logs, Info, Settings, Diagnostics,
+Network, Assistant, Files, Board, Chat, Supplies, Notes and Missions, plus System, Logs, Info, Settings, Config, Backup, Diagnostics,
 Users and Sync, which are always there. This chapter explains how to use each
 screen.
 
@@ -103,23 +103,33 @@ not searched; the box says so.
 ### Module nav
 
 The nav lists Home and every installed module. The current screen is
-highlighted. Network, System, Logs, Settings, Diagnostics, Users and Sync
-are listed for admins only (see [Users and login](14-users.md#admins-and-users)).
+highlighted. The admin screens (Network, System, Logs, Settings, Config,
+Backup, Diagnostics, Users and Sync) are not in it: admins have them in
+the admin bar (below), and users don't see them at all (see
+[Users and login](14-users.md#admins-and-users)).
 
 - **On a wide screen** (900 px and up) it is a rail on the left: Home and
-  the apps at the top, the screens of Outpost itself (Network, System,
-  Logs, Info, Settings, Diagnostics, Users, Sync, Connect) at the bottom.
+  the apps at the top, Info and Connect at the bottom.
 - **On a phone** it is a bar at the bottom of the screen: Home, the three
   apps used most on the move (Board, Maps, Missions, in that order of
   preference; six from 600 px: also Supplies, Notes, Files), and **MENU**
-  (three lines). MENU opens a sheet with the other apps (`MORE APPS`), Info
-  and Connect (`OUTPOST`) and, for admins, the admin screens (`ADMIN`:
-  Network, System, Logs, ...).
+  (three lines). MENU opens a sheet with the other apps (`MORE APPS`), and
+  Info and Connect (`OUTPOST`).
   MENU is highlighted while you are on one of them. Tap outside the sheet
   or press `Esc` to close it.
 
 A module that is installed but stopped stays in the nav, dimmed. You can
 still open it: it shows the module gate (below) with a button to start it.
+
+### Admin bar
+
+Admins get a second, slimmer bar marked `ADMIN` at the bottom of every
+screen with the admin screens: System, Logs, Settings, Diagnostics,
+Users, Sync, Config, Backup and, when installed, Network. On a wide screen
+it runs under the rail and the content; on a phone it sits just above the
+module nav. When the screens don't all fit, swipe or scroll it sideways;
+the screen you are on is always in view and highlighted. Users don't see
+the bar.
 
 ## The module gate
 
@@ -152,6 +162,8 @@ Only admins can start and stop modules. See
   problems.
 - [Info](07-info.md): this documentation inside the app.
 - [Settings](08-settings.md): every setting of the Pi, the data folders and their size.
+- [Config](21-config.md): turn Files, Board, Supplies, Notes, Missions and Chat on and off.
+- [Backup](22-backup.md): back up and restore, and an install package for another device.
 - [Diagnostics](09-diagnostics.md): checks what works and what does not, with a fix for each problem.
 - [Network](10-network.md): who is on the Pi's Wi-Fi hotspot, with MAC
   address and vendor, and blocking a device.

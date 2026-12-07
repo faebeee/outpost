@@ -17,8 +17,8 @@ downloads).
 
 ## Modules
 
-Core always runs; the other modules are chosen at install and switched on
-and off on the System screen.
+Core always runs; the other modules are chosen at install, started from
+their screen and stopped with `./manage.sh stop`.
 
 | Module | Screen | API | Internal port | Description |
 |---|---|---|---|---|
@@ -27,6 +27,8 @@ and off on the System screen.
 | [Logs](apps/logs/README.md) (core) | `/logs` | `/api/logs` | | Log lines of core and every installed module, live, filterable by level and text, downloadable, for debugging. |
 | [Info](apps/info/README.md) (core) | `/info` | `/api/info` | | This project's documentation ([`docs/`](docs/README.md)), rendered from the Markdown files, with chapters and search. |
 | [Settings](apps/settings/README.md) (core) | `/settings` | `/api/settings` | | Every setting of the Pi, read only: the `.env` values with their meaning and default, the data folders with their drive, free space and size. |
+| [Config](apps/config/README.md) (core) | `/config` | | | Turn the features (Files, Board, Supplies, Notes, Missions, Chat) on and off. Admins only. |
+| [Backup](apps/backup/README.md) (core) | `/backup` | `/api/system/backup` | | Back up and restore this outpost; an install package for another device. Admins only. |
 | [Diagnostics](apps/diagnostics/README.md) (core) | `/diagnostics` | `/api/diagnostics` | | Troubleshooting: checks every part of Outpost (modules running and answering, data folders mounted, writable and not full, the USB drive, power, temperature, memory, clock) and says what to do about each problem. |
 | [Users](apps/users/README.md) (core) | `/users` | `/api/users`, `/api/auth` | | The accounts that can log in, with their role (admin or user); admins only. Login and first-run setup for the whole app. |
 | [Connect](apps/connect/README.md) (core) | `/connect` | `/api/connect` | | QR codes to get a phone onto the Wi-Fi and Outpost, a printable poster, and HTTPS: core's own certificate, limited to local addresses, to install on phones. Installing Outpost as an app. |
@@ -170,7 +172,7 @@ their old images.
 What a new version changes is in the [changelog](docs/07-changelog.md).
 
 Outpost starts by itself when the host boots (a systemd user unit,
-`outpost.service`) and stops cleanly at shutdown. Switching a module off on the System screen
+`outpost.service`) and stops cleanly at shutdown. Stopping a module (`./manage.sh stop`)
 stops its container; it stays off until it is switched on again. A crashed
 container is restarted by Podman.
 

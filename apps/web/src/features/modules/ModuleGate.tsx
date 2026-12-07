@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useMe } from "../../app/auth";
 import { Banner, Illustration } from "../../ui/outpost";
-import { isRunning, useControlModule, useModules } from "./useModules";
+import { isRunning, isTurnedOff, useControlModule, useModules } from "./useModules";
 import { useT } from "../../app/i18n";
 import { moduleMessages } from "./messages";
 
@@ -53,6 +53,33 @@ function Gate({
 
   const m = data.modules.find((x) => x.id === id);
   if (isRunning(m)) return <>{children}</>;
+
+  // a feature an admin turned off: its content is kept, an admin turns it on here
+  if (m && isTurnedOff(m)) {
+    return fallback(
+      <div className="vstack">
+        <Banner
+          tone="info"
+          title={t("isTurnedOff", { label: m.label })}
+          action={
+            isAdmin && (
+              <button type="button" className="btn btn-primary" disabled={control.isPending} onClick={() => control.mutate({ id: m.id, action: "start" })}>
+                {control.isPending ? t("turningOn") : t("turnOn")}
+              </button>
+            )
+          }
+        >
+          {isAdmin ? t("turnedOffAdmin") : t("turnedOffUser")}
+        </Banner>
+        {control.error && (
+          <Banner tone="crit" title={t("couldNotSwitch", { label: m.label })}>
+            {control.error.message}
+          </Banner>
+        )}
+      </div>,
+      id,
+    );
+  }
 
   if (!m || !m.installed) {
     return fallback(

@@ -11,6 +11,7 @@ import { AuthService } from './platform/auth/auth.service';
 import { CoreLogger } from './platform/logging/core-logger';
 import { compressApi } from './platform/http/compress';
 import { ErrorsFilter } from './platform/http/errors.filter';
+import { featureGate } from './platform/modules/feature-gate';
 import { ModulesService } from './platform/modules/modules.service';
 import { buildOpenApi } from './platform/openapi/openapi';
 import { attachUpgrade, gatewayMiddleware } from './platform/passthrough/passthrough';
@@ -27,7 +28,7 @@ import { onRestartRequest } from './platform/runtime/restart';
 import { CORE_DATA_DIR } from './platform/storage/json-file';
 
 async function bootstrap() {
-  // a restore uploaded before the last restart (System screen, ./manage.sh
+  // a restore uploaded before the last restart (Backup screen, ./manage.sh
   // restore): applied now, before any store reads its file
   await applyPendingRestore({ core: CORE_DATA_DIR, files: FILES_ROOT, version: await outpostVersion() });
 
@@ -70,7 +71,17 @@ async function bootstrap() {
   const modules = app.get(ModulesService);
   const adminIds = () => modules.list().filter((m) => m.adminOnly).map((m) => m.id);
   app.use(authMiddleware(auth, adminIds));
-  app.useWebSocketAdapter(new AuthIoAdapter(app, auth, adminIds, (secure, remote) => plainSocketAllowed(tls, secure, remote)));
+  // features an admin turned off (Board, Supplies, Chat, ...: "switchable"):
+  // their API and Socket.IO namespace answer as if they weren't there
+  const turnedOff = () => modules.turnedOffIds();
+  const label = (id: string) => modules.get(id)?.label ?? id;
+  app.use(featureGate(turnedOff, label));
+  const io = new AuthIoAdapter(app, auth, adminIds, (secure, remote) => plainSocketAllowed(tls, secure, remote), turnedOff, label);
+  app.useWebSocketAdapter(io);
+  // turned off while screens are open: their live connections end now
+  modules.switched$.subscribe(({ id, on }) => {
+    if (!on) io.server?.of(`/${id}`).disconnectSockets(true);
+  });
 
   // /svc/<module>/: raw passthrough to the module containers (tiles, fonts,
   // pmtiles ranges, kiwix articles). Before the body parser, so it sees

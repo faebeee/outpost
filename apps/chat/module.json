@@ -8,5 +8,6 @@
   "path": "/chat/",
   "dirs": [],
   "optional": false,
+  "switchable": true,
   "nav": "apps"
 }

@@ -1,5 +1,5 @@
 // Backups' contract: a zip of what can't be downloaded again, and
-// restoring one (System screen, ./manage.sh backup / restore).
+// restoring one (Backup screen, ./manage.sh backup / restore).
 import { IsBoolean, IsOptional } from 'class-validator';
 
 export class BackupRequest {

@@ -39,6 +39,8 @@ what the login screen needs (see [API](03-api.md#login-and-control-headers)).
 | Logs | `/logs` | `logs` | core |
 | Info | `/info`, `/info/<chapter>/<page>` | `info` | core |
 | Settings | `/settings` | `settings` | core (reads `.env` through the read-only host mount) |
+| Config | `/config` | `config` | core (the feature switches: `/api/modules`) |
+| Backup | `/backup` | `backup` | core (`/api/system/backup`, `/api/system/package`) |
 | Diagnostics | `/diagnostics` | `diagnostics` | core (reads the host through the read-only host mount) |
 | Users | `/users` | `users` | core (`CORE_DATA_DIR/users.json`); admins only |
 | Sync | `/sync` | `sync` | core (`CORE_DATA_DIR/sync/`); admins only |

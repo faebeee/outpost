@@ -21,9 +21,7 @@ import {
 } from "./format";
 import { LineChart, type Range, type Series } from "./LineChart";
 import { PowerEventsCard } from "./PowerEvents";
-import { BackupCard } from "./BackupCard";
 import { ConsoleCard } from "./ConsoleCard";
-import { PackageCard } from "./PackageCard";
 import { UpdateCard } from "./update";
 import { Bar, Kv, Notice, Readout, SignalBars, SmBadge } from "./parts";
 import { useSystemLive, type LinkState } from "./useSystemLive";
@@ -31,7 +29,6 @@ import "./system.css";
 import { fixed } from "../../app/format";
 import { formatList, useT, type T } from "../../app/i18n";
 import { systemMessages } from "./messages";
-import { ModuleSwitches } from "../modules/ModuleSwitches";
 
 type ST = T<(typeof systemMessages)["en"]>;
 
@@ -568,7 +565,6 @@ function Dashboard({
           />
         </article>
 
-        <ModuleSwitches />
         <ContainersCard info={s.containers} />
         <ConnectionsCard conn={s.connections} />
 
@@ -592,8 +588,6 @@ function Dashboard({
         </article>
 
         <UpdateCard />
-        <BackupCard />
-        <PackageCard />
         <ConsoleCard />
         <PowerEventsCard events={events} />
       </div>

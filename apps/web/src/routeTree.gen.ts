@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssistantRouteImport } from './routes/assistant'
+import { Route as BackupRouteImport } from './routes/backup'
 import { Route as BoardRouteImport } from './routes/board'
 import { Route as ChatRouteImport } from './routes/chat'
+import { Route as ConfigRouteImport } from './routes/config'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as DiagnosticsRouteImport } from './routes/diagnostics'
 import { Route as FilesRouteImport } from './routes/files'
@@ -43,6 +45,11 @@ const AssistantRoute = AssistantRouteImport.update({
   path: '/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BackupRoute = BackupRouteImport.update({
+  id: '/backup',
+  path: '/backup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BoardRoute = BoardRouteImport.update({
   id: '/board',
   path: '/board',
@@ -51,6 +58,11 @@ const BoardRoute = BoardRouteImport.update({
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfigRoute = ConfigRouteImport.update({
+  id: '/config',
+  path: '/config',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnectRoute = ConnectRouteImport.update({
@@ -152,8 +164,10 @@ const LibraryReadRoute = LibraryReadRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
+  '/backup': typeof BackupRoute
   '/board': typeof BoardRoute
   '/chat': typeof ChatRoute
+  '/config': typeof ConfigRoute
   '/connect': typeof ConnectRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/files': typeof FilesRoute
@@ -177,8 +191,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
+  '/backup': typeof BackupRoute
   '/board': typeof BoardRoute
   '/chat': typeof ChatRoute
+  '/config': typeof ConfigRoute
   '/connect': typeof ConnectRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/files': typeof FilesRoute
@@ -203,8 +219,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
+  '/backup': typeof BackupRoute
   '/board': typeof BoardRoute
   '/chat': typeof ChatRoute
+  '/config': typeof ConfigRoute
   '/connect': typeof ConnectRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/files': typeof FilesRoute
@@ -230,8 +248,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/assistant'
+    | '/backup'
     | '/board'
     | '/chat'
+    | '/config'
     | '/connect'
     | '/diagnostics'
     | '/files'
@@ -255,8 +275,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/assistant'
+    | '/backup'
     | '/board'
     | '/chat'
+    | '/config'
     | '/connect'
     | '/diagnostics'
     | '/files'
@@ -280,8 +302,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/assistant'
+    | '/backup'
     | '/board'
     | '/chat'
+    | '/config'
     | '/connect'
     | '/diagnostics'
     | '/files'
@@ -306,8 +330,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssistantRoute: typeof AssistantRoute
+  BackupRoute: typeof BackupRoute
   BoardRoute: typeof BoardRoute
   ChatRoute: typeof ChatRoute
+  ConfigRoute: typeof ConfigRoute
   ConnectRoute: typeof ConnectRoute
   DiagnosticsRoute: typeof DiagnosticsRoute
   FilesRoute: typeof FilesRoute
@@ -345,6 +371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/backup': {
+      id: '/backup'
+      path: '/backup'
+      fullPath: '/backup'
+      preLoaderRoute: typeof BackupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/board': {
       id: '/board'
       path: '/board'
@@ -357,6 +390,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/config': {
+      id: '/config'
+      path: '/config'
+      fullPath: '/config'
+      preLoaderRoute: typeof ConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connect': {
@@ -498,8 +538,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssistantRoute: AssistantRoute,
+  BackupRoute: BackupRoute,
   BoardRoute: BoardRoute,
   ChatRoute: ChatRoute,
+  ConfigRoute: ConfigRoute,
   ConnectRoute: ConnectRoute,
   DiagnosticsRoute: DiagnosticsRoute,
   FilesRoute: FilesRoute,

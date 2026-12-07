@@ -208,7 +208,7 @@ export class PackageService implements OnModuleInit {
     const zip = await ZipWriter.create(part);
     try {
       const manifest = [
-        '# Outpost install package (System screen, "Install on another device").',
+        '# Outpost install package (Backup screen, "Install on another device").',
         `OUTPOST_VERSION=${version ?? ''}`,
         `CREATED=${new Date().toISOString()}`,
         `RUNTIME=${runtime}`,

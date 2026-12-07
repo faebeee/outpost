@@ -36,7 +36,7 @@
   color: var(--fg2);
 }
 
-/* module switches */
+/* a card of on/off switches (Config: Features) */
 .card-control .vstack {
   gap: 0;
 }
@@ -57,10 +57,6 @@
 /* the hint is the instruction (./install.sh), so wrap it instead of cutting */
 .card-control .row-meta {
   white-space: normal;
-}
-
-.card-control .help {
-  margin: var(--space-3) 0 0;
 }
 
 /* a module's "not running" state, padded even on full-bleed screens */

@@ -194,7 +194,7 @@ export class ChatService {
           }
           seen.add(key);
           fresh += 1;
-          const tool = this.registry.tools[name];
+          const tool = this.registry.tool(name);
           if (!tool) {
             messages.push({ role: 'tool', tool_name: name, content: `There is no tool "${name}".` });
             continue;

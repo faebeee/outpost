@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Subject } from 'rxjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PodmanService } from './podman.service';
@@ -44,6 +45,8 @@ export class ModulesService implements OnModuleInit {
   private busy = new Map<string, 'start' | 'stop'>();
   private errors = new Map<string, string>();
   private inCore = new Map<string, InCoreModule>();
+  /** A feature (switchable screen) was turned on or off: main.ts closes its live connections when off. */
+  readonly switched$ = new Subject<{ id: string; on: boolean }>();
 
   constructor(
     private readonly podman: PodmanService,
@@ -86,9 +89,24 @@ export class ModulesService implements OnModuleInit {
     return this.modules.find((m) => m.id === id);
   }
 
+  /**
+   * The module is there to use: installed (or a screen core serves), and
+   * not a feature an admin turned off. Domains that read another feature's
+   * data (Home, search, the Assistant) ask this.
+   */
   isInstalled(id: string): boolean {
     const m = this.get(id);
-    return !!m && this.installedModule(m);
+    return !!m && this.installedModule(m) && !this.turnedOff(m);
+  }
+
+  /** A switchable screen an admin turned off. */
+  private turnedOff(m: Module): boolean {
+    return m.switchable && this.off.has(m.id);
+  }
+
+  /** The features (switchable screens) that are turned off now, by id: their API and namespace are refused. */
+  turnedOffIds(): string[] {
+    return this.modules.filter((m) => this.turnedOff(m)).map((m) => m.id);
   }
 
   /**
@@ -142,7 +160,8 @@ export class ModulesService implements OnModuleInit {
         adminOnly: m.adminOnly,
         container: m.inCore ? 'outpost-core' : m.containerName,
         inCore: m.inCore,
-        controllable: m.optional && (!m.inCore || !!(this.inCore.get(m.id)?.start && this.inCore.get(m.id)?.stop)),
+        controllable: m.switchable || (m.optional && (!m.inCore || !!(this.inCore.get(m.id)?.start && this.inCore.get(m.id)?.stop))),
+        switchable: m.switchable,
         installed,
         enabled: installed && !this.off.has(m.id),
         busy: this.busy.get(m.id) ?? null,
@@ -165,6 +184,7 @@ export class ModulesService implements OnModuleInit {
   private async act(id: string, action: 'start' | 'stop'): Promise<ModuleStatus> {
     const m = this.modules.find((x) => x.id === id);
     if (!m) throw new Error(`unknown module "${id}"`);
+    if (m.switchable) return this.switchFeature(m, action === 'start');
     if (!m.optional) throw new Error(`${m.label} is always on`);
     if (!this.installed.has(m.id)) throw new Error(`${m.label} is not installed: run ./install.sh`);
     const handler = this.inCore.get(m.id);
@@ -192,6 +212,19 @@ export class ModulesService implements OnModuleInit {
       throw new Error(message);
     }
     this.busy.delete(m.id);
+    return this.list().find((x) => x.id === m.id)!;
+  }
+
+  /**
+   * Turns a feature (a switchable screen core serves) on or off: nothing to
+   * start, only the choice, kept in modules.json like a module's.
+   */
+  private async switchFeature(m: Module, on: boolean): Promise<ModuleStatus> {
+    if (on) this.off.delete(m.id);
+    else this.off.add(m.id);
+    await this.saveOff();
+    this.logger.log(`${m.label} turned ${on ? 'on' : 'off'}`);
+    this.switched$.next({ id: m.id, on });
     return this.list().find((x) => x.id === m.id)!;
   }
 

@@ -17,7 +17,7 @@ const STEP: Record<StepId, { icon: string; to: string }> = {
   maps: { icon: "map", to: "/maps" },
   library: { icon: "library", to: "/library/catalog" },
   supplies: { icon: "crate", to: "/supplies" },
-  backup: { icon: "storage", to: "/system" },
+  backup: { icon: "storage", to: "/backup" },
 };
 
 function readHidden() {

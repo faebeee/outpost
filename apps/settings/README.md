@@ -1,6 +1,6 @@
 # Settings: the configuration, read only
 
-The Settings module (`/settings`, number 08) shows every `.env` variable
+The Settings screen (`/settings`, number 10) shows every `.env` variable
 with its comment and default from `.env.example`, and every `*_DIR` with its
 path on the Pi, its drive (device, file system, mount point, free space)
 and its disk usage. User guide: [docs/03-modules/08-settings.md](../../docs/03-modules/08-settings.md).

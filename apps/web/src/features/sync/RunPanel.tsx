@@ -1,3 +1,4 @@
+import { useFeatureOn } from "../modules/useModules";
 import { syncCancel, type RunState } from "@outpost/api-client";
 import { utcTime } from "@outpost/ui/outpost.js";
 import { ago } from "../../app/format";
@@ -12,6 +13,8 @@ import { syncMessages } from "./messages";
 /** The running sync, import or export, or the last one since core started. */
 export function RunPanel({ run }: { run: RunState }) {
   const t = useT(syncMessages);
+  // Files may be turned off by an admin: the bundle is written all the same, only the link goes
+  const filesOn = useFeatureOn("files");
   const cancel = useMutation({ mutationFn: () => syncCancel() });
   const running = run.state === "running";
   const st = runState(run.state);
@@ -75,10 +78,12 @@ export function RunPanel({ run }: { run: RunState }) {
           tone="ok"
           title={t("bundleWritten")}
           action={
-            <Link to="/files" search={{ path: run.path }} className="btn btn-sm">
-              <Icon name="folder" />
-              {t("openInFiles")}
-            </Link>
+            filesOn && (
+              <Link to="/files" search={{ path: run.path }} className="btn btn-sm">
+                <Icon name="folder" />
+                {t("openInFiles")}
+              </Link>
+            )
           }
         >
           <code>{run.path}</code> {t("bundleWrittenBody")}

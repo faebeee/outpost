@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { HybridClock } from '../../../platform/instance/hlc';
 import type { InstanceService } from '../../../platform/instance/instance.service';
+import type { ModulesService } from '../../../platform/modules/modules.service';
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'tools-'));
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -26,7 +27,7 @@ function setup() {
   const board = new BoardStore(instance);
   const supplies = new SuppliesStore();
   const missions = new MissionsStore(instance);
-  return { notes, board, supplies, missions, reg: new ToolRegistry(notes, board, supplies, missions) };
+  return { notes, board, supplies, missions, reg: new ToolRegistry(notes, board, supplies, missions, { isInstalled: () => true, get: () => undefined } as unknown as ModulesService) };
 }
 
 test('tool calls written as text are read (fences, tags, several, confused arguments)', () => {

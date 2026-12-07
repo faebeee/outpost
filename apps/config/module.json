@@ -1,0 +1,13 @@
+{
+  "id": "config",
+  "num": 19,
+  "label": "Config",
+  "icon": "power",
+  "description": "Turn the features of this outpost on and off: Files, Board, Supplies, Notes, Missions and Chat.",
+  "service": "core",
+  "path": "/config/",
+  "dirs": [],
+  "optional": false,
+  "admin": true,
+  "nav": "system"
+}

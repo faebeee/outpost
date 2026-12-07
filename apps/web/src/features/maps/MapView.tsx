@@ -69,7 +69,8 @@ type Props = {
   /** waypoints of open missions, drawn when showMissions is on */
   missionWaypoints: MissionWaypoint[];
   showMissions: boolean;
-  onToggleMissions: () => void;
+  /** none: Missions is turned off, so no waypoint layer and no button for it */
+  onToggleMissions?: () => void;
   onOpenMission: (missionId: string) => void;
 };
 
@@ -730,16 +731,18 @@ export function MapView({
         >
           <Icon name="list" />
         </button>
-        <button
-          type="button"
-          className="btn btn-icon"
-          aria-label={showMissions ? t("hideWaypoints") : t("showWaypoints")}
-          title={showMissions ? t("waypointsShown", { count: missionWaypoints.length }) : t("waypointsHidden")}
-          aria-pressed={showMissions}
-          onClick={onToggleMissions}
-        >
-          <Icon name="waypoint" />
-        </button>
+        {onToggleMissions && (
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label={showMissions ? t("hideWaypoints") : t("showWaypoints")}
+            title={showMissions ? t("waypointsShown", { count: missionWaypoints.length }) : t("waypointsHidden")}
+            aria-pressed={showMissions}
+            onClick={onToggleMissions}
+          >
+            <Icon name="waypoint" />
+          </button>
+        )}
         <div className="group" role="group" aria-label={t("zoom")}>
           <button
             type="button"

@@ -5,7 +5,7 @@ import { safeEntryPath, ZipError, ZipReader, type ZipEntry } from '../../../plat
 import { compareVersions } from './semver';
 
 /**
- * Backups: a zip of what can't be downloaded again (System screen,
+ * Backups: a zip of what can't be downloaded again (Backup screen,
  * `./manage.sh backup`), and restoring one. Layout of the zip:
  *
  *   .outpost-backup   KEY=VALUE: format, version, time, instance, files
@@ -53,7 +53,7 @@ export type BackupManifest = {
 
 export function manifestText(m: BackupManifest): string {
   return [
-    '# Outpost backup (System screen or ./manage.sh backup).',
+    '# Outpost backup (Backup screen or ./manage.sh backup).',
     `FORMAT=${m.format}`,
     `OUTPOST_VERSION=${m.version ?? ''}`,
     `CREATED=${new Date(m.created).toISOString()}`,

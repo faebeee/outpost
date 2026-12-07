@@ -8,5 +8,6 @@
   "path": "/supplies/",
   "dirs": [],
   "optional": false,
+  "switchable": true,
   "nav": "apps"
 }

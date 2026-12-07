@@ -3,10 +3,10 @@ import { useConfirm } from "../../app/Dialog";
 import { ago, bytes } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Banner, Icon, Progress } from "../../ui/outpost";
-import { Kv } from "./parts";
-import "./update.css";
+import { Kv } from "../system/parts";
+import "../system/update.css";
 import { useT } from "../../app/i18n";
-import { systemMessages } from "./messages";
+import { systemMessages } from "../system/messages";
 
 const RUNTIME = {
   containers: "runtimeContainers",
@@ -19,7 +19,7 @@ const ARCH = { arm64: "archArm64", x64: "archX64" } as const;
 /**
  * "Install on another device": a zip of this Outpost without its data, with
  * everything the installer would download, to set up a device without
- * internet. Admins only (the System screen is).
+ * internet. Admins only (the Backup screen is).
  */
 export function PackageCard() {
   const t = useT(systemMessages);

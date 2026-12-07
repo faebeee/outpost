@@ -42,6 +42,13 @@ export interface Module {
   dirs: string[];
   /** false = always installed and running (core itself) */
   optional: boolean;
+  /**
+   * a screen core serves (optional: false) that an admin may turn off and on
+   * again (manifest "switchable": true: Board, Supplies, Chat, Missions,
+   * Notes, Files). Turned off, it is hidden and its API and Socket.IO
+   * namespace refused for everyone; its data is kept.
+   */
+  switchable: boolean;
   /** nav group: apps on top, system screens at the bottom (default: optional modules are apps) */
   nav: 'apps' | 'system';
   /** only admins see it (manifest "admin": true), e.g. Users */
@@ -93,6 +100,7 @@ function parseManifest(raw: string): Module {
     health: json.health,
     dirs: json.dirs ?? [],
     optional: json.optional ?? true,
+    switchable: json.optional === false && (json as { switchable?: boolean }).switchable === true,
     adminOnly: (json as { admin?: boolean }).admin === true,
     nav: json.nav === 'apps' || json.nav === 'system' ? json.nav : (json.optional ?? true) ? 'apps' : 'system',
     requires: json.requires ?? [],

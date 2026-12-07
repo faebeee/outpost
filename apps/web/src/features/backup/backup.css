@@ -1,0 +1,9 @@
+/* Backup: layout only, tokens only (components from @outpost/ui). */
+
+.backup {
+  display: flex;
+  width: 100%;
+  max-width: 720px;
+  flex-direction: column;
+  gap: var(--space-4);
+}

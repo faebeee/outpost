@@ -47,9 +47,24 @@ export function useModule(id: string): ModuleStatus | undefined {
   return useModules().data?.modules.find((m) => m.id === id);
 }
 
-/** A module's container runs (core itself always does). */
+/** A feature (Board, Supplies, Chat, ...: `switchable`) an admin turned off: hidden for everyone, its data kept. */
+export function isTurnedOff(m: ModuleStatus | undefined): boolean {
+  return !!m && m.switchable && !m.enabled;
+}
+
+/** Shown in the nav, on Home and in the go-to menu: installed, and not a feature that is turned off. */
+export function isAvailable(m: ModuleStatus | undefined): m is ModuleStatus {
+  return !!m && m.installed && !isTurnedOff(m);
+}
+
+/** A module's container runs (core itself always does; a feature while it is on). */
 export function isRunning(m: ModuleStatus | undefined): boolean {
-  return !!m && m.installed && (!m.optional || m.state === "running");
+  return isAvailable(m) && (!m.optional || m.state === "running");
+}
+
+/** Whether another feature's data may be used here (Maps drawing missions, a briefing's notes): it is on. */
+export function useFeatureOn(id: string): boolean {
+  return isRunning(useModule(id));
 }
 
 /** Start/stop a module (admins only; core answers 403 otherwise). */

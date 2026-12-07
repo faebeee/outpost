@@ -60,4 +60,5 @@ memory card and put maps, books and files on the disk (see
 - **The Assistant** (Ollama) uses a lot of power while it answers, and its
   model stays in memory for `ASSISTANT_KEEP_ALIVE` (10 minutes) after.
   Set it to `0` on a battery: each question then loads the model again.
-- **Switch off modules you don't need** on the System screen.
+- **Stop modules you don't need** with `./manage.sh stop <module>`, and
+  turn off features nobody uses on [Config](../03-modules/21-config.md).

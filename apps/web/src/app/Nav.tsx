@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "../ui/outpost";
-import { useChatLive } from "../features/chat/live";
-import { useModules } from "../features/modules/useModules";
+import { ChatLive } from "../features/chat/live";
+import { isAvailable, useModules } from "../features/modules/useModules";
 import { useMe } from "./auth";
 import { Dialog } from "./Dialog";
 import { useT } from "./i18n";
@@ -19,24 +19,26 @@ export const BAR_APPS_WIDE = 6;
 
 /**
  * Module nav. From 900 px a rail: home and the installed apps first, then
- * the screens of the system itself (manifest "nav": "system": System, Logs,
- * Info, ...) at the bottom. On a phone a bottom bar: Home, the first apps
- * by BAR_PRIORITY (BAR_APPS, BAR_APPS_WIDE from 600 px) and Menu, a sheet with the other
- * apps, the screens for everyone (Info, Connect) and the admin screens.
- * One list of links, the bar's size set by CSS (.is-wide, .is-overflow).
+ * the screens of the system itself for every account (manifest "nav":
+ * "system": Info, Connect) at the bottom. On a phone a bottom bar: Home, the
+ * first apps by BAR_PRIORITY (BAR_APPS, BAR_APPS_WIDE from 600 px) and Menu,
+ * a sheet with the other apps and the screens for everyone. One list of
+ * links, the bar's size set by CSS (.is-wide, .is-overflow). The admin
+ * screens (manifest "admin": true) are not here: they have the AdminBar.
  */
 export function Nav({ current }: { current: string }) {
   const t = useT(frameMessages);
   const { data } = useModules();
-  const { isAdmin } = useMe();
   const [open, setOpen] = useState(false);
-  // chat stays live on every screen: its unread count on the Chat item
-  const unread = useChatLive();
+  // chat stays live on every screen while it is on: its unread count on the Chat item
+  const [unread, setUnread] = useState(0);
   const HOME: Item = { id: "home", label: t("home"), icon: "hub", path: "/", running: true, adminOnly: false };
-  const installed = (data?.modules ?? []).filter((m) => m.installed && (isAdmin || !m.adminOnly));
+  // the admin screens are in the AdminBar, for admins only
+  const installed = (data?.modules ?? []).filter((m) => isAvailable(m) && !m.adminOnly);
   const item = (m: (typeof installed)[number], running: boolean): Item => ({ id: m.id, label: m.label, icon: m.icon, path: m.path, running, adminOnly: m.adminOnly });
   const apps = installed.filter((m) => m.nav === "apps").map((m) => item(m, !m.optional || m.state === "running"));
   const system = installed.filter((m) => m.nav === "system").map((m) => item(m, true));
+  const chatOn = installed.some((m) => m.id === "chat");
 
   // the phone's order: BAR_PRIORITY first, then nav order (the rail keeps nav order)
   const prio = (id: string) => {
@@ -89,6 +91,7 @@ export function Nav({ current }: { current: string }) {
 
   return (
     <nav className="nav" aria-label={t("modules")}>
+      {chatOn && <ChatLive onUnread={setUnread} />}
       {link(HOME)}
       {apps.map((m) => link(m, place(m), rank.get(m.id)))}
       {system.map((m, i) => link(m, `is-overflow${i === 0 ? " nav-split" : ""}`))}
@@ -100,11 +103,47 @@ export function Nav({ current }: { current: string }) {
         <Dialog title={t("menu")} onClose={() => setOpen(false)}>
           <div className="nav-sheet">
             {group(t("moreApps"), more, overflow.length ? "" : "is-wide-only")}
-            {group(t("outpost"), system.filter((m) => !m.adminOnly))}
-            {group(t("admin"), system.filter((m) => m.adminOnly))}
+            {group(t("outpost"), system)}
           </div>
         </Dialog>
       )}
+    </nav>
+  );
+}
+
+/**
+ * The admin screens (manifest "admin": true: System, Logs, Settings, Config,
+ * Backup, Diagnostics, Users, Sync, Network), in a bar of their own at the
+ * bottom of the frame, shown to admins only. On a phone it sits above the
+ * module nav and scrolls sideways; from 900 px it spans under the rail and
+ * the content. The current screen's item is scrolled into view.
+ */
+export function AdminBar({ current }: { current: string }) {
+  const t = useT(frameMessages);
+  const { data } = useModules();
+  const { isAdmin } = useMe();
+  const currentRef = useRef<HTMLAnchorElement>(null);
+  const items = (data?.modules ?? []).filter((m) => isAvailable(m) && m.adminOnly);
+  const shown = isAdmin && items.length > 0;
+  useEffect(() => {
+    currentRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [current, shown]);
+  if (!shown) return null;
+  return (
+    <nav className="adminbar" aria-label={t("admin")}>
+      <span className="label adminbar-label">{t("admin")}</span>
+      {items.map((m) => (
+        <Link
+          key={m.id}
+          to={m.path}
+          ref={m.id === current ? currentRef : undefined}
+          className={`adminbar-item${!m.optional || m.state === "running" ? "" : " is-off"}`}
+          aria-current={m.id === current ? "page" : undefined}
+        >
+          <Icon name={m.icon} />
+          <span>{m.label}</span>
+        </Link>
+      ))}
     </nav>
   );
 }

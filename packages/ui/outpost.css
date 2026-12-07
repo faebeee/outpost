@@ -576,6 +576,73 @@ button.nav-item {
   }
 }
 
+/* Addition (DESIGN.md changelog 1.20): the admin bar. The admin screens
+   in a bar of their own at the bottom of the frame, for admins only: a
+   label, then icon + name side by side; scrolls sideways when it doesn't
+   fit. On a phone above the module nav, from 900 px under rail and content. */
+.adminbar {
+  display: flex;
+  height: var(--target);
+  flex: none;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.adminbar-label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border-right: 1px solid var(--line);
+  color: var(--fg3);
+}
+
+.adminbar-item {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  color: var(--fg2);
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.adminbar-item .i {
+  width: 18px;
+  height: 18px;
+}
+
+.adminbar-item:hover {
+  color: var(--fg);
+  background: var(--s2);
+}
+
+.adminbar-item[aria-current="page"] {
+  color: var(--acc-ink);
+  box-shadow: inset 0 2px 0 var(--acc);
+}
+
+.adminbar-item.is-off {
+  color: var(--fg3);
+}
+
+/* toasts clear the admin bar too while it is shown under 900 px */
+@media (max-width: 899px) {
+  body:has(.adminbar) .toasts {
+    bottom: calc(var(--nav-h) + var(--target) + var(--space-4));
+  }
+}
+
 /* the menu's sheet: groups of tiles, three to a row */
 .nav-sheet {
   display: flex;
@@ -612,12 +679,27 @@ button.nav-item {
 
 /* tablets and desktop: the bottom nav becomes a left rail */
 @media (min-width: 900px) {
+  /* rail and content side by side, the admin bar (if any) across under both */
   .frame-body {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .frame-body > .content {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .frame-body > .adminbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 
   .nav {
     display: flex;
+    grid-column: 1;
+    grid-row: 1;
     order: -1;
     width: 92px;
     height: auto;

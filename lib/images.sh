@@ -110,7 +110,7 @@ get_images() {
   reason="$(images_local_reason)"
   for s in "$@"; do
     ref="$(image_ref "$s")"
-    # an install package (System screen) brings the image of its checkout:
+    # an install package (Backup screen) brings the image of its checkout:
     # loaded instead of downloaded or built, for a device without internet
     if [[ "${IMAGES_BUILD:-}" != true ]] && load_package_image "$s" "$ref"; then
       continue

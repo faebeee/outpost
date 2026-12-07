@@ -2,7 +2,7 @@ import { useInfoIndex, useSearchFind, type GlobalSearchHit, type GlobalSearchHit
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Icon } from "../ui/outpost";
-import { useModules } from "../features/modules/useModules";
+import { isAvailable, useModules } from "../features/modules/useModules";
 import { useMe } from "./auth";
 import { commandMessages } from "./commandMessages";
 import { formatList, useT } from "./i18n";
@@ -89,7 +89,7 @@ function useTargets(): Target[] {
     const out: Target[] = [
       { key: "home", label: home, group: t("screen"), icon: "hub", words: `${t("homeWords")} hub start modules`, go: { to: "/" } },
     ];
-    const installed = (data?.modules ?? []).filter((m) => m.installed && (isAdmin || !m.adminOnly));
+    const installed = (data?.modules ?? []).filter((m) => isAvailable(m) && (isAdmin || !m.adminOnly));
     for (const m of installed) {
       out.push({ key: m.id, label: m.label, group: m.nav === "system" ? t("system") : t("module"), icon: m.icon, words: m.description, go: { to: m.path } });
     }

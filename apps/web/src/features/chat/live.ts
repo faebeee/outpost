@@ -77,3 +77,15 @@ export function useChatLive(): number {
 
   return unread;
 }
+
+/**
+ * Chat kept live, as a component: the nav mounts it only while Chat is on
+ * (an admin may turn it off; its namespace then refuses the connection).
+ * Reports the unread count.
+ */
+export function ChatLive({ onUnread }: { onUnread: (count: number) => void }): null {
+  const unread = useChatLive();
+  useEffect(() => onUnread(unread), [unread, onUnread]);
+  useEffect(() => () => onUnread(0), [onUnread]);
+  return null;
+}

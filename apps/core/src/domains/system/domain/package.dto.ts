@@ -1,5 +1,5 @@
 // The install package's contract: a zip of this Outpost without its data,
-// to install it on another device without internet (System screen).
+// to install it on another device without internet (Backup screen).
 
 export class InstallPackageStatus {
   /** none: no package; building: being written; ready: can be downloaded; failed: see error */

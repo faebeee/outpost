@@ -9,7 +9,7 @@ import { BackupService } from '../application/backup.service';
 import { BackupRequest, BackupStatus, RestoreStaged } from '../domain/backup.dto';
 
 /**
- * Backups (System screen, ./manage.sh backup / restore): a zip of the
+ * Backups (Backup screen, ./manage.sh backup / restore): a zip of the
  * accounts, notes, missions, places and the rest core keeps, optionally
  * with the shared files; restoring one. Admins only.
  */
