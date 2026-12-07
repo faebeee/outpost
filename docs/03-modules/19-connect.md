@@ -58,10 +58,13 @@ camera.
 
 ## The secure connection (HTTPS)
 
-Outpost answers on `https://` as well as `http://`, on the same port
-(`8080`). Use the `https://` address: passwords and data are encrypted on
-the Wi-Fi, and browsers allow some things only on a secure connection, such
-as your location on the map (the locate button in [Maps](02-maps.md)).
+Outpost is used over `https://` only (port `8080`, as before): passwords
+and data are encrypted on the Wi-Fi, and browsers allow some things only on
+a secure connection, such as your location on the map (the locate button in
+[Maps](02-maps.md)). A browser that opens an `http://` address is sent to
+the same address over `https://`; the captive portal's welcome page and the
+certificate download stay reachable over `http://`, so a phone can get the
+certificate before it trusts it.
 
 There is no certificate from the internet for a device without internet, so
 Outpost makes its own: at the first start, core creates a small certificate
@@ -118,11 +121,13 @@ to the `https://` address if not.
   (the authority's limits are fixed when it is made; to change them,
   delete `CORE_DATA_DIR/tls/` and install the new certificate on every
   device).
-- `TLS_REDIRECT=true` sends browsers that open an `http://` page to the
-  same address over `https://`. Off by default, so nobody is locked out
-  before they know about the certificate. The scripts on the Pi and other
-  outposts (Sync) keep using `http://`.
-- `TLS=false` turns HTTPS off.
+- `TLS_ONLY=false` in `.env` allows plain `http://` as well (not
+  recommended: passwords would cross the Wi-Fi unencrypted). The scripts on
+  the Pi itself use `http://` on the Pi's own loopback, which nothing on the
+  network can see.
+- `TLS=false` turns HTTPS off (and with it the HTTPS-only rule): Outpost is
+  then plain `http://`, and [Sync](15-sync.md) with other outposts stops
+  working, since it is encrypted only.
 - Logins over `https://` and over `http://` are separate: a browser
   logged in on one is asked to log in on the other.
 - Back up `CORE_DATA_DIR/tls/` with the rest of `CORE_DATA_DIR`: with a
@@ -167,4 +172,4 @@ nothing to install.
   hotspot itself.
 - [Users and login](14-users.md): accounts for the people who join.
 - [Settings reference](../05-reference/01-settings.md): `TLS`,
-  `TLS_REDIRECT`, `TLS_HOSTNAMES`.
+  `TLS_ONLY`, `TLS_HOSTNAMES`.

@@ -103,17 +103,18 @@ not searched; the box says so.
 ### Module nav
 
 The nav lists Home and every installed module. The current screen is
-highlighted. System, Logs, Settings, Diagnostics, Users and Sync are listed
-for admins only (see [Users and login](14-users.md#admins-and-users)).
+highlighted. Network, System, Logs, Settings, Diagnostics, Users and Sync
+are listed for admins only (see [Users and login](14-users.md#admins-and-users)).
 
 - **On a wide screen** (900 px and up) it is a rail on the left: Home and
-  the apps at the top, the screens of Outpost itself (System, Logs, Info,
-  Settings, Diagnostics, Users, Sync, Connect) at the bottom.
+  the apps at the top, the screens of Outpost itself (Network, System,
+  Logs, Info, Settings, Diagnostics, Users, Sync, Connect) at the bottom.
 - **On a phone** it is a bar at the bottom of the screen: Home, the three
   apps used most on the move (Board, Maps, Missions, in that order of
   preference; six from 600 px: also Supplies, Notes, Files), and **MENU**
   (three lines). MENU opens a sheet with the other apps (`MORE APPS`), Info
-  and Connect (`OUTPOST`) and, for admins, the admin screens (`ADMIN`).
+  and Connect (`OUTPOST`) and, for admins, the admin screens (`ADMIN`:
+  Network, System, Logs, ...).
   MENU is highlighted while you are on one of them. Tap outside the sheet
   or press `Esc` to close it.
 

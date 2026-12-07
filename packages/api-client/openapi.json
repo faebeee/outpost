@@ -10793,7 +10793,7 @@
           "address": {
             "type": "string",
             "nullable": true,
-            "description": "the address to open in a browser on the hotspot, e.g. \"http://outpost.local\"; null without a hotspot name"
+            "description": "the address to open in a browser on the hotspot, e.g. \"https://outpost.local\" (http:// with HTTPS off); null without a hotspot name"
           },
           "mode": {
             "description": "popup: phones open this page by themselves; quiet: they are told they're online; off: no portal",

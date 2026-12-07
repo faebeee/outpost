@@ -34,7 +34,8 @@
     "pmtiles": "^4.5.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "undici": "^7.30.1"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.12",

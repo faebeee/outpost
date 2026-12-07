@@ -456,8 +456,8 @@ motd() {
   fi
   printf '  Outpost %s: %s\n' "$(outpost_version)" "$state"
   ips="$(ip -4 -o addr show scope global 2>/dev/null | awk '{sub(/\/.*/, "", $4); print $4}' || true)"
-  printf '  Open:     http://%s.local:%s' "$(hostname)" "$port"
-  for ip in $ips; do printf '  http://%s:%s' "$ip" "$port"; done
+  printf '  Open:     https://%s.local:%s' "$(hostname)" "$port"
+  for ip in $ips; do printf '  https://%s:%s' "$ip" "$port"; done
   printf '\n'
   hotspot="$(hotspot_device)"
   if [[ -n "$hotspot" ]]; then
@@ -496,7 +496,7 @@ $(tail -n 25 "$LOG_FILE" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
     ssid="$(fallback_value HOTSPOT_SSID)"
     [[ -f "$STATE_DIR/hotspot-password.generated" ]] && key="$(cat "$STATE_DIR/hotspot-password.generated")"
     code="$(setup_code)"
-    # the captive portal also answers on port 80
+    # the captive portal also answers on ports 80 and 443
     hotspot_port=""
     [[ "${portal:-off}" == off ]] && hotspot_port=":$port"
     text="Outpost is installed.
@@ -509,18 +509,20 @@ Open it from a phone or laptop:
        Wi-Fi name:  $ssid
        Password:    ${key:-the one you set in outpost.conf}
      (a phone may show Outpost by itself once it has joined)
-  2. Open http://${name:-outpost}.local$hotspot_port
+  2. Open https://${name:-outpost}.local$hotspot_port
+     (the browser warns once about the Pi's own certificate: continue,
+     or install it from the Connect screen)
   3. Create the admin account (setup code below), then choose which
      Wi-Fi interface runs the hotspot and which joins your Wi-Fi.
 "
     fi
     text+="
   On the same network as the Pi:
-       http://$(hostname).local:$port"
+       https://$(hostname).local:$port"
     local ip
     for ip in $ips; do
       text+="
-       http://$ip:$port"
+       https://$ip:$port"
     done
     text+="
 "

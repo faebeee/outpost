@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { isLocalPeer } from '../../../platform/auth/auth.service';
 import type { Request } from 'express';
 import { blobSignature, canonical, HEADER_NONCE, HEADER_PEER, HEADER_SIG, HEADER_TS, MAX_SKEW_MS, NonceCache, safeEqualHex, sign } from '../infrastructure/peer-auth';
 import { PeersStore, type StoredPeer } from '../infrastructure/peers.store';
@@ -13,9 +14,23 @@ const header = (req: Request, name: string) => {
 };
 
 /**
+ * Sync goes over HTTPS only: a request from another device over plain HTTP
+ * is refused (426 Upgrade Required), except the certificate exchange (verify(req, {plain})).
+ * Loopback stays: nothing travels over a network there.
+ */
+export function assertEncrypted(req: Request): void {
+  if (req.secure || isLocalPeer(req.socket.remoteAddress)) return;
+  throw new HttpException(
+    'Sync with this outpost is encrypted (HTTPS) only: update the other outpost to the same Outpost version, and leave HTTPS on (TLS) on both.',
+    426,
+  );
+}
+
+/**
  * Checks requests to /api/sync/peer/*: authMiddleware lets them through
  * without a session, so every handler there must call verify() (or
- * verifyBlob() for a container's signed URL) first.
+ * verifyBlob() for a container's signed URL) first. Both refuse plain HTTP
+ * (assertEncrypted).
  */
 @Injectable()
 export class PeerGuard {
@@ -23,7 +38,8 @@ export class PeerGuard {
 
   constructor(private readonly peers: PeersStore) {}
 
-  verify(req: Request): StoredPeer {
+  verify(req: Request, opts: { plain?: boolean } = {}): StoredPeer {
+    if (!opts.plain) assertEncrypted(req);
     const peer = this.peers.find(header(req, HEADER_PEER));
     if (!peer) throw new UnauthorizedException('Not paired with this device.');
     const tsText = header(req, HEADER_TS);
@@ -44,7 +60,8 @@ export class PeerGuard {
   }
 
   /** A signed blob URL: /blob/<kind>/<name>?peer=<id>&exp=<ms>&sig=<hex>. */
-  verifyBlob(kind: string, name: string, query: Record<string, unknown>): StoredPeer {
+  verifyBlob(req: Request, kind: string, name: string, query: Record<string, unknown>): StoredPeer {
+    assertEncrypted(req);
     const peer = typeof query.peer === 'string' ? this.peers.find(query.peer) : undefined;
     const exp = Number(query.exp);
     if (!peer || !Number.isFinite(exp) || typeof query.sig !== 'string') throw new UnauthorizedException('Invalid link.');

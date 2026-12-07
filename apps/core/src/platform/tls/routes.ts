@@ -1,6 +1,8 @@
+import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { isLocalPeer } from '../auth/auth.service';
+import { plainVerdict, redirectHost, tlsOnly } from './https-only';
 import type { TlsService } from './tls.service';
 
 /** The certificate authority to install on a phone: GET /outpost-ca.crt. */
@@ -27,21 +29,31 @@ export function serveCaCert(app: NestExpressApplication, tls: TlsService): void 
 }
 
 /**
- * TLS_REDIRECT=true: a page load over plain HTTP (a browser asking for
- * HTML) goes to the same address over HTTPS. API calls, scripts on the Pi
- * (loopback), other outposts (/api/sync/peer/), the CA download and the
- * captive portal's welcome page stay on HTTP, so nothing that isn't a browser breaks.
+ * HTTPS only (https-only.ts): while this outpost has a certificate, a
+ * browser's page load over plain HTTP moves to the same address over HTTPS
+ * and every other request over plain HTTP is refused (403), except the
+ * captive portal's welcome page, the CA download, pairing and the scripts
+ * on the Pi (loopback). TLS_ONLY=false turns it off.
  */
-export function httpsRedirect(tls: TlsService) {
-  const on = process.env.TLS_REDIRECT === 'true';
+export function httpsOnly(tls: TlsService) {
+  const enforced = tlsOnly();
+  if (!enforced) new Logger('Tls').warn('TLS_ONLY=false: browsers may use this outpost over plain HTTP.');
   return (req: Request, res: Response, next: NextFunction) => {
-    if (!on || req.secure || !tls.cert() || (req.method !== 'GET' && req.method !== 'HEAD')) return next();
-    // the captive portal's welcome page stays on HTTP: the phone's portal
-    // sheet doesn't trust this outpost's certificate
-    if (req.path === CA_PATH || req.path === '/welcome' || req.path.startsWith('/api/') || req.path.startsWith('/socket.io') || isLocalPeer(req.socket.remoteAddress)) return next();
-    if (!req.accepts('html') || !/text\/html/.test(req.headers.accept ?? '')) return next();
-    const host = req.headers.host ?? '';
-    if (!/^[a-z0-9.\-]+(:\d+)?$|^\[[0-9a-f:.]+\](:\d+)?$/i.test(host)) return next();
-    res.redirect(302, `https://${host}${req.originalUrl}`);
+    const verdict = plainVerdict(
+      { path: req.path, method: req.method, accept: req.headers.accept ?? '', secure: req.secure, local: isLocalPeer(req.socket.remoteAddress) },
+      enforced && !!tls.cert(),
+    );
+    if (verdict === 'ok') return next();
+    const host = redirectHost(req.headers.host);
+    if (verdict === 'redirect' && host) {
+      res.redirect(302, `https://${host}${req.originalUrl}`);
+      return;
+    }
+    res.status(403).json({ statusCode: 403, message: `Use https://${host ?? '<this outpost>'}: this outpost answers browsers only over HTTPS.` });
   };
+}
+
+/** Whether a Socket.IO connection or a WebSocket upgrade may go on: over TLS, from loopback, or HTTPS not enforced. */
+export function plainSocketAllowed(tls: TlsService, secure: boolean, remoteAddress: string | undefined): boolean {
+  return secure || isLocalPeer(remoteAddress) || !tlsOnly() || !tls.cert();
 }

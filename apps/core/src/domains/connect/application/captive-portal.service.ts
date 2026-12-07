@@ -3,7 +3,8 @@ import type { NextFunction, Request, Response } from 'express';
 import { join } from 'node:path';
 import { HOST_ROOT, readText } from '../../../platform/host/host';
 import { InstanceService } from '../../../platform/instance/instance.service';
-import { hotspotName } from '../../../platform/tls/tls.service';
+import { tlsOnly } from '../../../platform/tls/https-only';
+import { hotspotName, TlsService } from '../../../platform/tls/tls.service';
 import { InternetService } from '../../system/application/internet.service';
 import type { PortalInfo } from '../domain/connect.dto';
 import {
@@ -38,6 +39,7 @@ export class CaptivePortalService implements OnModuleInit {
   constructor(
     private readonly internet: InternetService,
     private readonly instance: InstanceService,
+    private readonly tls: TlsService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -100,8 +102,11 @@ export class CaptivePortalService implements OnModuleInit {
     const mode = this.mode();
     const name = await hotspotName();
     const port = Number(process.env.PORT) || 8080;
-    // with the portal on, the helper sends port 80 of the hotspot to core
-    const address = name ? `http://${name}.local${mode !== 'off' || port === 80 ? '' : `:${port}`}` : null;
+    // HTTPS only (platform/tls): the address to open is https://; with the
+    // portal on, the helper sends ports 80 and 443 of the hotspot to core
+    const scheme = this.tls.cert() && tlsOnly() ? 'https' : 'http';
+    const standard = scheme === 'https' ? 443 : 80;
+    const address = name ? `${scheme}://${name}.local${mode !== 'off' || port === standard ? '' : `:${port}`}` : null;
     const client = clientAddress(req);
     return {
       name: this.instance.name,

@@ -198,13 +198,15 @@ install_choose_modules() {
 
 # install_summary - where to open it, the modules, where the data lives.
 install_summary() {
-  local var ip
+  local var ip scheme=https
   load_env
   ip="$(lan_ip)"
+  # from other devices HTTPS only (core's certificate) unless TLS=false
+  [[ "${TLS:-true}" == false ]] && scheme=http
   printf '\n' >&2
   printf '  %-22s %s\n' "Web app" "http://localhost:${PORT}" >&2
   if [[ -n "$ip" && "${BIND_ADDRESS}" != 127.0.0.1 ]]; then
-    printf '  %-22s %s\n' "" "http://${ip}:${PORT}" >&2
+    printf '  %-22s %s\n' "" "${scheme}://${ip}:${PORT}" >&2
   fi
   printf '  %-22s %s\n' "Modules" "${MODULES:-none}" >&2
   for var in $(active_dir_vars); do

@@ -2,6 +2,8 @@ import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CORE_DATA_DIR, JsonFile } from '../../../platform/storage/json-file';
+import { parseCa, pinnedOrigins, pinOrigin } from '../../../platform/tls/pinned-fetch';
+import { secureBase } from './peer-url';
 import { DATASETS, type Dataset, type DatasetProfile, type LastSync, type PeerView, type SyncProfile } from '../domain/sync.dto';
 
 export type StoredPeer = {
@@ -17,6 +19,12 @@ export type StoredPeer = {
   /** automatic sync with it (default off: only by hand) */
   auto: boolean;
   lastSync: LastSync | null;
+  /**
+   * its certificate authority (PEM), pinned: every sync with it goes over
+   * HTTPS that trusts this one only (PeerClient). Fetched once after
+   * pairing, vouched for by the pairing secret (caProof); absent until then.
+   */
+  ca?: string;
 };
 
 /** Per peer: where the last sync stopped. */
@@ -67,7 +75,33 @@ export class PeersStore implements OnModuleInit {
     const raw = await this.file.load();
     this.peers = (Array.isArray(raw.peers) ? raw.peers : [])
       .filter((p) => typeof p?.id === 'string' && typeof p.secret === 'string')
-      .map((p) => ({ ...p, profile: cleanProfile(p.profile), auto: p.auto === true, offsetMs: Number(p.offsetMs) || 0, lastSync: p.lastSync ? { ...p.lastSync, auto: p.lastSync.auto === true } : null }));
+      .map((p) => ({
+        ...p,
+        profile: cleanProfile(p.profile),
+        auto: p.auto === true,
+        offsetMs: Number(p.offsetMs) || 0,
+        lastSync: p.lastSync ? { ...p.lastSync, auto: p.lastSync.auto === true } : null,
+        ca: parseCa(p.ca) ? p.ca : undefined,
+      }));
+    this.pin();
+  }
+
+  /**
+   * Each peer's HTTPS origin trusts its pinned CA only, also for the maps
+   * and library domains' downloads of its signed links (outpostFetch).
+   */
+  private pin(): void {
+    const want = new Map<string, string>();
+    for (const p of this.peers) {
+      if (!p.ca) continue;
+      try {
+        want.set(secureBase(p.url), p.ca);
+      } catch {
+        // not an address
+      }
+    }
+    for (const origin of pinnedOrigins()) if (!want.has(origin)) pinOrigin(origin, null);
+    for (const [origin, ca] of want) pinOrigin(origin, ca);
   }
 
   list(): StoredPeer[] {
@@ -93,8 +127,9 @@ export class PeersStore implements OnModuleInit {
   }
 
   /** Adds or replaces (pairing again) a peer; a new pairing keeps the old profile and auto setting. */
-  async upsert(peer: Omit<StoredPeer, 'profile' | 'lastSync' | 'auto'>): Promise<StoredPeer> {
+  async upsert(peer: Omit<StoredPeer, 'profile' | 'lastSync' | 'auto' | 'ca'>): Promise<StoredPeer> {
     const old = this.find(peer.id);
+    // a new pairing: its certificate is exchanged again (a new secret vouches for it)
     const next: StoredPeer = { ...peer, profile: old?.profile ?? emptyProfile(), auto: old?.auto ?? false, lastSync: old?.lastSync ?? null };
     this.peers = [...this.peers.filter((p) => p.id !== peer.id), next];
     await this.save();
@@ -128,6 +163,7 @@ export class PeersStore implements OnModuleInit {
   }
 
   private save(): Promise<void> {
+    this.pin();
     return this.file.save({ peers: this.peers });
   }
 }

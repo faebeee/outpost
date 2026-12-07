@@ -3,7 +3,7 @@ import { createHmac, createPublicKey, diffieHellman, generateKeyPairSync, hkdfSy
 import { InstanceService } from '../../../platform/instance/instance.service';
 import type { PairCode, PeerView } from '../domain/sync.dto';
 import { WIRE_VERSION } from '../domain/wire';
-import { normalizeUrl, peerError } from '../infrastructure/peer.client';
+import { normalizeUrl, PeerClient, peerError } from '../infrastructure/peer.client';
 import { PeersStore } from '../infrastructure/peers.store';
 
 const CODE_TTL_MS = 10 * 60_000;
@@ -51,7 +51,9 @@ function deriveSecret(priv: KeyObject, otherPub: string, code: string, idA: stri
  * B -> A: B's X25519 public key and a proof that it knows the code; A -> B:
  * A's key and its proof. Both derive the pairing secret from the key
  * exchange (an eavesdropper on the LAN learns nothing usable) and keep it in
- * peers.json. The code itself never travels.
+ * peers.json. The code itself never travels. Then each side fetches the
+ * other's certificate authority, vouched for by that secret, and every
+ * sync after that goes over HTTPS trusting it alone (PeerClient.ensureTls).
  */
 @Injectable()
 export class PairingService {
@@ -63,6 +65,7 @@ export class PairingService {
   constructor(
     private readonly instance: InstanceService,
     private readonly peers: PeersStore,
+    private readonly client: PeerClient,
   ) {}
 
   code(): PairCode | null {
@@ -156,8 +159,15 @@ export class PairingService {
     const secret = deriveSecret(mine.priv, body.pub, code, this.instance.id, id);
     // its clock minus ours, at the middle of the round trip
     const offsetMs = typeof body.now === 'number' ? body.now - (started + Date.now()) / 2 : 0;
-    const peer = await this.peers.upsert({ id, name, url, secret: secret.toString('base64'), pairedAt: Date.now(), offsetMs });
+    let peer = await this.peers.upsert({ id, name, url, secret: secret.toString('base64'), pairedAt: Date.now(), offsetMs });
     this.log.log(`Paired with ${name} (${url})`);
+    // its certificate now, vouched for by the new secret: every sync is HTTPS
+    // (failing here leaves the pairing; the first sync tries again and says why)
+    try {
+      peer = await this.client.ensureTls(peer);
+    } catch (err) {
+      this.log.warn(`No certificate from ${name} yet: ${(err as Error).message}`);
+    }
     return this.peers.view(peer);
   }
 }

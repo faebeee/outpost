@@ -14,7 +14,8 @@ import { ModulesService } from './platform/modules/modules.service';
 import { buildOpenApi } from './platform/openapi/openapi';
 import { attachUpgrade, gatewayMiddleware } from './platform/passthrough/passthrough';
 import { polyglotServer } from './platform/tls/polyglot';
-import { httpsRedirect, serveCaCert } from './platform/tls/routes';
+import { httpsOnly, plainSocketAllowed, serveCaCert } from './platform/tls/routes';
+import type { TLSSocket } from 'node:tls';
 import { TlsService } from './platform/tls/tls.service';
 import { serveWeb } from './platform/web/web';
 import { CaptivePortalService } from './domains/connect/application/captive-portal.service';
@@ -49,11 +50,12 @@ async function bootstrap() {
   // they must never be moved to HTTPS or get the web app.
   app.use(app.get(CaptivePortalService).middleware());
 
-  // HTTPS on the same port (platform/tls): page loads over plain HTTP move
-  // to HTTPS with TLS_REDIRECT=true; /outpost-ca.crt is the certificate
+  // HTTPS on the same port (platform/tls), and only HTTPS for browsers:
+  // page loads over plain HTTP move to HTTPS, other plain HTTP requests are
+  // refused (TLS_ONLY=false: allowed); /outpost-ca.crt is the certificate
   // authority to install on a phone (public: needed before the login)
   const tls = app.get(TlsService);
-  app.use(httpsRedirect(tls));
+  app.use(httpsOnly(tls));
   serveCaCert(app, tls);
 
   // the login: every /api/ and /svc/ request needs a session (or the
@@ -65,13 +67,14 @@ async function bootstrap() {
   const adminIds = () => modules.list().filter((m) => m.adminOnly).map((m) => m.id);
   const auth = app.get(AuthService);
   app.use(authMiddleware(auth, adminIds));
-  app.useWebSocketAdapter(new AuthIoAdapter(app, auth, adminIds));
+  app.useWebSocketAdapter(new AuthIoAdapter(app, auth, adminIds, (secure, remote) => plainSocketAllowed(tls, secure, remote)));
 
   // /svc/<module>/: raw passthrough to the module containers (tiles, fonts,
   // pmtiles ranges, kiwix articles). Before the body parser, so it sees
   // untouched requests.
   app.use(gatewayMiddleware(modules));
   attachUpgrade(app.getHttpServer(), modules, (req) => {
+    if (!plainSocketAllowed(tls, !!(req.socket as TLSSocket).encrypted, req.socket.remoteAddress)) return false;
     const user = auth.resolve(req.headers.cookie, req.headers.authorization, req.socket.remoteAddress);
     return access((req.url ?? '/').split('?')[0], user, adminIds()) === 'ok';
   });

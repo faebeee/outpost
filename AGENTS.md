@@ -293,6 +293,15 @@ guide: `docs/03-modules/14-users.md`.
     names), and a rate limit counts an attempt when it starts;
   - every answer gets `X-Frame-Options: SAMEORIGIN`, `nosniff` and
     `Referrer-Policy: same-origin`; the auth API `no-store`;
+  - sync between outposts is HTTPS only: `PeerClient` trusts the peer's
+    own CA alone (`StoredPeer.ca`, pinned with an undici `Agent`,
+    `platform/tls/pinned-fetch.ts`; no host name check), fetched over
+    plain HTTP from `peer/tls` with an HMAC of the pairing secret over a
+    fresh challenge and the CA's fingerprint (`caProof`), and again once
+    when a certificate check fails. `PeerGuard.verify`/`verifyBlob` refuse
+    plain HTTP from another device (426), `peer/tls` excepted; a peer's
+    signed blob links are `https://` and downloaded with `outpostFetch`
+    (the pinned agent for a paired origin, the system's CAs otherwise);
   - `/api/sync/peer/*` (other outposts, domain sync) has no session:
     `authMiddleware` lets it through (`isPeerPath`, plain spelling only) and
     every route there must check the caller itself (`PeerGuard`: signed
@@ -358,9 +367,15 @@ guide: `docs/03-modules/14-users.md`.
   constraints: private IPv4 ranges, `.local`, `localhost`,
   `TLS_HOSTNAMES`; never widen them, a phone that trusts it must not be
   exposed for real websites) and a server certificate for the host's
-  names and addresses, swapped in without a restart. Scripts and other
-  outposts keep using `http://`; `TLS_REDIRECT` only moves browser page
-  loads. Features that need a secure context (geolocation, clipboard,
+  names and addresses, swapped in without a restart. **HTTPS only**
+  (`platform/tls/https-only.ts`, `plainVerdict`; `TLS_ONLY=false` turns it
+  off): over plain HTTP from another device a page load is redirected to
+  `https://` and `/api/`, `/svc/` and Socket.IO are refused (403), except
+  `PLAIN_API` (the captive portal's welcome page and its two calls, the CA
+  download, `/api/sync/pair`, `/api/sync/peer/*`). Loopback (the scripts'
+  `core_api`, Vite's proxy) stays on `http://`. A new route that a phone
+  must reach before it trusts the certificate goes into `PLAIN_API`;
+  nothing else does. Features that need a secure context (geolocation, clipboard,
   service workers) check `window.isSecureContext` and point to Connect.
 - **Scripts**: core writes a random local admin token to
   `CORE_DATA_DIR/cli.token` at start and accepts it only from a loopback
@@ -449,7 +464,8 @@ small.
      `auth.middleware.ts` (`/api/system/vitals`, the status strip).
    - `nav`: `"apps"` (top of the nav) or `"system"` (the bottom group);
      default: optional modules are apps, core screens system. Board is a
-     core screen with `"nav": "apps"`.
+     core screen with `"nav": "apps"`; Network an optional module with
+     `"nav": "system"` (with the admin screens).
    - `port`: the default internal port of its process, the same as in
      `.env.example`. Core uses it when `portEnv` is not in `.env`
      (`install.sh` writes `.env` once, so an older install lacks the

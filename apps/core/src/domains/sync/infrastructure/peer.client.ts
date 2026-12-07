@@ -1,7 +1,11 @@
-import { BadGatewayException, Injectable } from '@nestjs/common';
+import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
+import { fetch as undiciFetch, type Agent } from 'undici';
 import { InstanceService } from '../../../platform/instance/instance.service';
-import { signedHeaders } from './peer-auth';
+import { fingerprint, parseCa, pinnedAgent } from '../../../platform/tls/pinned-fetch';
+import { caProof, safeEqualHex, signedHeaders } from './peer-auth';
+import { plainBase, secureBase } from './peer-url';
 import { PeersStore, type StoredPeer } from './peers.store';
 
 /** "10.42.0.1", "10.42.0.1:8080", "http://outpost.local:8080/" -> "http://10.42.0.1:8080" */
@@ -24,6 +28,7 @@ export function peerError(name: string, err: unknown): Error {
   const e = err as Error & { cause?: { code?: string } };
   if (e.name === 'TimeoutError') return new BadGatewayException(`${name} did not answer in time.`);
   const code = e.cause?.code;
+  if (certError(err)) return new BadGatewayException(`${name}'s certificate is not the one it vouched for at pairing: pair the devices again if this keeps happening.`);
   if (code === 'ECONNREFUSED' || code === 'EHOSTUNREACH' || code === 'ENETUNREACH' || code === 'ENOTFOUND' || code === 'EAI_AGAIN') {
     return new BadGatewayException(`Can't reach ${name}: is it on, and on the same network?`);
   }
@@ -37,24 +42,83 @@ const IDLE_MS = 60_000;
 
 const timeout = (what: string) => new DOMException(`${what} timed out`, 'TimeoutError');
 
+/** A TLS failure because the certificate isn't trusted (not a network failure). */
+export function certError(err: unknown): boolean {
+  const code = (err as { cause?: { code?: unknown } })?.cause?.code;
+  return typeof code === 'string' && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY|UNABLE_TO_GET_ISSUER/.test(code);
+}
+
 /**
- * Signed HTTP to a paired instance's /api/sync/peer/* (see peer-auth.ts).
+ * Signed requests to a paired instance's /api/sync/peer/* (see
+ * peer-auth.ts), always over HTTPS that trusts that instance's own
+ * certificate authority only (pinned in peers.json). The first time, and
+ * when its certificate changed (a restore on a new device), the CA is
+ * fetched over plain HTTP from /api/sync/peer/tls, vouched for by the
+ * pairing secret (caProof). Nothing a sync sends travels unencrypted.
  * Every answer is checked: a non-2xx becomes an error with the peer's
  * message. The peer is untrusted: a JSON answer is read up to
  * MAX_ANSWER_BYTES, and a body that stalls for IDLE_MS is cut off.
  */
 @Injectable()
 export class PeerClient {
+  private readonly log = new Logger('Sync');
+  /** per peer id: the agent that trusts its pinned CA */
+  private readonly agents = new Map<string, { fp: string; agent: Agent }>();
+
   constructor(
     private readonly instance: InstanceService,
     private readonly peers: PeersStore,
   ) {}
 
+  private agent(peer: StoredPeer & { ca: string }): Agent {
+    const fp = fingerprint(peer.ca);
+    const have = this.agents.get(peer.id);
+    if (have?.fp === fp) return have.agent;
+    if (have) void have.agent.close().catch(() => undefined);
+    const agent = pinnedAgent(peer.ca);
+    this.agents.set(peer.id, { fp, agent });
+    return agent;
+  }
+
+  /**
+   * PEER with its certificate authority pinned: fetched from it over plain
+   * HTTP, unless it is pinned already (FORCE: fetch again). The answer
+   * must carry the HMAC over our challenge and the CA's fingerprint, made
+   * with the pairing secret; anything else is refused.
+   */
+  async ensureTls(peer: StoredPeer, force = false): Promise<StoredPeer & { ca: string }> {
+    if (!force && peer.ca && parseCa(peer.ca)) return peer as StoredPeer & { ca: string };
+    const challenge = randomBytes(32).toString('hex');
+    const path = `/api/sync/peer/tls?challenge=${challenge}`;
+    const headers = signedHeaders(this.instance.id, this.peers.secret(peer), 'GET', path);
+    let res: Response;
+    try {
+      res = await fetch(plainBase(peer.url) + path, { headers, redirect: 'error', signal: AbortSignal.timeout(15_000) });
+    } catch (err) {
+      throw peerError(peer.name, err);
+    }
+    let body: { ca?: unknown; proof?: unknown; message?: unknown } = {};
+    try {
+      body = (await readLimited(res, 64 * 1024)) as typeof body;
+    } catch {
+      // not JSON
+    }
+    if (res.status === 404) throw new BadGatewayException(`${peer.name} runs an older Outpost without encrypted sync: update it.`);
+    if (!res.ok) throw new BadGatewayException(`${peer.name}: ${typeof body.message === 'string' ? body.message.slice(0, 300) : `answered ${res.status}`}`);
+    const ca = typeof body.ca === 'string' && parseCa(body.ca) ? body.ca : null;
+    if (!ca || typeof body.proof !== 'string' || !safeEqualHex(body.proof, caProof(this.peers.secret(peer), challenge, fingerprint(ca)))) {
+      throw new BadGatewayException(`${peer.name} sent a certificate the pairing doesn't vouch for: pair the devices again.`);
+    }
+    if (peer.ca !== ca) this.log.log(`Pinned the certificate of ${peer.name} (${fingerprint(ca).slice(0, 16)}...): syncs with it are encrypted.`);
+    return (await this.peers.update(peer.id, { ca })) as StoredPeer & { ca: string };
+  }
+
   /**
    * The answer's headers within TIMEOUT_MS; then `touch` restarts the idle
    * timer (call it on every chunk) and `done` stops it.
    */
-  private async request(peer: StoredPeer, method: 'GET' | 'POST', pathWithQuery: string, timeoutMs: number, base = peer.url): Promise<{ res: Response; touch: () => void; done: () => void }> {
+  private async request(stored: StoredPeer, method: 'GET' | 'POST', pathWithQuery: string, timeoutMs: number, base = stored.url, retried = false): Promise<{ res: Response; touch: () => void; done: () => void }> {
+    const peer = await this.ensureTls(stored);
     const headers = signedHeaders(this.instance.id, this.peers.secret(peer), method, pathWithQuery);
     const ctrl = new AbortController();
     let timer = setTimeout(() => ctrl.abort(timeout('answer')), timeoutMs);
@@ -65,9 +129,14 @@ export class PeerClient {
     };
     let res: Response;
     try {
-      res = await fetch(base + pathWithQuery, { method, headers, redirect: 'error', signal: ctrl.signal });
+      res = (await undiciFetch(secureBase(base) + pathWithQuery, { method, headers, redirect: 'error', signal: ctrl.signal, dispatcher: this.agent(peer) })) as unknown as Response;
     } catch (err) {
       done();
+      // its certificate changed (e.g. restored on another device): ask for it again, once
+      if (certError(err) && !retried) {
+        await this.ensureTls(peer, true);
+        return this.request(this.peers.get(peer.id), method, pathWithQuery, timeoutMs, base, true);
+      }
       throw peerError(peer.name, err);
     }
     touch();

@@ -11,7 +11,7 @@ export interface PortalInfo {
   /** this outpost's name (as other outposts see it) */
   name: string;
   /**
-     * the address to open in a browser on the hotspot, e.g. "http://outpost.local"; null without a hotspot name
+     * the address to open in a browser on the hotspot, e.g. "https://outpost.local" (http:// with HTTPS off); null without a hotspot name
      * @nullable
      */
   address: string | null;

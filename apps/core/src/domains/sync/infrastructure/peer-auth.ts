@@ -58,6 +58,17 @@ export function peerProof(secret: Buffer, challenge: string, address: string): s
   return sign(secret, ['proof', challenge, address.replace(/^::ffff:/, '').toLowerCase()].join('\n'));
 }
 
+/**
+ * The answer to the certificate exchange (GET /api/sync/peer/tls): HMAC
+ * over the caller's fresh CHALLENGE and the SHA-256 FINGERPRINT of this
+ * outpost's certificate authority. It travels over plain HTTP (before it
+ * neither side can check the other's certificate), so the pairing secret
+ * vouches for it: nobody in between can hand over a certificate of theirs.
+ */
+export function caProof(secret: Buffer, challenge: string, fingerprint: string): string {
+  return sign(secret, ['tls', challenge, fingerprint.toLowerCase()].join('\n'));
+}
+
 /** The signature of a blob URL: KIND/NAME for instance FOR, until EXP (ms). */
 export function blobSignature(secret: Buffer, kind: string, name: string, forId: string, exp: number): string {
   return sign(secret, ['blob', kind, name, forId, String(exp)].join('\n'));

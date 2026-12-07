@@ -11,7 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- Action needed: update every outpost you sync with. Sync between outposts is now encrypted: each device trusts only the other's own certificate, handed over right after pairing (vouched for by the pairing secret) or at the first sync of devices paired before. An outpost with an older version, or with `TLS=false`, can't sync with this one until it is updated (it is told so); existing pairings keep working without pairing again.
+- Browsers use Outpost over HTTPS only: an `http://` address is sent to `https://`, and plain HTTP no longer reaches the API, live updates or module files from another device. The captive portal's welcome page, the certificate download and the scripts on the Pi keep working over `http://`. `TLS_ONLY=false` in `.env` allows plain HTTP again; `TLS_REDIRECT` is gone. The install summary and the OS image's first-start notes show the `https://` addresses.
+- Network is listed with the admin screens in the nav (the bottom of the rail; ADMIN in the phone's menu) instead of with the apps.
 
 ## 0.9.1 (2026-12-06)
 

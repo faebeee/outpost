@@ -31,5 +31,5 @@ browser ──> core /api/connect ──> ConnectService (apps/core/src/domains/
   `polyglotServer` serves HTTP and HTTPS on one port (the first byte tells
   them apart); `GET /outpost-ca.crt` hands out the authority (public).
 
-Settings: `TLS`, `TLS_REDIRECT`, `TLS_HOSTNAMES` (see the settings
+Settings: `TLS`, `TLS_ONLY`, `TLS_HOSTNAMES` (see the settings
 reference).

@@ -1,3 +1,4 @@
+import type { TLSSocket } from 'node:tls';
 import type { INestApplicationContext } from '@nestjs/common';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import type { Namespace, Server, ServerOptions, Socket } from 'socket.io';
@@ -17,13 +18,20 @@ export class AuthIoAdapter extends IoAdapter {
     app: INestApplicationContext,
     private readonly auth: AuthService,
     private readonly adminIds: () => readonly string[],
+    /** HTTPS only (platform/tls): whether a connection over plain HTTP (not SECURE) from REMOTE may go on */
+    private readonly plainAllowed: (secure: boolean, remote: string | undefined) => boolean = () => true,
   ) {
     super(app);
   }
 
   createIOServer(port: number, options?: ServerOptions): Server {
-    const server = super.createIOServer(port, options) as Server;
+    // HTTPS only: a plain HTTP connection from another device doesn't even get its handshake
+    const server = super.createIOServer(port, {
+      ...options,
+      allowRequest: (req, done) => done(null, this.plainAllowed(!!(req.socket as TLSSocket).encrypted, req.socket.remoteAddress)),
+    } as ServerOptions) as Server;
     const check = (nsp: Namespace) => (socket: Socket, next: (err?: Error) => void) => {
+      if (!this.plainAllowed(socket.handshake.secure, socket.conn.remoteAddress)) return next(new Error('Use https://: this outpost answers browsers only over HTTPS.'));
       const h = socket.handshake.headers;
       const user = this.auth.resolve(h.cookie, h.authorization, socket.conn.remoteAddress);
       // every namespace needs a login, whatever the HTTP rule says about its path

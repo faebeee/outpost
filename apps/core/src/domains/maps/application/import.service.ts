@@ -9,6 +9,7 @@ import { MAPS_PATHS, UPSTREAM } from '../infrastructure/paths';
 import { bboxCenter, RegistryService } from '../infrastructure/registry.service';
 import type { JobContext } from './job.record';
 import { JobsService } from './jobs.service';
+import { outpostFetch } from '../../../platform/tls/pinned-fetch';
 
 /** How long to wait for the response headers. */
 const CONNECT_TIMEOUT_MS = 30_000;
@@ -161,7 +162,8 @@ export class ImportService {
 
     let res: Response;
     try {
-      res = await fetch(url, {
+      // another outpost's link: HTTPS that trusts its pinned CA only (else the system's CAs)
+      res = await outpostFetch(url, {
         headers: { 'User-Agent': UPSTREAM.userAgent, ...(size > 0 ? { Range: `bytes=${size}-` } : {}) },
         // the URL leads to another outpost: a redirect could point core at a
         // module port or a LAN host. A 3xx fails below as "source answered 3xx".

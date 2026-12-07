@@ -1,6 +1,7 @@
 import { createHash, type Hash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { open, stat, unlink } from 'node:fs/promises';
+import { outpostFetch } from '../../../platform/tls/pinned-fetch';
 
 /** Why a download failed; `resumable`: the partial file stays and the next try continues it. */
 export class DownloadError extends Error {
@@ -132,7 +133,8 @@ export async function download(opts: DownloadOptions): Promise<void> {
       kick();
       const headers: Record<string, string> = { 'accept-encoding': 'identity' };
       if (have > 0) headers.range = `bytes=${have}-`;
-      const res = await fetch(url, { headers, signal: sig, redirect: 'follow' });
+      // another outpost's link: HTTPS that trusts its pinned CA only (else the system's CAs)
+      const res = await outpostFetch(url, { headers, signal: sig, redirect: 'follow' });
       let append = have > 0;
       if (res.status === 206) {
         const range = contentRange(res.headers.get('content-range'));

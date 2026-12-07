@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { isLocalPeer } from '../../../platform/auth/auth.service';
@@ -11,7 +11,9 @@ import type { BoardChanges } from '../../board/infrastructure/board.store';
 import type { MissionChanges } from '../../missions/infrastructure/missions.store';
 import type { NoteChanges } from '../../notes/infrastructure/notes.store';
 import type { BookWire, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
-import { peerProof } from '../infrastructure/peer-auth';
+import { fingerprint } from '../../../platform/tls/pinned-fetch';
+import { TlsService } from '../../../platform/tls/tls.service';
+import { caProof, peerProof } from '../infrastructure/peer-auth';
 import { PeersStore } from '../infrastructure/peers.store';
 import { Staging } from '../infrastructure/staging';
 
@@ -20,7 +22,8 @@ import { Staging } from '../infrastructure/staging';
  * /api/sync/pair through without a login, so every route here checks the
  * caller itself: the pairing proof (pair), the request signature
  * (PeerGuard.verify), a signed link (blob) or loopback plus a token
- * (staged). A peer only ever gets what this device's profile for it marks
+ * (staged). Only pairing and the certificate exchange (tls) answer over
+ * plain HTTP; everything else refuses it (PeerGuard: HTTPS only). A peer only ever gets what this device's profile for it marks
  * "send" (SenderService). Not in the web app's API (excluded from OpenAPI).
  */
 @ApiExcludeController()
@@ -35,6 +38,7 @@ export class PeerController {
     private readonly autoSync: AutoSyncService,
     private readonly staging: Staging,
     private readonly peers: PeersStore,
+    private readonly tls: TlsService,
   ) {}
 
   private offeredTo(req: Request): Offered {
@@ -47,6 +51,23 @@ export class PeerController {
   @HttpCode(200)
   pair(@Body() body: unknown, @Req() req: Request): Promise<PairAnswer> {
     return this.pairing.answer(body as PairHello, req.socket.remoteAddress);
+  }
+
+  /**
+   * The certificate exchange: this outpost's certificate authority, which
+   * the caller then pins and trusts alone for every sync with this one
+   * (HTTPS). Over plain HTTP like pairing (the caller can't check the
+   * certificate yet): the request is signed with the pairing secret, and
+   * the answer carries an HMAC over the caller's challenge and the CA's
+   * fingerprint made with it, so nobody in between can swap the CA.
+   */
+  @Get('peer/tls')
+  tlsCa(@Req() req: Request, @Query('challenge') challenge?: string): { ca: string; proof: string } {
+    const peer = this.guard.verify(req, { plain: true });
+    if (typeof challenge !== 'string' || !/^[0-9a-f]{64}$/.test(challenge)) throw new BadRequestException('A challenge is 64 hex digits.');
+    const ca = this.tls.caPem();
+    if (!ca) throw new ConflictException('HTTPS is off on this outpost (TLS=false): encrypted sync needs it.');
+    return { ca, proof: caProof(this.peers.secret(peer), challenge, fingerprint(ca)) };
   }
 
   /** What this device shares with the caller; also tells it the caller is in reach (automatic sync). */
@@ -122,9 +143,9 @@ export class PeerController {
 
   /** A region or book for the other device's container: a signed link, with ranges. */
   @Get('peer/blob/:kind/:name')
-  async blob(@Param('kind') kind: string, @Param('name') name: string, @Query() query: Record<string, unknown>, @Res() res: Response): Promise<void> {
+  async blob(@Param('kind') kind: string, @Param('name') name: string, @Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response): Promise<void> {
     if (kind !== 'maps' && kind !== 'library') throw new NotFoundException();
-    const peer = this.guard.verifyBlob(kind, name, query);
+    const peer = this.guard.verifyBlob(req, kind, name, query);
     const offered = this.sender.offered(peer.profile);
     const path = kind === 'maps' ? await this.sender.regionPath(offered, name) : await this.sender.bookPath(offered, name);
     res.sendFile(path, { dotfiles: 'allow', acceptRanges: true, cacheControl: false });

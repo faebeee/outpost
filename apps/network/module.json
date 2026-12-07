@@ -10,5 +10,6 @@
   "optional": true,
   "requires": [],
   "dependsOn": [],
+  "nav": "system",
   "admin": true
 }

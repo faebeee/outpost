@@ -41,7 +41,10 @@ only these two can fetch from each other, and only what you allow.
 
 The code never travels over the network: the devices prove to each other
 that they know it, and agree on a secret only they have. A code can be used
-once and allows 5 wrong tries.
+once and allows 5 wrong tries. Right after, each device fetches the other's
+certificate (the one [Connect](19-connect.md) describes), vouched for by
+that secret, and from then on trusts that certificate alone for every sync
+with it.
 
 ### Nearby outposts
 
@@ -144,9 +147,19 @@ refused.
 - **Clocks:** a sync refuses to run when the two devices' clocks differ by
   more than 10 minutes from what they were at pairing. Pair again if that
   happens (a Pi without internet can lose its time after a power cut).
-- **Unencrypted on the network:** the data itself travels as is on your
-  hotspot or LAN; only the pairing secret is protected. Every request is
-  signed, so nobody else can fetch or change anything.
+- **Encrypted on the network:** every sync goes over HTTPS, and each device
+  trusts only the other's own certificate, pinned at pairing (not the
+  certificates browsers trust, nor any other outpost's). Every request is
+  signed with the pairing secret on top, so nobody else can fetch or change
+  anything. Only pairing and that certificate exchange use plain HTTP, and
+  both are protected by the code and the secret. An outpost that gets a new
+  certificate (restored on another device) hands it over again at the next
+  sync, vouched for by the same secret.
+- **Needs HTTPS on both devices** (`TLS` on, the default). A device with an
+  older Outpost can't sync with this one until it is updated: it is told
+  so.
+- **USB bundles** (export and import) are signed but not encrypted: keep
+  the stick safe.
 - **Deleted posts, notes, missions and places** are remembered for 180 days
   (`SYNC_TOMBSTONE_DAYS`, at most 20000 of each), so a sync doesn't bring
   them back. A device that hasn't synced for longer may bring old ones back.

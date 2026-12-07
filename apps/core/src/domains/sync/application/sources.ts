@@ -9,6 +9,7 @@ import type { MissionChanges } from '../../missions/infrastructure/missions.stor
 import type { NoteChanges } from '../../notes/infrastructure/notes.store';
 import type { BookWire, BundleManifest, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
 import { WIRE_VERSION } from '../domain/wire';
+import { secureBase } from '../infrastructure/peer-url';
 import { blobSignature, safeEqualHex, sign } from '../infrastructure/peer-auth';
 import type { PeerClient } from '../infrastructure/peer.client';
 import type { PeersStore, StoredPeer } from '../infrastructure/peers.store';
@@ -130,7 +131,8 @@ export class PeerSource implements Source {
     // the expiry in the peer's clock
     const exp = Math.floor(Date.now() + this.peer.offsetMs + BLOB_LINK_MS);
     const sig = blobSignature(this.peers.secret(this.peer), kind, name, this.selfId, exp);
-    return `${this.peer.url}/api/sync/peer/blob/${kind}/${q(name)}?peer=${q(this.selfId)}&exp=${exp}&sig=${sig}`;
+    // HTTPS, trusting the peer's pinned CA only (outpostFetch in the maps and library domains)
+    return `${secureBase(this.peer.url)}/api/sync/peer/blob/${kind}/${q(name)}?peer=${q(this.selfId)}&exp=${exp}&sig=${sig}`;
   }
 }
 
