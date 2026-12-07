@@ -920,11 +920,22 @@ apps/web/src/
 - **Installed app and offline** (`src/app/pwa.ts`, `sw/sw.js`,
   `public/manifest.webmanifest`): on a secure connection the service
   worker keeps every built file (a page loads from it at once) and saves
-  the GET answers listed in `KEEP` (auth state, modules, board, notes),
-  used when the Pi doesn't answer; `Screen` then shows the offline banner.
+  the GET answers listed in `KEEP` (auth state, modules, board, notes,
+  supplies, missions), used when the Pi doesn't answer; `Screen` then shows the offline banner.
   Add a screen's GET endpoints to `KEEP` only for data every account may
   read; saved data is dropped on login, logout and a new version. The
   worker's file list and version are written at build time (`vite.config.ts`).
+- **Dialogs and confirmations** (`src/app/Dialog.tsx`): a form in a
+  `<Dialog>` passes `dirty={useChanged(...fields)}`, so a tap next to it,
+  Escape or the close button ask before discarding what was typed. Ask
+  before a delete, unpair or block with `useConfirm()` (`ConfirmDialog`:
+  the question, Cancel focused, the action in red), never
+  `window.confirm`.
+- **Errors of changes**: a screen shows a mutation's error next to what
+  failed (a `Banner` with `mutation.error`). A failure nobody would see
+  (its component is gone) becomes a toast by itself
+  (`src/app/mutationErrors.ts`); a button with no room for a banner (a
+  row's -/+) sets `meta: { toastError: true }`.
 - Dev: `npm run dev:core` (API on :8080) and `npm run dev:web` (Vite on
   :5173, proxies `/api`, `/socket.io`, `/svc`, `/ui` to core).
 

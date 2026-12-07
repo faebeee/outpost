@@ -2,9 +2,10 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Outpost as an installed app (manifest, icons, service worker sw/sw.js).
- * The worker keeps the app shell and the last-seen board and notes; it
- * only runs on a secure connection (https:// with the outpost certificate,
- * or localhost), so on plain http:// none of this happens.
+ * The worker keeps the app shell and the last-seen board, notes, supplies
+ * and missions; it only runs on a secure connection (https:// with the
+ * outpost certificate, or localhost), so on plain http:// none of this
+ * happens.
  */
 
 /** Chrome's install prompt (not in the DOM types). */
@@ -18,7 +19,7 @@ export type PwaState = {
    * device doesn't trust yet (browsers refuse workers past the warning)
    */
   workerFailed: boolean;
-  /** the Pi didn't answer: the board and notes come from this device */
+  /** the Pi didn't answer: the saved board, notes, supplies and missions are shown */
   offline: boolean;
   /** when the oldest copy shown was saved (ms), while offline */
   savedAt: number | null;
@@ -140,7 +141,7 @@ export async function promptInstall(): Promise<boolean> {
   return (await p.userChoice).outcome === "accepted";
 }
 
-/** Forgets the saved board and notes of this device (logout). */
+/** Forgets the saved API answers of this device (logout). */
 export async function clearOfflineData() {
   navigator.serviceWorker?.controller?.postMessage({ type: "clear-data" });
   try {

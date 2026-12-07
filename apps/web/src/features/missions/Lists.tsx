@@ -2,6 +2,7 @@ import type { ChecklistItem, CommsChannel, Risk, TeamMember } from "@outpost/api
 import { useState } from "react";
 import { Badge, Icon, Progress } from "../../ui/outpost";
 import { EntryDialog, Field, listOps, SectionEmpty, Seg } from "./form";
+import { useChanged } from "../../app/Dialog";
 import { GROUP_LABEL, GROUPS, LEVEL_INFO, LEVELS, LIMITS, newId, type CheckGroup, type RiskLevel } from "./lib";
 import type { MissionDraft } from "./useMissionDraft";
 import { useT } from "../../app/i18n";
@@ -79,9 +80,11 @@ function MemberDialog({
   const [role, setRole] = useState(member?.role ?? "");
   const [callsign, setCallsign] = useState(member?.callsign ?? "");
   const [contact, setContact] = useState(member?.contact ?? "");
+  const dirty = useChanged(name, role, callsign, contact);
   return (
     <EntryDialog
       title={member ? tr("editMember") : tr("newMember")}
+      dirty={dirty}
       saveLabel={member ? tr("save") : tr("addPerson")}
       valid={!!name.trim()}
       onClose={onClose}
@@ -215,9 +218,11 @@ function ItemDialog({
   const [group, setGroup] = useState<CheckGroup>(item?.group ?? startGroup);
   const [quantity, setQuantity] = useState(item?.quantity ?? "");
   const [done, setDone] = useState(item?.done ?? false);
+  const dirty = useChanged(text, group, quantity, done);
   return (
     <EntryDialog
       title={item ? tr("editItem") : tr("newItem")}
+      dirty={dirty}
       saveLabel={item ? tr("saveItem") : tr("addItem")}
       valid={!!text.trim()}
       onClose={onClose}

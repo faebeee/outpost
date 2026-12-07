@@ -23,6 +23,7 @@ import "./home.css";
 import { useAlertText } from "./alertText";
 import { linkProps, LogPanel } from "./LogPanel";
 import { homeMessages } from "./messages";
+import { SetupChecklist } from "./SetupChecklist";
 import { SituationMap } from "./SituationMap";
 import { SystemPanel } from "./SystemPanel";
 
@@ -80,6 +81,7 @@ export function HomeScreen() {
         </Banner>
       )}
       {d && <StatusBar d={d} alerts={alerts} apps={apps} />}
+      {isAdmin && <SetupChecklist />}
       <div className="dash-grid">
         <div className="dash-area-map">
           <SituationMap />

@@ -28,6 +28,25 @@ The condition of the outpost in one word, and the key figures:
   running also makes the condition red. Modules are switched on and off on
   the [System](05-system.md#modules-on-this-pi) screen.
 
+## First steps
+
+Admins see a checklist under the status bar after an install, with what
+is usually set up before Outpost is useful. Each step opens its screen
+and is ticked off by itself once it is done:
+
+- **Add accounts for your team**: done once there is a second account
+  ([Users](14-users.md)).
+- **Connect phones over HTTPS**: done when this browser uses Outpost over
+  `https://` ([Connect](19-connect.md)).
+- **Download a map region** (with Maps installed), **Download books for
+  the library** (with Library installed), **Record your supplies**: done
+  with the first region, book or item.
+- **Make a first backup**: done once a backup was made on the
+  [System](05-system.md) screen, even if its file was deleted since.
+
+The list disappears when every step is done. **Hide** removes it on this
+device only; another browser still shows it.
+
 ## Situation map
 
 The offline map with every saved place and the waypoints of open missions

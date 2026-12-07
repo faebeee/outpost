@@ -2,6 +2,7 @@ import type { TimetableEntry } from "@outpost/api-client";
 import { useEffect, useState } from "react";
 import { Icon } from "../../ui/outpost";
 import { EntryDialog, Field, listOps, SectionEmpty } from "./form";
+import { useChanged } from "../../app/Dialog";
 import { fmtTime, LIMITS, localNow, newId } from "./lib";
 import type { MissionDraft } from "./useMissionDraft";
 import { useT } from "../../app/i18n";
@@ -127,12 +128,14 @@ function StepDialog({
   const [assigneeId, setAssigneeId] = useState(entry?.assigneeId ?? "");
   const [note, setNote] = useState(entry?.note ?? "");
   const [done, setDone] = useState(entry?.done ?? false);
+  const dirty = useChanged(at, title, waypointId, assigneeId, note, done);
   const validAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at);
   const valid = validAt && !!title.trim();
 
   return (
     <EntryDialog
       title={entry ? tr("editStep") : tr("newStep")}
+      dirty={dirty}
       saveLabel={entry ? tr("saveStep") : tr("addStep")}
       valid={valid}
       onClose={onClose}

@@ -13,6 +13,8 @@ under **Unreleased**.
 
 ### Added
 - Power saving for the Pi (`host/power-save`): Bluetooth and services Outpost doesn't use off, the screen dark after 10 minutes, a USB hard disk spinning down when idle, optionally the LEDs off. The Outpost OS image installs it at the first start (`POWER_SAVE` and `LEDS` in `outpost.conf`); elsewhere `sudo host/power-save/install-power-save.sh`, undone by `uninstall-power-save.sh`. See the new Power page under Operations.
+- Home: a "First steps" checklist for admins after an install (accounts for the team, phones on HTTPS, a map region, books, supplies, a first backup), ticked off by itself and gone once everything is done; **Hide** removes it on that device.
+- Supplies and missions stay readable on an installed app when the Pi is out of reach, like the board and notes.
 
 ### Changed
 - Action needed: update every outpost you sync with. Sync between outposts is now encrypted: each device trusts only the other's own certificate, handed over right after pairing (vouched for by the pairing secret) or at the first sync of devices paired before, over TLS 1.3. An outpost with an older version, or with `TLS=false`, can't sync with this one until it is updated (it is told so); existing pairings keep working without pairing again.
@@ -22,6 +24,11 @@ under **Unreleased**.
 - The Pi is sampled every 15 seconds while nobody has the System screen open (`SAMPLE_IDLE_INTERVAL_MS`), every 2 seconds while someone does (`SAMPLE_INTERVAL_MS`): less work for an idle Pi on battery or solar. The status strip shows values up to 15 seconds old.
 - Less power while idle: the containers and connections list is read every minute instead of every 5 seconds unless the System screen is open; the internet check spreads out to every 15 minutes while offline (a new network connection is checked at once); looking for nearby outposts happens every 15 minutes unless the Sync screen is open or a device with automatic sync is paired; the 24-hour history is saved every 15 minutes. Browsers get the module list pushed instead of asking every 4 seconds, and the status strip asks every 15 seconds (it notices a lost connection to the Pi within 15 seconds).
 - Network is listed with the admin screens in the nav (the bottom of the rail; ADMIN in the phone's menu) instead of with the apps.
+- Deleting, unpairing and blocking ask in Outpost's own dialog, in the app's language and with the action in red, instead of the browser's confirmation box.
+
+### Fixed
+- A form with something typed in it (a board post, a supply, a mission's waypoint, step, person or checklist item) no longer closes on a tap next to it, Escape or the close button without asking whether to discard the changes.
+- A change that fails after you left its screen, or a supply's - and + buttons, now say so in a message instead of failing silently; without a link to the Pi it says "Not saved: no link to the Pi."
 
 ## 0.9.1 (2026-12-06)
 

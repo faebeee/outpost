@@ -158,6 +158,34 @@ a.dash-fig:hover {
   margin: 0;
 }
 
+/* ---------------------------------------------------------- first steps */
+
+.dash-setup {
+  margin-block-start: var(--space-4);
+}
+
+.dash-setup .card-head {
+  flex-wrap: wrap;
+}
+
+.dash-setup-hide {
+  margin-inline-start: auto;
+}
+
+.dash-setup li.is-done .row-title {
+  color: var(--fg2);
+  text-decoration: line-through;
+}
+
+@media (min-width: 1000px) {
+  /* two columns of steps beside each other */
+  .dash-setup .list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+  }
+}
+
 /* ------------------------------------------------------------------ map */
 
 .dash-map-canvas {

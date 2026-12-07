@@ -1,7 +1,7 @@
-/* Outpost's service worker: the app shell offline, and the last-seen board
-   and notes. Built by serviceWorker() in vite.config.ts, which puts VERSION and
-   PRECACHE (every file of the build) in place of the line below. Plain
-   JavaScript: it runs as is, nothing bundles it. */
+/* Outpost's service worker: the app shell offline, and the last-seen board,
+   notes, supplies and missions. Built by serviceWorker() in vite.config.ts,
+   which puts VERSION and PRECACHE (every file of the build) in place of the
+   line below. Plain JavaScript: it runs as is, nothing bundles it. */
 /* global self, caches, fetch, Response, Headers, URL, AbortController, setTimeout, clearTimeout */
 /* __OUTPOST_BUILD__ */
 
@@ -15,8 +15,9 @@ const SAVED = "x-outpost-saved";
 
 /**
  * The API answers kept for offline use: what the frame needs (login state,
- * the module list) and the board and the notes. Nothing else: every other
- * screen needs the Pi anyway.
+ * the module list), the board, the notes, the supplies and the missions:
+ * data every account may read. Nothing else: every other screen needs the
+ * Pi anyway.
  */
 const KEEP = [
   /^\/api\/auth\/state$/,
@@ -26,6 +27,10 @@ const KEEP = [
   /^\/api\/board\/(status|posts)$/,
   /^\/api\/notes$/,
   /^\/api\/notes\/[^/]+$/,
+  // the supplies list and missions: what a phone needs most away from the hotspot
+  /^\/api\/supplies\/(items|status|peers)$/,
+  /^\/api\/missions$/,
+  /^\/api\/missions\/[^/]+$/,
 ];
 
 /** Never the web app (the same list as core's platform/web/web.ts), plus the certificate. */

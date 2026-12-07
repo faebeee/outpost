@@ -3,8 +3,11 @@ import { ActivityStore } from '../../../platform/activity/activity.store';
 import { JournalStore } from '../../../platform/journal/journal.store';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { InstanceService } from '../../../platform/instance/instance.service';
+import { UsersStore } from '../../../platform/auth/users.store';
 import { ModulesService } from '../../../platform/modules/modules.service';
 import { BoardStore } from '../../board/infrastructure/board.store';
+import { ContentDir } from '../../library/infrastructure/content-dir';
+import { RegistryService } from '../../maps/infrastructure/registry.service';
 import { PlacesStore } from '../../maps/infrastructure/places.store';
 import { MissionsStore } from '../../missions/infrastructure/missions.store';
 import { NotesStore } from '../../notes/infrastructure/notes.store';
@@ -13,10 +16,11 @@ import { CollectorService } from '../../system/application/collector.service';
 import { HistoryService } from '../../system/application/history.service';
 import type { SupplyItem } from '../../supplies/domain/supplies.dto';
 import type { MissionSummary } from '../../missions/domain/missions.dto';
-import type { Dashboard, DashboardBoard, DashboardMissions, DashboardSupplies } from '../domain/dashboard.dto';
+import type { Dashboard, DashboardBoard, DashboardMissions, DashboardSetup, DashboardSupplies } from '../domain/dashboard.dto';
 import { attention, type SystemFacts } from './attention';
 import { systemHealth } from './health';
 import { buildLog, LOG_MAX } from './log';
+import { setupSteps } from './setup';
 
 /** Posts, missions and supplies listed per part: a short view. */
 export const POSTS_MAX = 4;
@@ -54,7 +58,26 @@ export class DashboardService {
     private readonly places: PlacesStore,
     private readonly collector: CollectorService,
     private readonly history: HistoryService,
+    private readonly users: UsersStore,
+    private readonly regions: RegistryService,
+    private readonly library: ContentDir,
   ) {}
+
+  /** Home's checklist after an install (admins only: the controller checks). */
+  async setup(): Promise<DashboardSetup> {
+    const installed = (id: string) => this.modules.isInstalled(id);
+    const [regions, books] = await Promise.all([
+      installed('maps') ? this.regions.readAvailable().then((r) => r.length) : null,
+      installed('knowledge') ? this.library.zimFiles().then((f) => f.length) : null,
+    ]);
+    return setupSteps({
+      accounts: this.users.list().length,
+      mapRegions: regions,
+      books,
+      supplyItems: installed('supplies') ? this.supplies.items().length : null,
+      backupMade: this.activity.list({ area: 'system', limit: 500 }).entries.some((e) => e.action === 'system.backup'),
+    });
+  }
 
   get(user: SessionUser | undefined, now = Date.now()): Dashboard {
     const admin = user?.role === 'admin';

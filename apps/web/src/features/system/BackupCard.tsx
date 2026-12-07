@@ -1,6 +1,7 @@
 import { backupCancelRestore, backupRemove, backupStatus, getBackupStatusQueryKey, useBackupStart, useBackupStatus } from "@outpost/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { useConfirm } from "../../app/Dialog";
 import { ago, bytes } from "../../app/format";
 import { formatDate, translate, useT } from "../../app/i18n";
 import { Rich } from "../../app/Rich";
@@ -26,6 +27,7 @@ const dateTime = (ms: number) => formatDate(ms, { dateStyle: "medium", timeStyle
  */
 export function BackupCard() {
   const t = useT(systemMessages);
+  const [confirmEl, confirm] = useConfirm();
   const qc = useQueryClient();
   const status = useBackupStatus({
     query: { refetchInterval: (q) => (q.state.data?.state === "building" ? 1000 : false) },
@@ -33,7 +35,7 @@ export function BackupCard() {
   const refresh = () => void qc.invalidateQueries({ queryKey: getBackupStatusQueryKey() });
   const start = useBackupStart({ mutation: { onSuccess: (s) => qc.setQueryData(getBackupStatusQueryKey(), s) } });
   const remove = useMutation({ mutationFn: () => backupRemove(), onSettled: refresh });
-  const cancelPending = useMutation({ mutationFn: () => backupCancelRestore(), onSettled: refresh });
+  const cancelPending = useMutation({ mutationFn: () => backupCancelRestore(), onSettled: refresh, meta: { toastError: true } });
   const [withFiles, setWithFiles] = useState(false);
   const [restore, setRestore] = useState<Restore>({ step: "idle" });
   const input = useRef<HTMLInputElement>(null);
@@ -110,156 +112,159 @@ export function BackupCard() {
   };
 
   return (
-    <article className="card">
-      <div className="card-head">
-        <h2 className="h2">{t("backupTitle")}</h2>
-      </div>
-      <p className="body-sm fg2">{t("backupIntro")}</p>
-      {b && (
-        <Kv
-          rows={[
-            [t("backupData"), bytes(b.coreBytes)],
-            [t("backupFiles"), bytes(b.filesBytes)],
-            [t("made"), b.state === "ready" && b.createdAt ? `${dateTime(b.createdAt)} · ${ago(b.createdAt / 1000)}` : null],
-            [t("size"), b.state === "ready" && b.size != null ? `${bytes(b.size)}${b.files ? ` · ${t("withFiles")}` : ""}` : null],
-            [
-              t("lastRestore"),
-              last ? (last.ok ? t("restoredOn", { when: dateTime(last.at), made: last.created ? dateTime(last.created) : "?" }) : t("restoreFailedOn", { when: dateTime(last.at) })) : null,
-            ],
-          ]}
-        />
-      )}
-      {building && (
-        <div className="vstack">
-          <Progress ratio={b?.progress ?? 0} />
-          <span className="label">{t("backupMaking", { pct: Math.round((b?.progress ?? 0) * 100) })}</span>
+    <>
+      <article className="card">
+        <div className="card-head">
+          <h2 className="h2">{t("backupTitle")}</h2>
         </div>
-      )}
-      {b?.state === "failed" && (
-        <Banner tone="crit" title={t("noBackup")}>
-          {b.error}
-        </Banner>
-      )}
-      {(start.error || remove.error || status.error) && (
-        <Banner tone="crit" title={t("didNotWork")}>
-          {(start.error ?? remove.error ?? status.error)?.message}
-        </Banner>
-      )}
-      {!building && b && (
-        <label className="check">
-          <input type="checkbox" checked={withFiles} onChange={(e) => setWithFiles(e.target.checked)} />
-          <span className="body-sm">{t("includeFiles", { size: bytes(b.filesBytes) })}</span>
-        </label>
-      )}
-      <div className="update-actions">
-        {b?.state === "ready" && b.fileName && (
-          <a className="btn btn-primary" href="/api/system/backup/download" download={b.fileName}>
-            <Icon name="download" />
-            {t("downloadBackup")}
-          </a>
+        <p className="body-sm fg2">{t("backupIntro")}</p>
+        {b && (
+          <Kv
+            rows={[
+              [t("backupData"), bytes(b.coreBytes)],
+              [t("backupFiles"), bytes(b.filesBytes)],
+              [t("made"), b.state === "ready" && b.createdAt ? `${dateTime(b.createdAt)} · ${ago(b.createdAt / 1000)}` : null],
+              [t("size"), b.state === "ready" && b.size != null ? `${bytes(b.size)}${b.files ? ` · ${t("withFiles")}` : ""}` : null],
+              [
+                t("lastRestore"),
+                last ? (last.ok ? t("restoredOn", { when: dateTime(last.at), made: last.created ? dateTime(last.created) : "?" }) : t("restoreFailedOn", { when: dateTime(last.at) })) : null,
+              ],
+            ]}
+          />
         )}
-        {!building && (
-          <button type="button" className="btn" disabled={start.isPending || !b} onClick={() => start.mutate({ data: { files: withFiles } })}>
-            <Icon name={b?.state === "ready" ? "refresh" : "plus"} />
-            {b?.state === "ready" ? t("makeBackupAgain") : t("makeBackup")}
-          </button>
+        {building && (
+          <div className="vstack">
+            <Progress ratio={b?.progress ?? 0} />
+            <span className="label">{t("backupMaking", { pct: Math.round((b?.progress ?? 0) * 100) })}</span>
+          </div>
         )}
-        {(building || b?.state === "ready") && (
-          <button
-            type="button"
-            className="btn"
-            disabled={remove.isPending}
-            onClick={() => (building || window.confirm(t("confirmDeleteBackup"))) && remove.mutate()}
-          >
-            <Icon name={building ? "close" : "trash"} />
-            {building ? t("cancel") : t("delete")}
-          </button>
+        {b?.state === "failed" && (
+          <Banner tone="crit" title={t("noBackup")}>
+            {b.error}
+          </Banner>
         )}
-      </div>
-      <p className="body-sm fg2 help">{t("backupPrivate")}</p>
+        {(start.error || remove.error || status.error) && (
+          <Banner tone="crit" title={t("didNotWork")}>
+            {(start.error ?? remove.error ?? status.error)?.message}
+          </Banner>
+        )}
+        {!building && b && (
+          <label className="check">
+            <input type="checkbox" checked={withFiles} onChange={(e) => setWithFiles(e.target.checked)} />
+            <span className="body-sm">{t("includeFiles", { size: bytes(b.filesBytes) })}</span>
+          </label>
+        )}
+        <div className="update-actions">
+          {b?.state === "ready" && b.fileName && (
+            <a className="btn btn-primary" href="/api/system/backup/download" download={b.fileName}>
+              <Icon name="download" />
+              {t("downloadBackup")}
+            </a>
+          )}
+          {!building && (
+            <button type="button" className="btn" disabled={start.isPending || !b} onClick={() => start.mutate({ data: { files: withFiles } })}>
+              <Icon name={b?.state === "ready" ? "refresh" : "plus"} />
+              {b?.state === "ready" ? t("makeBackupAgain") : t("makeBackup")}
+            </button>
+          )}
+          {(building || b?.state === "ready") && (
+            <button
+              type="button"
+              className="btn"
+              disabled={remove.isPending}
+              onClick={async () => (building || (await confirm({ message: t("confirmDeleteBackup"), confirm: t("delete") }))) && remove.mutate()}
+            >
+              <Icon name={building ? "close" : "trash"} />
+              {building ? t("cancel") : t("delete")}
+            </button>
+          )}
+        </div>
+        <p className="body-sm fg2 help">{t("backupPrivate")}</p>
 
-      <h3 className="h2 backup-restore">{t("restoreTitle")}</h3>
-      <p className="body-sm fg2">{t("restoreIntro")}</p>
-      {last && !last.ok && (
-        <Banner tone="crit" title={t("restoreFailed")}>
-          {last.error}
-        </Banner>
-      )}
-      {last?.ok && last.warning && (
-        <Banner tone="cau" title={t("restorePartly")}>
-          {last.warning}
-        </Banner>
-      )}
-      {b?.restorePending && restore.step !== "restarting" && (
-        <Banner
-          tone="cau"
-          title={t("restoreWaits")}
-          action={
-            <div className="update-actions">
-              <button type="button" className="btn" disabled={cancelPending.isPending} onClick={() => cancelPending.mutate()}>
+        <h3 className="h2 backup-restore">{t("restoreTitle")}</h3>
+        <p className="body-sm fg2">{t("restoreIntro")}</p>
+        {last && !last.ok && (
+          <Banner tone="crit" title={t("restoreFailed")}>
+            {last.error}
+          </Banner>
+        )}
+        {last?.ok && last.warning && (
+          <Banner tone="cau" title={t("restorePartly")}>
+            {last.warning}
+          </Banner>
+        )}
+        {b?.restorePending && restore.step !== "restarting" && (
+          <Banner
+            tone="cau"
+            title={t("restoreWaits")}
+            action={
+              <div className="update-actions">
+                <button type="button" className="btn" disabled={cancelPending.isPending} onClick={() => cancelPending.mutate()}>
+                  <Icon name="close" />
+                  {t("cancel")}
+                </button>
+              </div>
+            }
+          >
+            {t("restoreWaitsBody")}
+          </Banner>
+        )}
+        {restore.step === "restarting" && (
+          <Banner tone="info" title={t("restoreRestarting")}>
+            {t("restoreRestartingBody")}
+          </Banner>
+        )}
+        {restore.step === "failed" && (
+          <Banner tone="crit" title={t("restoreRefused")}>
+            {restore.error}
+          </Banner>
+        )}
+        {restore.step === "uploading" && (
+          <div className="vstack">
+            <Progress ratio={restore.file.size ? restore.sent / restore.file.size : 0} />
+            <span className="label">{t("restoreUploading", { pct: Math.round((restore.sent / (restore.file.size || 1)) * 100) })}</span>
+          </div>
+        )}
+        {restore.step === "chosen" && (
+          <p className="body-sm">
+            <Rich text={t("restoreChosen", { name: restore.file.name.replace(/\*/g, ""), size: bytes(restore.file.size) })} />
+          </p>
+        )}
+        <div className="update-actions">
+          {restore.step === "chosen" ? (
+            <>
+              <HoldButton label={t("restoreConfirm")} onConfirm={() => upload(restore.file)} />
+              <button type="button" className="btn" onClick={() => setRestore({ step: "idle" })}>
                 <Icon name="close" />
                 {t("cancel")}
               </button>
-            </div>
-          }
-        >
-          {t("restoreWaitsBody")}
-        </Banner>
-      )}
-      {restore.step === "restarting" && (
-        <Banner tone="info" title={t("restoreRestarting")}>
-          {t("restoreRestartingBody")}
-        </Banner>
-      )}
-      {restore.step === "failed" && (
-        <Banner tone="crit" title={t("restoreRefused")}>
-          {restore.error}
-        </Banner>
-      )}
-      {restore.step === "uploading" && (
-        <div className="vstack">
-          <Progress ratio={restore.file.size ? restore.sent / restore.file.size : 0} />
-          <span className="label">{t("restoreUploading", { pct: Math.round((restore.sent / (restore.file.size || 1)) * 100) })}</span>
-        </div>
-      )}
-      {restore.step === "chosen" && (
-        <p className="body-sm">
-          <Rich text={t("restoreChosen", { name: restore.file.name.replace(/\*/g, ""), size: bytes(restore.file.size) })} />
-        </p>
-      )}
-      <div className="update-actions">
-        {restore.step === "chosen" ? (
-          <>
-            <HoldButton label={t("restoreConfirm")} onConfirm={() => upload(restore.file)} />
-            <button type="button" className="btn" onClick={() => setRestore({ step: "idle" })}>
+            </>
+          ) : restore.step === "uploading" ? (
+            <button type="button" className="btn" onClick={() => xhr.current?.abort()}>
               <Icon name="close" />
               {t("cancel")}
             </button>
-          </>
-        ) : restore.step === "uploading" ? (
-          <button type="button" className="btn" onClick={() => xhr.current?.abort()}>
-            <Icon name="close" />
-            {t("cancel")}
-          </button>
-        ) : (
-          <button type="button" className="btn" disabled={restore.step === "restarting" || !b} onClick={() => input.current?.click()}>
-            <Icon name="download" className="i-up" />
-            {t("restoreChoose")}
-          </button>
-        )}
-        <input
-          ref={input}
-          type="file"
-          accept=".zip,application/zip"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) setRestore({ step: "chosen", file });
-            e.target.value = "";
-          }}
-        />
-      </div>
-      {b && !b.canRestart && <p className="body-sm fg2 help">{t("restoreManualRestart")}</p>}
-    </article>
+          ) : (
+            <button type="button" className="btn" disabled={restore.step === "restarting" || !b} onClick={() => input.current?.click()}>
+              <Icon name="download" className="i-up" />
+              {t("restoreChoose")}
+            </button>
+          )}
+          <input
+            ref={input}
+            type="file"
+            accept=".zip,application/zip"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) setRestore({ step: "chosen", file });
+              e.target.value = "";
+            }}
+          />
+        </div>
+        {b && !b.canRestart && <p className="body-sm fg2 help">{t("restoreManualRestart")}</p>}
+      </article>
+      {confirmEl}
+    </>
   );
 }

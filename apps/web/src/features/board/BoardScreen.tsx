@@ -17,7 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { useScrollTarget } from "../../app/target";
 import { useMe } from "../../app/auth";
-import { Dialog } from "../../app/Dialog";
+import { Dialog, useConfirm } from "../../app/Dialog";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon, Illustration } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
@@ -193,6 +193,7 @@ function PostCard({ post: p, target = false, onEdit, onChanged }: { post: BoardP
   });
   const error = update.error ?? remove.error;
   const { isAdmin } = useMe();
+  const [confirmEl, confirm] = useConfirm();
 
   return (
     <li ref={ref} className={`card board-post${p.done ? " is-done" : ""}${p.pinned ? " is-pinned" : ""}${target ? " is-target" : ""}`}>
@@ -254,11 +255,12 @@ function PostCard({ post: p, target = false, onEdit, onChanged }: { post: BoardP
           aria-label={t("deletePost")}
           title={p.canEdit ? t("delete") : t("onlyOwnerDelete")}
           disabled={remove.isPending || !p.canEdit}
-          onClick={() => window.confirm(t("confirmDelete", { title: p.title })) && remove.mutate()}
+          onClick={async () => (await confirm({ message: t("confirmDelete", { title: p.title }), confirm: t("delete") })) && remove.mutate()}
         >
           <Icon name="trash" />
         </button>
       </div>
+      {confirmEl}
       {error && (
         <Banner tone="crit" title={t("didNotWork")}>
           {error.message}
@@ -299,6 +301,8 @@ function PostDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
     <Dialog
       title={p ? t("editPost") : t("newPost")}
       onClose={onClose}
+      // the text is what hurts to lose; kind and name are one tap
+      dirty={title !== (p?.title ?? "") || body !== (p?.body ?? "")}
       onSubmit={() => title.trim() && save.mutate()}
       actions={
         <>

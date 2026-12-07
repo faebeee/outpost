@@ -4198,6 +4198,28 @@
           "dashboard"
         ]
       }
+    },
+    "/api/dashboard/setup": {
+      "get": {
+        "operationId": "dashboardSetup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSetup"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The first steps after an install and which are done (Home's checklist, admins only).",
+        "tags": [
+          "dashboard"
+        ]
+      }
     }
   },
   "info": {
@@ -11293,6 +11315,48 @@
           "board",
           "missions",
           "supplies"
+        ]
+      },
+      "DashboardSetupStep": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made",
+            "enum": [
+              "supplies",
+              "maps",
+              "backup",
+              "accounts",
+              "library"
+            ]
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "number",
+            "description": "how many there are (accounts, regions, books, items; backup 0 or 1)"
+          }
+        },
+        "required": [
+          "id",
+          "done",
+          "count"
+        ]
+      },
+      "DashboardSetup": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardSetupStep"
+            }
+          }
+        },
+        "required": [
+          "steps"
         ]
       },
       "BoardChanged": {

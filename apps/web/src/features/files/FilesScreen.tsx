@@ -14,7 +14,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState, type DragEvent } from "react";
 import { useMe } from "../../app/auth";
-import { PromptDialog } from "../../app/Dialog";
+import { PromptDialog, useConfirm } from "../../app/Dialog";
 import { RowActions } from "../../app/RowActions";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon, Illustration, Progress } from "../../ui/outpost";
@@ -54,6 +54,7 @@ type Dialog = { kind: "folder" } | { kind: "rename"; entry: FileEntry } | { kind
 
 function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpload: number | null }) {
   const t = useT(filesMessages);
+  const [confirmEl, confirm] = useConfirm();
   const origin = useShareOrigin();
   const qc = useQueryClient();
   const listing = useFilesList({ path: path || undefined }, { query: { refetchInterval: 15_000 } });
@@ -101,14 +102,14 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
     pick(e.dataTransfer.files);
   };
 
-  const confirmDelete = (e: FileEntry) => {
+  const confirmDelete = async (e: FileEntry) => {
     const what =
       e.kind === "folder"
         ? e.items
           ? t("deleteFolderItems", { name: e.name, count: e.items })
           : t("deleteFolder", { name: e.name })
         : t("deleteFile", { name: e.name });
-    if (window.confirm(what)) remove.mutate(e);
+    if (await confirm({ message: what, confirm: t("delete") })) remove.mutate(e);
   };
 
   const entries = listing.data?.entries ?? [];
@@ -116,167 +117,170 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
   const target = file ? entries.find((e) => e.kind === "file" && e.name === file) : undefined;
 
   return (
-    <div
-      className={`files vstack${dragging ? " is-dragging" : ""}`}
-      onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes("Files")) return;
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={(e) => {
-        if (e.currentTarget === e.target) setDragging(false);
-      }}
-      onDrop={onDrop}
-    >
-      {target?.url && (
-        <Banner
-          tone="info"
-          title={target.name}
-          action={
-            <a className="btn btn-primary" href={`${target.url}?download=true`} download={target.name}>
-              <Icon name="download" />
-              {t("download")}
-            </a>
-          }
-        >
-          {t("pointed", { size: bytes(target.size) })}
-        </Banner>
-      )}
-      {file && listing.isSuccess && !target && (
-        <Banner tone="info" title={t("notFound")}>
-          {t("notFoundBody", { name: file })}
-        </Banner>
-      )}
-      <div className="files-bar">
-        <Crumbs path={path} />
-        <div className="files-buttons">
-          <button type="button" className="btn" onClick={() => setDialog({ kind: "folder" })}>
-            <Icon name="plus" />
-            {t("folder")}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={() => input.current?.click()}>
+    <>
+      <div
+        className={`files vstack${dragging ? " is-dragging" : ""}`}
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget === e.target) setDragging(false);
+        }}
+        onDrop={onDrop}
+      >
+        {target?.url && (
+          <Banner
+            tone="info"
+            title={target.name}
+            action={
+              <a className="btn btn-primary" href={`${target.url}?download=true`} download={target.name}>
+                <Icon name="download" />
+                {t("download")}
+              </a>
+            }
+          >
+            {t("pointed", { size: bytes(target.size) })}
+          </Banner>
+        )}
+        {file && listing.isSuccess && !target && (
+          <Banner tone="info" title={t("notFound")}>
+            {t("notFoundBody", { name: file })}
+          </Banner>
+        )}
+        <div className="files-bar">
+          <Crumbs path={path} />
+          <div className="files-buttons">
+            <button type="button" className="btn" onClick={() => setDialog({ kind: "folder" })}>
+              <Icon name="plus" />
+              {t("folder")}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => input.current?.click()}>
+              <Icon name="download" className="i-up" />
+              {t("upload")}
+            </button>
+            <input
+              ref={input}
+              type="file"
+              multiple
+              hidden
+              onChange={(e) => {
+                pick(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </div>
+        </div>
+
+        <Uploads uploads={uploads} onOverwrite={overwrite} onCancel={cancel} onClear={clear} />
+
+        {listing.error && (
+          <Banner
+            tone={listing.error.status === 404 ? "info" : "crit"}
+            title={listing.error.status === 404 ? t("gone") : t("readFailed")}
+            action={
+              <Link to="/files" className="btn">
+                {t("top")}
+              </Link>
+            }
+          >
+            {listing.error.message}
+          </Banner>
+        )}
+        {remove.error && (
+          <Banner tone="crit" title={t("deleteFailed")}>
+            {remove.error.message}
+          </Banner>
+        )}
+
+        {listing.isSuccess && entries.length === 0 ? (
+          <div className="empty">
+            {path ? <Icon name="folder" /> : <Illustration name="files" />}
+            <p className="empty-title">{path ? t("emptyFolder") : t("nothingShared")}</p>
+            <p>{t("emptyBody")}</p>
+          </div>
+        ) : (
+          <ul className="list files-list" aria-busy={listing.isFetching}>
+            {entries.map((e) => (
+              <li key={e.path} className={e === target ? "is-target" : undefined}>
+                <div className="row-actions">
+                  <EntryLink e={e} />
+                  <RowActions
+                    title={e.name}
+                    actions={[
+                      !!e.url && { key: "dl", icon: "download", label: t("download"), name: t("downloadName", { name: e.name }), href: `${e.url}?download=true`, download: e.name },
+                      e.kind === "file" && {
+                        key: "qr",
+                        icon: "qr",
+                        label: t("qr"),
+                        name: t("qrName", { name: e.name }),
+                        title: t("qrTitle"),
+                        onClick: () => setDialog({ kind: "qr", entry: e }),
+                      },
+                      { key: "rename", icon: "edit", label: t("rename"), name: t("renameName", { name: e.name }), onClick: () => setDialog({ kind: "rename", entry: e }) },
+                      {
+                        key: "delete",
+                        icon: "trash",
+                        label: t("delete"),
+                        name: t("deleteName", { name: e.name }),
+                        crit: true,
+                        disabled: remove.isPending,
+                        onClick: () => confirmDelete(e),
+                      },
+                    ]}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {dragging && (
+          <div className="files-drop" aria-hidden="true">
             <Icon name="download" className="i-up" />
-            {t("upload")}
-          </button>
-          <input
-            ref={input}
-            type="file"
-            multiple
-            hidden
-            onChange={(e) => {
-              pick(e.target.files);
-              e.target.value = "";
-            }}
+            <span>{t("dropTo", { where: path ? `“${path.split("/").pop()}”` : t("topFolder") })}</span>
+          </div>
+        )}
+
+        {dialog?.kind === "folder" && (
+          <PromptDialog
+            title={t("newFolder")}
+            label={t("name")}
+            confirm={t("create")}
+            maxLength={255}
+            busy={change.isPending}
+            error={change.error?.message}
+            onDone={(name) => (name ? change.mutate({ kind: "folder", name }) : (setDialog(null), change.reset()))}
           />
-        </div>
+        )}
+        {dialog?.kind === "rename" && (
+          <PromptDialog
+            title={dialog.entry.kind === "folder" ? t("renameFolder") : t("renameFile")}
+            label={t("newName")}
+            initial={dialog.entry.name}
+            confirm={t("rename")}
+            maxLength={255}
+            busy={change.isPending}
+            error={change.error?.message}
+            onDone={(name) =>
+              name ? change.mutate({ kind: "rename", entry: dialog.entry, name }) : (setDialog(null), change.reset())
+            }
+          />
+        )}
+        {dialog?.kind === "qr" && (
+          <QrDialog
+            title={dialog.entry.name}
+            text={`${origin}/files?${new URLSearchParams({ ...(path ? { path } : {}), file: dialog.entry.name })}`}
+            label={t("qrLabel", { name: dialog.entry.name })}
+            onClose={() => setDialog(null)}
+          >
+            {t("qrBody")}
+          </QrDialog>
+        )}
       </div>
-
-      <Uploads uploads={uploads} onOverwrite={overwrite} onCancel={cancel} onClear={clear} />
-
-      {listing.error && (
-        <Banner
-          tone={listing.error.status === 404 ? "info" : "crit"}
-          title={listing.error.status === 404 ? t("gone") : t("readFailed")}
-          action={
-            <Link to="/files" className="btn">
-              {t("top")}
-            </Link>
-          }
-        >
-          {listing.error.message}
-        </Banner>
-      )}
-      {remove.error && (
-        <Banner tone="crit" title={t("deleteFailed")}>
-          {remove.error.message}
-        </Banner>
-      )}
-
-      {listing.isSuccess && entries.length === 0 ? (
-        <div className="empty">
-          {path ? <Icon name="folder" /> : <Illustration name="files" />}
-          <p className="empty-title">{path ? t("emptyFolder") : t("nothingShared")}</p>
-          <p>{t("emptyBody")}</p>
-        </div>
-      ) : (
-        <ul className="list files-list" aria-busy={listing.isFetching}>
-          {entries.map((e) => (
-            <li key={e.path} className={e === target ? "is-target" : undefined}>
-              <div className="row-actions">
-                <EntryLink e={e} />
-                <RowActions
-                  title={e.name}
-                  actions={[
-                    !!e.url && { key: "dl", icon: "download", label: t("download"), name: t("downloadName", { name: e.name }), href: `${e.url}?download=true`, download: e.name },
-                    e.kind === "file" && {
-                      key: "qr",
-                      icon: "qr",
-                      label: t("qr"),
-                      name: t("qrName", { name: e.name }),
-                      title: t("qrTitle"),
-                      onClick: () => setDialog({ kind: "qr", entry: e }),
-                    },
-                    { key: "rename", icon: "edit", label: t("rename"), name: t("renameName", { name: e.name }), onClick: () => setDialog({ kind: "rename", entry: e }) },
-                    {
-                      key: "delete",
-                      icon: "trash",
-                      label: t("delete"),
-                      name: t("deleteName", { name: e.name }),
-                      crit: true,
-                      disabled: remove.isPending,
-                      onClick: () => confirmDelete(e),
-                    },
-                  ]}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {dragging && (
-        <div className="files-drop" aria-hidden="true">
-          <Icon name="download" className="i-up" />
-          <span>{t("dropTo", { where: path ? `“${path.split("/").pop()}”` : t("topFolder") })}</span>
-        </div>
-      )}
-
-      {dialog?.kind === "folder" && (
-        <PromptDialog
-          title={t("newFolder")}
-          label={t("name")}
-          confirm={t("create")}
-          maxLength={255}
-          busy={change.isPending}
-          error={change.error?.message}
-          onDone={(name) => (name ? change.mutate({ kind: "folder", name }) : (setDialog(null), change.reset()))}
-        />
-      )}
-      {dialog?.kind === "rename" && (
-        <PromptDialog
-          title={dialog.entry.kind === "folder" ? t("renameFolder") : t("renameFile")}
-          label={t("newName")}
-          initial={dialog.entry.name}
-          confirm={t("rename")}
-          maxLength={255}
-          busy={change.isPending}
-          error={change.error?.message}
-          onDone={(name) =>
-            name ? change.mutate({ kind: "rename", entry: dialog.entry, name }) : (setDialog(null), change.reset())
-          }
-        />
-      )}
-      {dialog?.kind === "qr" && (
-        <QrDialog
-          title={dialog.entry.name}
-          text={`${origin}/files?${new URLSearchParams({ ...(path ? { path } : {}), file: dialog.entry.name })}`}
-          label={t("qrLabel", { name: dialog.entry.name })}
-          onClose={() => setDialog(null)}
-        >
-          {t("qrBody")}
-        </QrDialog>
-      )}
-    </div>
+      {confirmEl}
+    </>
   );
 }
 

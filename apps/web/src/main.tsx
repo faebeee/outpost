@@ -7,6 +7,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { toastUnseenError, trackMutationObservers } from "./app/mutationErrors";
 import { startPwa } from "./app/pwa";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
@@ -23,7 +24,12 @@ const onError = (err: unknown) => {
 
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError }),
-  mutationCache: new MutationCache({ onError }),
+  mutationCache: new MutationCache({
+    onError: (err, _vars, _ctx, mutation) => {
+      onError(err);
+      toastUnseenError(err, mutation);
+    },
+  }),
   defaultOptions: {
     queries: {
       // everything is on the LAN: retry quickly, but not forever
@@ -32,6 +38,8 @@ const queryClient: QueryClient = new QueryClient({
     },
   },
 });
+
+trackMutationObservers(queryClient.getMutationCache());
 
 const router = createRouter({
   routeTree,

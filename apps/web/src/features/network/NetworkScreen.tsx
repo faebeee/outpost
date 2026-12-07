@@ -11,6 +11,7 @@ import {
   type NetworkStatus,
 } from "@outpost/api-client";
 import { toast } from "@outpost/ui/outpost.js";
+import { useConfirm } from "../../app/Dialog";
 import { ago, bytes } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState, type ReactNode } from "react";
@@ -258,6 +259,7 @@ function DeviceRow({ c, open, onToggle }: { c: HotspotClient; open: boolean; onT
 /** Name / block / unblock / forget (admins only, like module start/stop). */
 function DeviceActions({ c }: { c: HotspotClient }) {
   const t = useT(networkMessages);
+  const [confirmEl, confirm] = useConfirm();
   const qc = useQueryClient();
   const { isAdmin } = useMe();
   const [name, setName] = useState(c.name ?? "");
@@ -280,87 +282,86 @@ function DeviceActions({ c }: { c: HotspotClient }) {
     onSettled: refresh,
   });
 
-  const block = () => {
-    if (
-      c.you &&
-      !window.confirm(t("blockSelf"))
-    )
-      return;
+  const block = async () => {
+    if (c.you && !(await confirm({ message: t("blockSelf"), confirm: t("block") }))) return;
     action.mutate("block");
   };
 
   return (
-    <div className="net-actions vstack">
-      <form
-        className="net-buttons"
-        onSubmit={(e) => {
-          e.preventDefault();
-          rename.mutate();
-        }}
-      >
-        <div className="field net-note">
-          <label className="label" htmlFor={`name-${c.mac}`}>
-            {t("name")}
-          </label>
-          <input
-            id={`name-${c.mac}`}
-            className="input"
-            maxLength={40}
-            placeholder={c.hostname ?? t("namePlaceholder")}
-            value={name}
-            disabled={!isAdmin}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <button type="submit" className="btn" disabled={!isAdmin || rename.isPending || name.trim() === (c.name ?? "")}>
-          <Icon name="edit" />
-          {name.trim() || !c.name ? t("saveName") : t("removeName")}
-        </button>
-      </form>
-      {c.blocked ? (
-        <div className="net-buttons">
-          <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate("unblock")}>
-            <Icon name="ok" />
-            {t("unblock")}
-          </button>
-        </div>
-      ) : (
-        <div className="net-buttons">
+    <>
+      <div className="net-actions vstack">
+        <form
+          className="net-buttons"
+          onSubmit={(e) => {
+            e.preventDefault();
+            rename.mutate();
+          }}
+        >
           <div className="field net-note">
-            <label className="label" htmlFor={`note-${c.mac}`}>
-              {t("note")}
+            <label className="label" htmlFor={`name-${c.mac}`}>
+              {t("name")}
             </label>
             <input
-              id={`note-${c.mac}`}
+              id={`name-${c.mac}`}
               className="input"
-              maxLength={100}
-              placeholder={t("notePlaceholder")}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
+              maxLength={40}
+              placeholder={c.hostname ?? t("namePlaceholder")}
+              value={name}
+              disabled={!isAdmin}
+              onChange={(e) => setName(e.target.value)}
             />
           </div>
-          <button type="button" className="btn btn-crit" disabled={action.isPending} onClick={block}>
-            <Icon name="power" />
-            {t("block")}
+          <button type="submit" className="btn" disabled={!isAdmin || rename.isPending || name.trim() === (c.name ?? "")}>
+            <Icon name="edit" />
+            {name.trim() || !c.name ? t("saveName") : t("removeName")}
           </button>
-          {!c.connected && (
-            <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate("forget")}>
-              <Icon name="trash" />
-              {t("forget")}
+        </form>
+        {c.blocked ? (
+          <div className="net-buttons">
+            <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate("unblock")}>
+              <Icon name="ok" />
+              {t("unblock")}
             </button>
-          )}
-        </div>
-      )}
-      {rename.error && (
-        <Banner tone="crit" title={t("nameNotSaved")}>
-          {rename.error.message}
-        </Banner>
-      )}
-      {action.error && (
-        <Banner tone="crit" title={t("didNotWork")}>
-          {action.error.message}
-        </Banner>
-      )}
-    </div>
+          </div>
+        ) : (
+          <div className="net-buttons">
+            <div className="field net-note">
+              <label className="label" htmlFor={`note-${c.mac}`}>
+                {t("note")}
+              </label>
+              <input
+                id={`note-${c.mac}`}
+                className="input"
+                maxLength={100}
+                placeholder={t("notePlaceholder")}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </div>
+            <button type="button" className="btn btn-crit" disabled={action.isPending} onClick={block}>
+              <Icon name="power" />
+              {t("block")}
+            </button>
+            {!c.connected && (
+              <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate("forget")}>
+                <Icon name="trash" />
+                {t("forget")}
+              </button>
+            )}
+          </div>
+        )}
+        {rename.error && (
+          <Banner tone="crit" title={t("nameNotSaved")}>
+            {rename.error.message}
+          </Banner>
+        )}
+        {action.error && (
+          <Banner tone="crit" title={t("didNotWork")}>
+            {action.error.message}
+          </Banner>
+        )}
+      </div>
+      {confirmEl}
+    </>
   );
 }

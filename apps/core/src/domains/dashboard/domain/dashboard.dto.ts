@@ -181,6 +181,23 @@ export class DashboardSupplies {
   urgent!: SupplyItem[];
 }
 
+export const SETUP_STEPS = ['accounts', 'maps', 'library', 'supplies', 'backup'] as const;
+export type SetupStepId = (typeof SETUP_STEPS)[number];
+
+/** One first step after an install. */
+export class DashboardSetupStep {
+  /** accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made */
+  id!: SetupStepId;
+  done!: boolean;
+  /** how many there are (accounts, regions, books, items; backup 0 or 1) */
+  count!: number;
+}
+
+/** The first steps after an install (admins only); a module not installed has no step. */
+export class DashboardSetup {
+  steps!: DashboardSetupStep[];
+}
+
 /** The home screen's digest. A part is null when its screen isn't there (not installed, or admins only). */
 export class Dashboard {
   /** this outpost's name (as other outposts see it) */

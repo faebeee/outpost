@@ -17,7 +17,7 @@ import { toast, utcDateTime } from "@outpost/ui/outpost.js";
 import { ago } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
-import { Dialog } from "../../app/Dialog";
+import { Dialog, useConfirm } from "../../app/Dialog";
 import { Badge, Banner, Icon, Illustration } from "../../ui/outpost";
 import { countdown, formatCode, profileSummary } from "./lib";
 import { PreviewDialog } from "./PreviewDialog";
@@ -49,6 +49,7 @@ export function Peers({ peers, busy, onSharing }: { peers: PeerView[]; busy: boo
 
 function PeerCard({ peer: p, busy, primary, onSharing }: { peer: PeerView; busy: boolean; primary: boolean; onSharing: () => void }) {
   const t = useT(syncMessages);
+  const [confirmEl, confirm] = useConfirm();
   const qc = useQueryClient();
   const applyRun = useApplyRun();
   const [previewing, setPreviewing] = useState(false);
@@ -74,102 +75,105 @@ function PeerCard({ peer: p, busy, primary, onSharing }: { peer: PeerView; busy:
   const error = remove.error ?? exp.error ?? auto.error;
 
   return (
-    <li className="card sync-peer">
-      <div className="card-head">
-        <div className="row-main">
-          <h3 className="h2">{p.name}</h3>
-          <span className="mono body-sm fg2">
-            {p.url.replace(/^https?:\/\//, "")}
-            {p.nearby && (
-              <>
-                {" "}
-                <Badge state="ok" className="badge-sm">
-                  {t("nearbyNow")}
-                </Badge>
-              </>
-            )}
-          </span>
-        </div>
-        <span className="label" title={utcDateTime(p.pairedAt)}>
-          {t("pairedAgo", { age: ago(p.pairedAt / 1000) })}
-        </span>
-      </div>
-
-      <div className="sync-last">
-        {last ? (
-          <>
-            <span className="status">
-              <span className={`led ${last.ok ? "led-ok" : "led-crit"}`} aria-hidden="true" />
-              {last.ok ? t(last.auto ? "syncedAuto" : "synced") : t(last.auto ? "failedAuto" : "failed")} ·{" "}
-              <span title={utcDateTime(last.at)}>{ago(last.at / 1000)}</span>
+    <>
+      <li className="card sync-peer">
+        <div className="card-head">
+          <div className="row-main">
+            <h3 className="h2">{p.name}</h3>
+            <span className="mono body-sm fg2">
+              {p.url.replace(/^https?:\/\//, "")}
+              {p.nearby && (
+                <>
+                  {" "}
+                  <Badge state="ok" className="badge-sm">
+                    {t("nearbyNow")}
+                  </Badge>
+                </>
+              )}
             </span>
-            <span className="body-sm fg2">{last.ok ? last.summary || t("nothingNew") : last.error}</span>
-          </>
-        ) : (
-          <span className="status">
-            <span className="led led-off" aria-hidden="true" />
-            {t("neverSynced")}
-          </span>
-        )}
-      </div>
-      <p className="body-sm fg2 sync-profile-line">{profileSummary(p.profile)}</p>
-
-      <div className="switch-row sync-auto">
-        <button
-          type="button"
-          className="switch"
-          role="switch"
-          aria-checked={autoOn}
-          aria-labelledby={`auto-${p.id}`}
-          disabled={auto.isPending}
-          onClick={() => auto.mutate(!autoOn)}
-        />
-        <div className="row-main">
-          <span className="row-title" id={`auto-${p.id}`}>
-            {t("syncAuto")}
-          </span>
-          <span className="row-meta body-sm fg2">
-            {autoOn
-              ? `${t("autoOn", { name: p.name })} ${p.lastSeen ? t("lastSeen", { age: ago(p.lastSeen / 1000) }) : t("notSeen")}`
-              : t("autoOff")}
+          </div>
+          <span className="label" title={utcDateTime(p.pairedAt)}>
+            {t("pairedAgo", { age: ago(p.pairedAt / 1000) })}
           </span>
         </div>
-      </div>
 
-      {error && (
-        <Banner tone="crit" title={t("didNotWork")}>
-          {error.message}
-        </Banner>
-      )}
+        <div className="sync-last">
+          {last ? (
+            <>
+              <span className="status">
+                <span className={`led ${last.ok ? "led-ok" : "led-crit"}`} aria-hidden="true" />
+                {last.ok ? t(last.auto ? "syncedAuto" : "synced") : t(last.auto ? "failedAuto" : "failed")} ·{" "}
+                <span title={utcDateTime(last.at)}>{ago(last.at / 1000)}</span>
+              </span>
+              <span className="body-sm fg2">{last.ok ? last.summary || t("nothingNew") : last.error}</span>
+            </>
+          ) : (
+            <span className="status">
+              <span className="led led-off" aria-hidden="true" />
+              {t("neverSynced")}
+            </span>
+          )}
+        </div>
+        <p className="body-sm fg2 sync-profile-line">{profileSummary(p.profile)}</p>
 
-      <div className="sync-peer-actions">
-        <button type="button" className={`btn${primary ? " btn-primary" : ""}`} disabled={busy} onClick={() => setPreviewing(true)}>
-          <Icon name="refresh" />
-          {busy ? t("busy") : t("syncNow")}
-        </button>
-        <button type="button" className="btn" onClick={onSharing}>
-          <Icon name="sliders" />
-          {t("sharing")}
-        </button>
-        <button type="button" className="btn" disabled={busy || exp.isPending} onClick={() => exp.mutate()}>
-          <Icon name="download" />
-          {t("exportFor", { name: p.name })}
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          disabled={busy || remove.isPending}
-          onClick={() =>
-            window.confirm(t("unpairConfirm", { name: p.name })) && remove.mutate()
-          }
-        >
-          <Icon name="trash" />
-          {t("unpair")}
-        </button>
-      </div>
+        <div className="switch-row sync-auto">
+          <button
+            type="button"
+            className="switch"
+            role="switch"
+            aria-checked={autoOn}
+            aria-labelledby={`auto-${p.id}`}
+            disabled={auto.isPending}
+            onClick={() => auto.mutate(!autoOn)}
+          />
+          <div className="row-main">
+            <span className="row-title" id={`auto-${p.id}`}>
+              {t("syncAuto")}
+            </span>
+            <span className="row-meta body-sm fg2">
+              {autoOn
+                ? `${t("autoOn", { name: p.name })} ${p.lastSeen ? t("lastSeen", { age: ago(p.lastSeen / 1000) }) : t("notSeen")}`
+                : t("autoOff")}
+            </span>
+          </div>
+        </div>
 
-      {previewing && <PeerPreview peer={p} busy={busy} onClose={() => setPreviewing(false)} />}
-    </li>
+        {error && (
+          <Banner tone="crit" title={t("didNotWork")}>
+            {error.message}
+          </Banner>
+        )}
+
+        <div className="sync-peer-actions">
+          <button type="button" className={`btn${primary ? " btn-primary" : ""}`} disabled={busy} onClick={() => setPreviewing(true)}>
+            <Icon name="refresh" />
+            {busy ? t("busy") : t("syncNow")}
+          </button>
+          <button type="button" className="btn" onClick={onSharing}>
+            <Icon name="sliders" />
+            {t("sharing")}
+          </button>
+          <button type="button" className="btn" disabled={busy || exp.isPending} onClick={() => exp.mutate()}>
+            <Icon name="download" />
+            {t("exportFor", { name: p.name })}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={busy || remove.isPending}
+            onClick={() =>
+              void confirm({ message: t("unpairConfirm", { name: p.name }), confirm: t("unpair") }).then((ok) => ok && remove.mutate())
+            }
+          >
+            <Icon name="trash" />
+            {t("unpair")}
+          </button>
+        </div>
+
+        {previewing && <PeerPreview peer={p} busy={busy} onClose={() => setPreviewing(false)} />}
+      </li>
+      {confirmEl}
+    </>
   );
 }
 

@@ -20,7 +20,7 @@ import { ago } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { useScrollTarget } from "../../app/target";
-import { Dialog } from "../../app/Dialog";
+import { Dialog, useChanged, useConfirm } from "../../app/Dialog";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon, Illustration, Progress } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
@@ -350,7 +350,11 @@ function ItemRow({
   onChanged: () => void;
 }) {
   const ref = useScrollTarget<HTMLLIElement>(target);
-  const adjust = useMutation({ mutationFn: (delta: number) => suppliesAdjust(i.id, { delta }), onSettled: onChanged });
+  const adjust = useMutation({
+    mutationFn: (delta: number) => suppliesAdjust(i.id, { delta }),
+    onSettled: onChanged,
+    meta: { toastError: true },
+  });
   const meta = [i.location, expiryText(t, i), i.minimum != null ? t("min", { n: num(i.minimum) }) : null].filter(Boolean);
   return (
     <li ref={ref} className={target ? "is-target" : undefined}>
@@ -411,6 +415,8 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
   const [note, setNote] = useState(i?.note ?? "");
   const id = useId();
   const f = (k: string) => `${id}-${k}`;
+  const [confirmEl, confirm] = useConfirm();
+  const dirty = useChanged(name, category, quantity, unit, minimum, expires, location, note);
 
   const qty = parseNumber(quantity) ?? 0;
   const min = parseNumber(minimum);
@@ -449,6 +455,7 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
     <Dialog
       title={i ? t("editItem") : t("addItem")}
       onClose={onClose}
+      dirty={dirty}
       scroll
       onSubmit={() => !invalid && save.mutate()}
       actions={
@@ -458,7 +465,7 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
               type="button"
               className="btn btn-crit supplies-delete"
               disabled={remove.isPending}
-              onClick={() => window.confirm(t("confirmDelete", { name: i.name })) && remove.mutate()}
+              onClick={async () => (await confirm({ message: t("confirmDelete", { name: i.name }), confirm: t("delete") })) && remove.mutate()}
             >
               <Icon name="trash" />
               {t("delete")}
@@ -559,6 +566,7 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
           {(save.error ?? remove.error)!.message}
         </Banner>
       )}
+      {confirmEl}
     </Dialog>
   );
 }
@@ -570,6 +578,7 @@ function SettingsDialog({ settings, onClose, onSaved }: { settings: SuppliesSett
   const [target, setTarget] = useState(String(settings.targetDays));
   const [warn, setWarn] = useState(String(settings.expiryWarningDays));
   const id = useId();
+  const dirty = useChanged(people, litres, target, warn);
   const values = {
     people: parseNumber(people),
     waterLitresPerDay: parseNumber(litres),
@@ -614,6 +623,7 @@ function SettingsDialog({ settings, onClose, onSaved }: { settings: SuppliesSett
     <Dialog
       title={t("household")}
       onClose={onClose}
+      dirty={dirty}
       onSubmit={() => !invalid && save.mutate()}
       actions={
         <>

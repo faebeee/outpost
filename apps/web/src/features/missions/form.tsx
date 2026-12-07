@@ -81,11 +81,14 @@ export function EntryDialog({
   onSave,
   onDelete,
   onClose,
+  dirty = false,
   children,
 }: {
   title: string;
   saveLabel: string;
   valid: boolean;
+  /** an entry was typed or changed: closing asks first (useChanged) */
+  dirty?: boolean;
   onSave: () => void;
   onDelete?: () => void;
   onClose: () => void;
@@ -96,6 +99,7 @@ export function EntryDialog({
     <Dialog
       title={title}
       onClose={onClose}
+      dirty={dirty}
       scroll
       onSubmit={() => {
         if (!valid) return;

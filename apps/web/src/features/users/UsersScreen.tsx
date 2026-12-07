@@ -16,7 +16,7 @@ import { ago } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useMe } from "../../app/auth";
-import { Dialog } from "../../app/Dialog";
+import { Dialog, useConfirm } from "../../app/Dialog";
 import { RowActions } from "../../app/RowActions";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon } from "../../ui/outpost";
@@ -80,6 +80,7 @@ type Editing = { kind: "add" } | { kind: "password"; account: Account } | { kind
 
 function Accounts() {
   const t = useT(usersMessages);
+  const [confirmEl, confirm] = useConfirm();
   const qc = useQueryClient();
   const { user: me } = useMe();
   const list = useUsersList();
@@ -99,105 +100,108 @@ function Accounts() {
   const accounts = list.data ?? [];
 
   return (
-    <div className="users vstack">
-      <div className="users-bar">
-        <p className="body-sm fg2">
-          <Rich text={t("intro")} />
-        </p>
-        <button type="button" className="btn btn-primary" onClick={() => setEditing({ kind: "add" })}>
-          <Icon name="plus" />
-          {t("addUser")}
-        </button>
-      </div>
+    <>
+      <div className="users vstack">
+        <div className="users-bar">
+          <p className="body-sm fg2">
+            <Rich text={t("intro")} />
+          </p>
+          <button type="button" className="btn btn-primary" onClick={() => setEditing({ kind: "add" })}>
+            <Icon name="plus" />
+            {t("addUser")}
+          </button>
+        </div>
 
-      {list.error && (
-        <Banner tone="crit" title={t("loadFailed")}>
-          {list.error.message}
-        </Banner>
-      )}
-      {error && (
-        <Banner tone="crit" title={t("didNotWork")}>
-          {error.message}
-        </Banner>
-      )}
+        {list.error && (
+          <Banner tone="crit" title={t("loadFailed")}>
+            {list.error.message}
+          </Banner>
+        )}
+        {error && (
+          <Banner tone="crit" title={t("didNotWork")}>
+            {error.message}
+          </Banner>
+        )}
 
-      <ul className="list users-list">
-        {accounts.map((a) => (
-          <li key={a.id}>
-            <div className="row-actions">
-              <div className="row static has-mono">
-                <span className="monogram" aria-hidden="true">
-                  {a.username.slice(0, 2).toUpperCase()}
-                </span>
-                <span className="row-main">
-                  <span className="row-title">
-                    {a.username}
-                    {a.id === me.id && <span className="users-you label">{t("you")}</span>}
+        <ul className="list users-list">
+          {accounts.map((a) => (
+            <li key={a.id}>
+              <div className="row-actions">
+                <div className="row static has-mono">
+                  <span className="monogram" aria-hidden="true">
+                    {a.username.slice(0, 2).toUpperCase()}
                   </span>
-                  <span className="row-meta">{a.createdAt ? t("added", { age: ago(a.createdAt) }) : ""}</span>
-                </span>
-                <Badge state={a.role === "admin" ? "info" : "off"} className="badge-sm">
-                  {a.role === "admin" ? t("admin") : t("user")}
-                </Badge>
+                  <span className="row-main">
+                    <span className="row-title">
+                      {a.username}
+                      {a.id === me.id && <span className="users-you label">{t("you")}</span>}
+                    </span>
+                    <span className="row-meta">{a.createdAt ? t("added", { age: ago(a.createdAt) }) : ""}</span>
+                  </span>
+                  <Badge state={a.role === "admin" ? "info" : "off"} className="badge-sm">
+                    {a.role === "admin" ? t("admin") : t("user")}
+                  </Badge>
+                </div>
+                <RowActions
+                  title={a.username}
+                  actions={[
+                    {
+                      key: "role",
+                      icon: "users",
+                      label: a.role === "admin" ? t("makeUser") : t("makeAdmin"),
+                      name: t("roleOf", { name: a.username }),
+                      disabled: change.isPending,
+                      onClick: () => change.mutate({ a, role: a.role === "admin" ? "user" : "admin" }),
+                      inline: (
+                        <select
+                          className="select users-role"
+                          aria-label={t("roleOf", { name: a.username })}
+                          value={a.role}
+                          disabled={change.isPending}
+                          onChange={(e) => change.mutate({ a, role: e.target.value as "admin" | "user" })}
+                        >
+                          <option value="user">{t("user")}</option>
+                          <option value="admin">{t("admin")}</option>
+                        </select>
+                      ),
+                    },
+                    {
+                      key: "logins",
+                      icon: "list",
+                      label: t("logins"),
+                      name: t("whereLogged", { name: a.username }),
+                      onClick: () => setEditing({ kind: "logins", account: a }),
+                    },
+                    {
+                      key: "password",
+                      icon: "edit",
+                      label: t("newPassword"),
+                      name: t("newPasswordFor", { name: a.username }),
+                      onClick: () => setEditing({ kind: "password", account: a }),
+                    },
+                    {
+                      key: "delete",
+                      icon: "trash",
+                      label: t("delete"),
+                      name: t("deleteName", { name: a.username }),
+                      title: a.id === me.id ? t("cantDeleteSelf") : undefined,
+                      crit: true,
+                      disabled: a.id === me.id || remove.isPending,
+                      onClick: async () => (await confirm({ message: t("confirmDelete", { name: a.username }), confirm: t("delete") })) && remove.mutate(a),
+                    },
+                  ]}
+                />
               </div>
-              <RowActions
-                title={a.username}
-                actions={[
-                  {
-                    key: "role",
-                    icon: "users",
-                    label: a.role === "admin" ? t("makeUser") : t("makeAdmin"),
-                    name: t("roleOf", { name: a.username }),
-                    disabled: change.isPending,
-                    onClick: () => change.mutate({ a, role: a.role === "admin" ? "user" : "admin" }),
-                    inline: (
-                      <select
-                        className="select users-role"
-                        aria-label={t("roleOf", { name: a.username })}
-                        value={a.role}
-                        disabled={change.isPending}
-                        onChange={(e) => change.mutate({ a, role: e.target.value as "admin" | "user" })}
-                      >
-                        <option value="user">{t("user")}</option>
-                        <option value="admin">{t("admin")}</option>
-                      </select>
-                    ),
-                  },
-                  {
-                    key: "logins",
-                    icon: "list",
-                    label: t("logins"),
-                    name: t("whereLogged", { name: a.username }),
-                    onClick: () => setEditing({ kind: "logins", account: a }),
-                  },
-                  {
-                    key: "password",
-                    icon: "edit",
-                    label: t("newPassword"),
-                    name: t("newPasswordFor", { name: a.username }),
-                    onClick: () => setEditing({ kind: "password", account: a }),
-                  },
-                  {
-                    key: "delete",
-                    icon: "trash",
-                    label: t("delete"),
-                    name: t("deleteName", { name: a.username }),
-                    title: a.id === me.id ? t("cantDeleteSelf") : undefined,
-                    crit: true,
-                    disabled: a.id === me.id || remove.isPending,
-                    onClick: () => window.confirm(t("confirmDelete", { name: a.username })) && remove.mutate(a),
-                  },
-                ]}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
 
-      {editing?.kind === "add" && <AddDialog onClose={() => setEditing(null)} onSaved={refresh} />}
-      {editing?.kind === "password" && <PasswordDialog account={editing.account} onClose={() => setEditing(null)} />}
-      {editing?.kind === "logins" && <LoginsDialog account={editing.account} onClose={() => setEditing(null)} />}
-    </div>
+        {editing?.kind === "add" && <AddDialog onClose={() => setEditing(null)} onSaved={refresh} />}
+        {editing?.kind === "password" && <PasswordDialog account={editing.account} onClose={() => setEditing(null)} />}
+        {editing?.kind === "logins" && <LoginsDialog account={editing.account} onClose={() => setEditing(null)} />}
+      </div>
+      {confirmEl}
+    </>
   );
 }
 

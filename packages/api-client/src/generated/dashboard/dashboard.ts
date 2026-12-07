@@ -21,7 +21,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  Dashboard
+  Dashboard,
+  DashboardSetup
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -136,6 +137,106 @@ export function useDashboardGet<TData = Awaited<ReturnType<typeof dashboardGet>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDashboardGetQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getDashboardSetupUrl = () => {
+
+
+
+
+  return `/api/dashboard/setup`
+}
+
+/**
+ * @summary The first steps after an install and which are done (Home's checklist, admins only).
+ */
+export const dashboardSetup = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DashboardSetup> => {
+
+  return apiFetch<DashboardSetup>(getDashboardSetupUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDashboardSetupQueryKey = () => {
+    return [
+    `/api/dashboard/setup`
+    ] as const;
+    }
+
+
+export const getDashboardSetupQueryOptions = <TData = Awaited<ReturnType<typeof dashboardSetup>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSetup>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDashboardSetupQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof dashboardSetup>>> = ({ signal }) => dashboardSetup({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardSetup>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DashboardSetupQueryResult = NonNullable<Awaited<ReturnType<typeof dashboardSetup>>>
+export type DashboardSetupQueryError = ErrorType<unknown>
+
+
+/** @summary The first steps after an install and which are done (Home's checklist, admins only). */
+export function useDashboardSetup<TData = Awaited<ReturnType<typeof dashboardSetup>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSetup>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof dashboardSetup>>,
+          TError,
+          Awaited<ReturnType<typeof dashboardSetup>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The first steps after an install and which are done (Home's checklist, admins only). */
+export function useDashboardSetup<TData = Awaited<ReturnType<typeof dashboardSetup>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSetup>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof dashboardSetup>>,
+          TError,
+          Awaited<ReturnType<typeof dashboardSetup>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The first steps after an install and which are done (Home's checklist, admins only). */
+export function useDashboardSetup<TData = Awaited<ReturnType<typeof dashboardSetup>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSetup>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The first steps after an install and which are done (Home's checklist, admins only). */
+export function useDashboardSetup<TData = Awaited<ReturnType<typeof dashboardSetup>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSetup>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDashboardSetupQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

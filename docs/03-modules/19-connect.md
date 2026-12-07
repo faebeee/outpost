@@ -153,12 +153,12 @@ What the app does without the Pi:
 
 - It opens at once, even before the phone is back on the Wi-Fi: the app
   itself is kept on the phone (about 4 MB).
-- **The board and the notes** this phone saw last stay readable, with a
-  banner "No link to the Pi" saying when they were saved. Changes can't
-  be saved until the link is back. The other screens need the Pi (maps,
-  the library, files).
-- **Logging out** removes the saved board and notes from the phone; so
-  does a new version of Outpost.
+- **The board, the notes, the supplies and the missions** this phone saw
+  last stay readable, with a banner "No link to the Pi" saying when they
+  were saved. Changes can't be saved until the link is back. The other
+  screens need the Pi (maps, the library, files).
+- **Logging out** removes the saved copies from the phone; so does a new
+  version of Outpost.
 - **A new version**: after an update of the Pi, the app shows "A new
   version of Outpost is ready"; **Reload** switches to it.
 

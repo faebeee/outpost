@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Banner, Icon, useThemeMode } from "../../ui/outpost";
 import { isRunning, useModule } from "../modules/useModules";
 import { EntryDialog, Field, listOps, SectionEmpty } from "./form";
+import { useChanged } from "../../app/Dialog";
 import { KIND_INFO, KINDS, LIMITS, move, newId, type WaypointKind } from "./lib";
 import { MissionMap, type Focus } from "./MissionMap";
 import type { MissionDraft } from "./useMissionDraft";
@@ -213,6 +214,7 @@ function WaypointDialog({
   const [note, setNote] = useState(w?.note ?? "");
   const [lat, setLat] = useState(startLat === null ? "" : startLat.toFixed(5));
   const [lon, setLon] = useState(startLon === null ? "" : startLon.toFixed(5));
+  const dirty = useChanged(name, kind, note, lat, lon);
   const latN = parseCoord(lat, 90);
   const lonN = parseCoord(lon, 180);
   const valid = !!name.trim() && latN !== null && lonN !== null;
@@ -220,6 +222,7 @@ function WaypointDialog({
   return (
     <EntryDialog
       title={w ? tr("editWaypoint") : tr("newWaypoint")}
+      dirty={dirty}
       saveLabel={w ? tr("saveWaypoint") : tr("addWaypoint")}
       valid={valid}
       onClose={onClose}
