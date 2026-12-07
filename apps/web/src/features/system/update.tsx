@@ -41,7 +41,7 @@ const UPDATE_COMMAND = "./update.sh";
 function NotesDialog({ status, onClose }: { status: UpdateStatus; onClose: () => void }) {
   const t = useT(systemMessages);
   return (
-    <Dialog title={t("whatsNewIn", { version: status.latest ?? "" })} onClose={onClose} scroll>
+    <Dialog title={t("whatsNewIn", { version: status.latest ?? "" })} onClose={onClose}>
       {status.notes ? (
         <Markdown markdown={status.notes} file="07-changelog.md" entries={[]} />
       ) : (

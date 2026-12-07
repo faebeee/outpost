@@ -77,7 +77,6 @@ export function PreviewDialog({
     <Dialog
       title={title}
       onClose={onClose}
-      scroll
       actions={
         <>
           <button type="button" className="btn" onClick={onClose}>

@@ -241,7 +241,7 @@ function CommandMenu({ onClose }: { onClose: () => void }) {
   return (
     <dialog
       ref={ref}
-      className="dialog dialog-scroll cmdk"
+      className="dialog cmdk"
       aria-label={t("goToTitle")}
       onCancel={(e) => {
         e.preventDefault();

@@ -39,7 +39,6 @@ export function MoveDialog({
     <Dialog
       title={t("move", { title: titleOf(note) })}
       onClose={onClose}
-      scroll
       onSubmit={() => choice !== current && onMove(choice === TOP ? null : choice)}
       actions={
         <>

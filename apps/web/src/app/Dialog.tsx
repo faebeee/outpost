@@ -18,7 +18,6 @@ export function Dialog({
   children,
   actions,
   onSubmit,
-  scroll = false,
   dirty = false,
 }: {
   title: string;
@@ -28,7 +27,6 @@ export function Dialog({
   actions?: ReactNode;
   /** makes the dialog a form (Enter submits) */
   onSubmit?: () => void;
-  scroll?: boolean;
   /** something entered here isn't saved: closing asks first */
   dirty?: boolean;
 }) {
@@ -62,7 +60,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={`dialog${scroll ? " dialog-scroll" : ""}`}
+      className="dialog"
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();

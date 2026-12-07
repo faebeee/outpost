@@ -86,7 +86,7 @@ export function Nav({ current }: { current: string }) {
         <span>{t("menu")}</span>
       </button>
       {open && (
-        <Dialog title={t("menu")} onClose={() => setOpen(false)} scroll>
+        <Dialog title={t("menu")} onClose={() => setOpen(false)}>
           <div className="nav-sheet">
             {group(t("moreApps"), more, overflow.length ? "" : "is-wide-only")}
             {group(t("outpost"), system.filter((m) => !m.adminOnly))}

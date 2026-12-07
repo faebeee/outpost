@@ -36,7 +36,6 @@ export function ProfileDialog({ peer, onClose, onSaved }: { peer: PeerView; onCl
     <Dialog
       title={t("sharingWith", { name: peer.name })}
       onClose={onClose}
-      scroll
       onSubmit={() => save.mutate()}
       actions={
         <>

@@ -1824,17 +1824,40 @@ button.nav-item {
   padding: var(--space-4);
 }
 
-/* a long list: head and actions stay, the body scrolls (DESIGN.md 0.9) */
-.dialog-scroll[open] {
+/* Every dialog: head and actions stay, what's between them scrolls when
+   it doesn't fit (DESIGN.md 0.9, for all dialogs since 1.18). A <form>
+   wrapping head, body and actions passes the column on. */
+.dialog[open],
+.dialog > form {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+}
+
+.dialog[open] {
   overflow: hidden;
 }
 
-.dialog-scroll .dialog-body {
+.dialog > form {
+  flex: 1 1 auto;
+}
+
+.dialog-head,
+.dialog-actions {
+  flex-shrink: 0;
+}
+
+.dialog-body,
+.dialog > .theme-list {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* the body scrolls; its parts keep their height (a table wrap or a log
+   box would otherwise be squeezed to nothing) */
+.dialog-body > * {
+  flex-shrink: 0;
 }
 
 .dialog-actions {

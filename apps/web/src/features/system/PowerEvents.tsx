@@ -98,7 +98,7 @@ function PowerEventsDialog({ events, onClose }: { events: PowerEvent[]; onClose:
   return (
     <dialog
       ref={ref}
-      className="dialog dialog-scroll"
+      className="dialog"
       aria-labelledby="sys-events-title"
       onCancel={(e) => {
         e.preventDefault();

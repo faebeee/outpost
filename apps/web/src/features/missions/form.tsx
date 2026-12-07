@@ -100,7 +100,6 @@ export function EntryDialog({
       title={title}
       onClose={onClose}
       dirty={dirty}
-      scroll
       onSubmit={() => {
         if (!valid) return;
         onSave();

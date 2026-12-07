@@ -11,7 +11,8 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+- Dialogs taller than the screen (long forms on a phone) scroll their content, while the title and the Save/Cancel buttons stay in view.
 
 ## 0.10.0 (2026-12-07)
 

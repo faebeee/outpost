@@ -456,7 +456,6 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
       title={i ? t("editItem") : t("addItem")}
       onClose={onClose}
       dirty={dirty}
-      scroll
       onSubmit={() => !invalid && save.mutate()}
       actions={
         <>

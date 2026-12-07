@@ -332,7 +332,6 @@ function LoginsDialog({ account, onClose }: { account: Account; onClose: () => v
   return (
     <Dialog
       title={t("loginsOf", { name: account.username })}
-      scroll
       onClose={onClose}
       actions={
         <>
