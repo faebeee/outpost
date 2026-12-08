@@ -7,6 +7,9 @@
 #   :main            the newest commit on main
 #   :<version>, :latest   release tags v<version>, then the GitHub Release
 #                    (job "release", text from docs/07-changelog.md)
+#   :sha-<7 chars>-<arch>-r<run id>   one architecture, joined into the
+#                    above by job "manifest" (per run: a push to main and
+#                    its release tag build the same commit at once)
 #
 # Built with Podman/Buildah (AGENTS.md: no Docker), each architecture on a
 # native runner (no emulation), then joined into one multi-arch manifest.
@@ -59,17 +62,23 @@ jobs:
         id: name
         run: |
           owner="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
-          echo "image=ghcr.io/$owner/outpost-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
-          echo "sha=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          # arch_tag: this run's own per-architecture tag: a push to main and
+          # its release tag build the same commit at the same time, and must
+          # not replace each other's images before "manifest" joins them
+          {
+            echo "image=ghcr.io/$owner/outpost-${{ matrix.service }}"
+            echo "sha=sha-${GITHUB_SHA::7}"
+            echo "arch_tag=sha-${GITHUB_SHA::7}-${{ matrix.arch }}-r${GITHUB_RUN_ID}"
+          } >> "$GITHUB_OUTPUT"
       - name: Log in to ghcr.io
         run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Build
         run: |
           podman build --platform linux/${{ matrix.arch }} \
             -f apps/${{ matrix.service }}/Dockerfile \
-            -t "${{ steps.name.outputs.image }}:${{ steps.name.outputs.sha }}-${{ matrix.arch }}" .
+            -t "${{ steps.name.outputs.image }}:${{ steps.name.outputs.arch_tag }}" .
       - name: Push
-        run: podman push "${{ steps.name.outputs.image }}:${{ steps.name.outputs.sha }}-${{ matrix.arch }}"
+        run: podman push "${{ steps.name.outputs.image }}:${{ steps.name.outputs.arch_tag }}"
 
   manifest:
     needs: build
@@ -100,7 +109,7 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then tags+=("${GITHUB_REF#refs/tags/v}" latest); fi
           podman manifest create "$image:$sha"
           for arch in amd64 arm64; do
-            podman manifest add "$image:$sha" "docker://$image:$sha-$arch"
+            podman manifest add "$image:$sha" "docker://$image:$sha-$arch-r$GITHUB_RUN_ID"
           done
           for tag in "${tags[@]}"; do
             podman manifest push --all --digestfile "$RUNNER_TEMP/digest" "$image:$sha" "docker://$image:$tag"

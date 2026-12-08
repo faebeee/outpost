@@ -56,10 +56,10 @@ COPY tools.lock /tmp/tools.lock
 RUN lock() { sed -n "s/^$1=//p" /tmp/tools.lock; } \
  && if [ "$TARGETARCH" = "arm64" ]; then a=ARM64 pm=arm64 kw=aarch64; else a=X64 pm=x86_64 kw=x86_64; fi \
  && pv="$(lock PMTILES_VERSION)" kv="$(lock KIWIX_TOOLS_VERSION)" \
- && curl -fsSL -o /tmp/pmtiles.tar.gz "https://github.com/protomaps/go-pmtiles/releases/download/v${pv}/go-pmtiles_${pv}_Linux_${pm}.tar.gz" \
+ && curl -fsSL --retry 6 --retry-max-time 300 --connect-timeout 30 -o /tmp/pmtiles.tar.gz "https://github.com/protomaps/go-pmtiles/releases/download/v${pv}/go-pmtiles_${pv}_Linux_${pm}.tar.gz" \
  && echo "$(lock "PMTILES_SHA256_LINUX_$a")  /tmp/pmtiles.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/pmtiles.tar.gz -C /usr/local/bin pmtiles \
- && curl -fsSL -o /tmp/kiwix.tar.gz "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-${kw}-${kv}.tar.gz" \
+ && curl -fsSL --retry 6 --retry-max-time 300 --connect-timeout 30 -o /tmp/kiwix.tar.gz "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-${kw}-${kv}.tar.gz" \
  && echo "$(lock "KIWIX_SHA256_LINUX_$a")  /tmp/kiwix.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/kiwix.tar.gz -C /tmp \
  && install -m 755 "/tmp/kiwix-tools_linux-${kw}-${kv}/kiwix-serve" "/tmp/kiwix-tools_linux-${kw}-${kv}/kiwix-manage" /usr/local/bin/ \
