@@ -111,7 +111,9 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
   const locale = useLocale();
   const id = useId();
   const countryList = useMemo(() => countries(locale), [locale]);
-  // sent: when the choice went out (unix seconds); polls until the host helper answered
+  // sent: the host helper's last report when the choice went out (appliedAt, the
+  // Pi's clock: an offline Pi's time may be hours off this device's); polls
+  // until a newer report answers it
   const [sent, setSent] = useState<number | null>(null);
   const q = useNetworkWifiSetupState({
     query: {
@@ -135,7 +137,7 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
 
   // the host helper answered: an error brings the form back; success closes
   // the first setup's step (the gate then shows the app) or the card's wait
-  const answered = sent !== null && !s.applying && (s.appliedAt ?? 0) >= sent;
+  const answered = sent !== null && !s.applying && (s.appliedAt ?? 0) > sent;
   const answerError = s.error;
   const doneText = t("done");
   useEffect(() => {
@@ -238,8 +240,7 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
     setBusy(true);
     setError(null);
     try {
-      const at = Math.floor(Date.now() / 1000);
-      await networkWifiSetupApply({
+      const before = await networkWifiSetupApply({
         hotspotInterface: hotspotIface,
         joinInterface: joinIface,
         ssid: joinIface ? ssid.trim() : undefined,
@@ -248,7 +249,7 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
         country,
       });
       setAfter(effects);
-      setSent(at);
+      setSent(before.appliedAt ?? 0);
     } catch (err) {
       setError(message(err));
     } finally {

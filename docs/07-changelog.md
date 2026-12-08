@@ -11,7 +11,8 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+- The Wi-Fi step of the setup (and the Network screen's Wi-Fi card) could wait forever after **Apply** and never show what went wrong, when the Pi's clock was off (common without internet, e.g. the Outpost OS image's first start).
 
 ## 0.14.0 (2026-12-08)
 
