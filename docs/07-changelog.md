@@ -11,6 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.13.0 (2026-12-08)
+
+Updates from the browser, the version in the status strip, and SSH on Config. This update itself still goes through `./update.sh` (or `sudo outpost update` on the OS image); the next ones can be installed from the app.
+
 ### Added
 - Install updates from the browser: admins get **Install now** in the update banner on Home, **Install** on the Version card (System) and `i` in the TUI (Admin > System). The Pi runs `./update.sh` by itself, Outpost restarts and the page follows the progress, shows the update's output and offers a reload. `./install.sh` sets it up (two systemd user units; without containers it also works without systemd, on a Mac for example); `CORE_UPDATE_INSTALL=false` in `.env` turns it off. On the OS image, run `sudo outpost update` once afterwards for the system helpers. See Updating.
 - The status strip at the top of every screen shows the installed version of Outpost (`VER`), for every account.
