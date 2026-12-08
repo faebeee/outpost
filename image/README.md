@@ -128,13 +128,16 @@ first start), `xz`.
    then `hotspot-fallback.service` opens the hotspot, whatever Wi-Fi the
    Pi knows. So the hotspot is there while the install runs, and also when
    it fails (the service opens it at every start, retries included).
-4. Lingering for `outpost` and its systemd user manager.
+4. SSH on (`SSH=on`, the default; `ssh.service` enabled and started, host
+   keys made), before the install, so a Pi without a screen is reachable
+   even when the install fails.
+5. Lingering for `outpost` and its systemd user manager.
    (After the install, with the other host helpers: power saving,
    `host/power-save/install-power-save.sh --leds <LEDS>`, unless
    `POWER_SAVE=off`; after an update it is re-installed with its settings.)
-5. `.env` from `.env.example` with `OUTPOST_RUNTIME=processes`, `MODULES`,
+6. `.env` from `.env.example` with `OUTPOST_RUNTIME=processes`, `MODULES`,
    `PORT`, `OUTPOST_DATA_DIR`, `NETWORK_IFACE`.
-6. `./install.sh --yes --processes` as `outpost`, with
+7. `./install.sh --yes --processes` as `outpost`, with
    `OUTPOST_OFFLINE_INSTALL=true` (no download, see above) and
    `OUTPOST_HOST_HELPERS=external` (the Network hooks don't ask for sudo:
    the account has none). Everything it would fetch is there, so it only
@@ -150,7 +153,7 @@ first start), `xz`.
    root's `outpost-network-hotspot.sh` writes the fallback config, runs
    `hotspot-fallback.sh --apply`, and either closes the step or puts the
    previous config back.
-7. The passwords are removed from `outpost.conf`; `outpost-setup.txt` (boot
+8. The passwords are removed from `outpost.conf`; `outpost-setup.txt` (boot
    partition) and `/etc/issue.d/outpost.issue` (before the console login)
    say where to open Outpost and how to join the hotspot (open, or its
    password if it was made up).

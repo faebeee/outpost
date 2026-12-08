@@ -48,8 +48,10 @@ cosign verify-blob --bundle outpost-os-*.img.xz.sigstore.json \
    opens the hotspot; the setup in the browser then offers your Wi-Fi with
    its saved password). All of this is optional: Outpost runs without a
    login of yours. You need one to manage the Pi from a keyboard or over
-   SSH. SSH stays as Imager set it; an admin can turn it on or off later
-   on the Config screen (see [SSH](01-install.md#ssh)).
+   SSH. The first start turns SSH on (`SSH=off` in `outpost.conf` leaves
+   it as Imager set it), so you reach a Pi without a screen with
+   `ssh <user>@<hostname>.local`; an admin can turn it on or off later on
+   the Config screen (see [SSH](01-install.md#ssh)).
 3. Write the card.
 
 ### Settings for the first start (optional)
@@ -71,6 +73,7 @@ you can skip this.
 | `PORTAL` | `popup` | Phones joining the hotspot show Outpost by themselves (`popup`), stay quiet (`quiet`) or nothing (`off`). |
 | `POWER_SAVE` | `on` | Power saving: Bluetooth and services Outpost doesn't use off, the screen dark after 10 minutes without input, a USB hard disk spinning down after 20 idle minutes. `off`: none of it. See [Power](../04-operations/06-power.md). |
 | `LEDS` | `on` | `off`: the activity and power LEDs stay dark. |
+| `SSH` | `on` | SSH on from the first start, for the account set in Imager (also when the install fails). `off`: as Imager set it. Give that account a strong password or an SSH key: anyone on the hotspot can try to log in. |
 | `WIFI_SSID` / `WIFI_PASSWORD` | none | Your Wi-Fi, offered with its password in the [Wi-Fi step](#choose-the-wi-fi) of the setup. Not joined before. |
 | `WIFI_IFACE` | `wlan0` | The interface the first start opens the hotspot on. |
 

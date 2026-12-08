@@ -203,7 +203,9 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   device (not in backups). `install.sh` offers the helper on a first run
   (`install_ssh` after the data folder, `lib/ssh.sh`; `--ssh` also turns
   SSH on), `./manage.sh ssh setup|on|off|status`, the OS image installs it
-  in `host_helpers`; `uninstall.sh` leaves SSH and the helper alone.
+  in `host_helpers` and turns SSH on at its first start (`enable_ssh`,
+  `SSH=on` in `outpost.conf` by default); `uninstall.sh` leaves SSH and the
+  helper alone.
 
 ## Core: domains
 

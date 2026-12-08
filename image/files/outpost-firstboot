@@ -19,7 +19,9 @@
 # the hotspot first (always, whatever Wi-Fi the Pi has, before the long
 # install, so it is there even when the install fails: the hotspot
 # fallback, <name>.local and the captive portal; the setup in the browser
-# then chooses which interface runs it and which joins a Wi-Fi), lingering
+# then chooses which interface runs it and which joins a Wi-Fi), SSH on
+# (SSH=on, the default: the account set in Raspberry Pi Imager logs in over
+# the network, also when the install fails), lingering
 # for the outpost account, .env, ./install.sh --yes --processes as that
 # account (Node, the tools and the build are on the image already:
 # OUTPOST_OFFLINE_INSTALL=true refuses any download), the Network module's
@@ -94,7 +96,7 @@ module_installed() { [[ ",$(env_get MODULES)," == *",$1,"* ]]; }
 # else is ignored with a warning. Read line by line, never sourced.
 MODULES="maps,knowledge,network" DATA_DIR="" PORT="" WIFI_COUNTRY="" HOTSPOT=on
 HOTSPOT_SSID="" HOTSPOT_PASSWORD="" HOTSPOT_NAME="" PORTAL="" WIFI_IFACE="" WIFI_SSID="" WIFI_PASSWORD=""
-POWER_SAVE=on LEDS=on
+POWER_SAVE=on LEDS=on SSH=on
 read_conf() {
   local line key value
   [[ -f "$CONF" ]] || return 0
@@ -111,7 +113,7 @@ read_conf() {
       value="${BASH_REMATCH[1]}"
     fi
     case "$key" in
-      MODULES|DATA_DIR|PORT|WIFI_COUNTRY|HOTSPOT|HOTSPOT_SSID|HOTSPOT_PASSWORD|HOTSPOT_NAME|PORTAL|WIFI_IFACE|WIFI_SSID|WIFI_PASSWORD|POWER_SAVE|LEDS)
+      MODULES|DATA_DIR|PORT|WIFI_COUNTRY|HOTSPOT|HOTSPOT_SSID|HOTSPOT_PASSWORD|HOTSPOT_NAME|PORTAL|WIFI_IFACE|WIFI_SSID|WIFI_PASSWORD|POWER_SAVE|LEDS|SSH)
         printf -v "$key" '%s' "$value" ;;
       *) log "WARNING: unknown setting $key in outpost.conf (ignored)" ;;
     esac
@@ -130,6 +132,7 @@ check_conf() {
   [[ "$HOTSPOT" == on || "$HOTSPOT" == off ]] || die "outpost.conf: HOTSPOT must be on or off."
   [[ "$POWER_SAVE" == on || "$POWER_SAVE" == off ]] || die "outpost.conf: POWER_SAVE must be on or off."
   [[ "$LEDS" == on || "$LEDS" == off ]] || die "outpost.conf: LEDS must be on or off."
+  [[ "$SSH" == on || "$SSH" == off ]] || die "outpost.conf: SSH must be on or off."
   [[ -z "$WIFI_IFACE" || "$WIFI_IFACE" =~ ^[A-Za-z0-9._-]{1,15}$ ]] || die "outpost.conf: WIFI_IFACE is not an interface name."
   [[ -z "$HOTSPOT_NAME" || "$HOTSPOT_NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || die "outpost.conf: HOTSPOT_NAME: letters a-z, digits and '-'."
   case "$PORTAL" in ""|popup|quiet|off) ;; *) die "outpost.conf: PORTAL must be popup, quiet or off." ;; esac
@@ -175,6 +178,30 @@ wifi_country() {
   # a USB stick's too, stays "unavailable" then. On, and kept on.
   if [[ "$(nmcli radio wifi 2>/dev/null || true)" != enabled ]]; then
     nmcli radio wifi on 2>/dev/null && log "Wi-Fi switched on" || log "WARNING: could not switch the Wi-Fi on (nmcli radio wifi on)."
+  fi
+  return 0
+}
+
+# enable_ssh - SSH on for the account set in Raspberry Pi Imager (SSH=on,
+# the default), right after the hotspot: a Pi without a screen can then be
+# reached over the network, also when the install fails. Only at the first
+# start; afterwards an admin switches it on the Config screen. off: left as
+# Imager set it. The image carries the OpenSSH server (Raspberry Pi OS Lite).
+enable_ssh() {
+  local u=ssh.service units
+  [[ "$SSH" == on ]] || return 0
+  # captured first: `systemctl | grep -q` fails at random under pipefail
+  units="$(systemctl list-unit-files "$u" 2>/dev/null || true)"
+  if ! grep -q "^$u" <<<"$units"; then
+    log "WARNING: no OpenSSH server on the image: SSH stays off."
+    return 0
+  fi
+  rm -f /etc/ssh/sshd_not_to_be_run
+  ssh-keygen -A >/dev/null 2>&1 || log "WARNING: could not make the SSH host keys (ssh-keygen -A)."
+  if systemctl enable --now "$u" >/dev/null 2>&1; then
+    log "SSH switched on (SSH=off in outpost.conf leaves it as Imager set it)"
+  else
+    log "WARNING: could not start $u (journalctl -u $u)."
   fi
   return 0
 }
@@ -287,7 +314,7 @@ host_helpers() {
     "$ROOT_DIR/host/power-save/install-power-save.sh" >/dev/null
     log "Power saving updated"
   fi
-  # the SSH switch of the Config screen (SSH itself stays as it is)
+  # the SSH switch of the Config screen (SSH itself as enable_ssh left it)
   if "$ROOT_DIR/host/ssh/install-ssh.sh" --data-dir "$(core_dir)" >/dev/null; then
     log "SSH switch installed"
   else
@@ -557,6 +584,11 @@ becomes its admin, so do it right away.
     text+="
 On the Pi: sudo outpost status | logs | users | update ... (sudo outpost help)
 "
+    # whether SSH runs now (an admin may have switched it on the Config screen)
+    if systemctl is-active --quiet ssh.service 2>/dev/null; then
+      text+="Over SSH:  ssh <your user from Raspberry Pi Imager>@$(hostname).local
+"
+    fi
   fi
   printf '%s' "$text" | sed 's/$/\r/' >"$REPORT.tmp" && mv -f "$REPORT.tmp" "$REPORT"
   # on the console: the banner on top; agetty reads \ as an escape, so none
@@ -602,7 +634,7 @@ case "${1:-}" in
     exit 0
     ;;
   "") ;;
-  -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown option: $1" >&2; exit 1 ;;
 esac
 
@@ -628,6 +660,7 @@ read_conf
 check_conf
 wifi_country
 [[ "$HOTSPOT" == on ]] && open_hotspot
+enable_ssh
 user_manager
 prepare_env
 install_outpost
