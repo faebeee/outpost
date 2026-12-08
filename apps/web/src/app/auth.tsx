@@ -102,14 +102,13 @@ function useSignedIn() {
 const message = (err: unknown) => (err instanceof ApiError || err instanceof Error ? err.message : String(err));
 
 /**
- * First run: no account exists yet. Creating the admin needs the one-time
- * setup code only someone with access to the Pi can read, so nobody else on
- * the network can claim it first.
+ * First run: no account exists yet. The first visit creates the admin (no
+ * code, so an Outpost is set up without a screen: from a phone on its
+ * hotspot).
  */
 function SetupScreen() {
   const t = useT(frameMessages);
   const signedIn = useSignedIn();
-  const [code, setCode] = useState("");
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -124,7 +123,7 @@ function SetupScreen() {
     setBusy(true);
     setError(null);
     try {
-      signedIn(await authSetup({ code, username, password }));
+      signedIn(await authSetup({ username, password }));
       toast(t("adminCreated"));
     } catch (err) {
       setError(message(err));
@@ -139,32 +138,10 @@ function SetupScreen() {
         <h2 className="h2">{t("createAdmin")}</h2>
         <p className="body-sm fg2">{t("createAdminBody")}</p>
         <div className="field">
-          <label className="label" htmlFor={`${id}-c`}>
-            {t("setupCode")}
-          </label>
-          <input
-            id={`${id}-c`}
-            className="input mono"
-            autoComplete="one-time-code"
-            autoCapitalize="characters"
-            spellCheck={false}
-            autoFocus
-            required
-            maxLength={20}
-            placeholder="XXXX-XXXX"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-          <span className="help">
-            {t("setupCodeHelpA")} <span className="mono">./install.sh</span> {t("setupCodeHelpAnd")}{" "}
-            <span className="mono">./start.sh</span> {t("setupCodeHelpB")} <span className="mono">./manage.sh users setup-code</span>.
-          </span>
-        </div>
-        <div className="field">
           <label className="label" htmlFor={`${id}-u`}>
             {t("userName")}
           </label>
-          <input id={`${id}-u`} className="input" autoComplete="username" required maxLength={32} value={username} onChange={(e) => setUsername(e.target.value)} />
+          <input id={`${id}-u`} className="input" autoComplete="username" autoFocus required maxLength={32} value={username} onChange={(e) => setUsername(e.target.value)} />
         </div>
         <div className="field">
           <label className="label" htmlFor={`${id}-p`}>
@@ -180,7 +157,7 @@ function SetupScreen() {
           {mismatch && <span className="field-error">{t("passwordsDiffer")}</span>}
         </div>
         {error && <Banner tone="crit" title={t("notCreated")}>{error}</Banner>}
-        <button type="submit" className="btn btn-primary btn-block" disabled={busy || !code.trim() || password.length < 8 || mismatch}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={busy || password.length < 8 || mismatch}>
           {t("createContinue")}
         </button>
       </form>

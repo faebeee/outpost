@@ -29,9 +29,9 @@ already runs Raspberry Pi OS, or any other Linux machine, take the
 Raspberry Pi OS Lite with Outpost already on it, attached to every
 release as `outpost-os-<version>-<commit>-arm64.img.xz`. Write it to a
 microSD card with Raspberry Pi Imager and start the Pi: the first start
-installs Outpost **without internet**, opens a Wi-Fi hotspot when the Pi
-has no other Wi-Fi, and writes the hotspot password and the setup code
-to `outpost-setup.txt` on the card. Optional settings (modules, data
+installs Outpost **without internet** and opens a Wi-Fi hotspot, open
+until the setup in the browser makes you choose its password, so the Pi
+needs no screen (`outpost-setup.txt` on the card says how to connect). Optional settings (modules, data
 folder, hotspot name and password, a Wi-Fi to join) go into
 `outpost.conf` on the card before the first start. On the Pi,
 `sudo outpost <command>` runs the scripts.
@@ -100,8 +100,8 @@ Details: [macOS (development)](04-macos.md).
 
 ## After installing
 
-Every way ends with a **setup code**: open Outpost in a browser and
-create the admin account with it ([First start](01-install.md#first-start)).
+Every way ends with the **admin account**: open Outpost in a browser right
+away and create it ([First start](01-install.md#first-start)).
 Then:
 
 - [Storage and SSD](02-storage.md): put maps, books and files on an SSD.

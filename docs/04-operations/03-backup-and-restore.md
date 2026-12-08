@@ -54,7 +54,7 @@ The zip (`outpost-backup-<name>-<date>.zip`) holds:
 
 - `core/`: everything in `CORE_DATA_DIR` the table above marks **No** or
   *Recommended*, and the rest of it (history, activity log, module
-  switches), except the local token, the setup code and earlier backups;
+  switches), except the local token and earlier backups;
 - `files/`: the shared files, with `--files` (or the box ticked);
 - `outpost.env`: your `.env`, for reference (a restore never applies it);
 - `README.txt` and `.outpost-backup` (version, date, name).

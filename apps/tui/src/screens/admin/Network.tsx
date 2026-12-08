@@ -221,6 +221,7 @@ function WifiForm({ state: s, onDone }: { state: WifiSetupState; onDone: () => v
     if (!hotspot && join) out.push(`The hotspot closes; reach Outpost on ${wifi} at ${joinedUrl(s)}. If the Pi can't join it, the hotspot comes back within a minute.`);
     else if (hotspot && hotspotNow && hotspot !== hotspotNow) out.push(`The hotspot moves to ${hotspot}: devices on it lose the connection for a moment.`);
     else if (hotspot && !hotspotNow) out.push(`The Pi opens its hotspot ${hotspotName} on ${hotspot}: devices on your Wi-Fi lose the Pi.`);
+    if (hotspot && hotspotNow && v.hotspotPassword) out.push(`The hotspot restarts with the new password: devices on ${hotspotName} join again with it.`);
     out.push("An SSH session over the Wi-Fi being changed may drop; the settings are applied anyway.");
     return out;
   };
@@ -289,6 +290,15 @@ function WifiForm({ state: s, onDone }: { state: WifiSetupState; onDone: () => v
             placeholder: "empty: the saved one, or an open Wi-Fi",
             when: (v) => v.mode === "wifi" || (!!v.also && v.also !== "-"),
           },
+          {
+            // shown as typed: a typo would lock every device out of the hotspot
+            name: "hotspotPassword",
+            label: s.hotspotOpen ? "Hotspot password" : "New hotspot password",
+            max: 63,
+            required: s.hotspotOpen,
+            placeholder: s.hotspotOpen ? "required: the hotspot is open" : "empty: keep it",
+            when: (v) => s.hotspotOpen || v.mode === "hotspot",
+          },
           { name: "country", label: "Country", initial: s.country ?? "", max: 2, placeholder: "e.g. CH, DE, US" },
         ]}
         onCancel={onDone}
@@ -299,6 +309,11 @@ function WifiForm({ state: s, onDone }: { state: WifiSetupState; onDone: () => v
           const join = v.mode === "wifi" ? (v.join ?? names[0]!) : v.also && v.also !== "-" ? v.also : null;
           if (hotspot && join === hotspot) return setError("The hotspot and the Wi-Fi need two different interfaces.");
           if (v.password && v.password.length < 8) return setError("A Wi-Fi password has 8 to 63 characters.");
+          const hotspotPassword = v.hotspotPassword ?? "";
+          if (s.hotspotOpen && !hotspotPassword) return setError("The hotspot is open: choose a password for it.");
+          if (hotspotPassword && (hotspotPassword.length < 8 || !/^[\x20-\x7e]+$/.test(hotspotPassword) || hotspotPassword.includes('"'))) {
+            return setError("The hotspot password has 8 to 63 characters (letters, digits, punctuation, no double quote).");
+          }
           setError(null);
           const ok = await run(
             () =>
@@ -307,6 +322,7 @@ function WifiForm({ state: s, onDone }: { state: WifiSetupState; onDone: () => v
                 joinInterface: join,
                 ssid: join ? v.ssid!.trim() : undefined,
                 password: join ? v.password : undefined,
+                hotspotPassword: hotspotPassword || undefined,
                 country,
               }),
             `Wi-Fi settings sent at ${clock(Date.now() / 1000)}: the Pi applies them in a few seconds.`,

@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CORE_DATA_DIR } from '../storage/json-file';
@@ -25,14 +25,6 @@ export function isLocalPeer(address: string | undefined): boolean {
   return a === '::1' || /^127\./.test(a);
 }
 
-/** Letters and digits that can't be mistaken for each other (no 0/O, 1/I/L). */
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-
-/** "k7q2 9mxd" -> "K7Q29MXD": what the user typed, without spaces and dashes. */
-export function normalizeCode(code: string): string {
-  return code.toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
 /** name=value pairs of a Cookie header. */
 export function parseCookies(header: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
@@ -54,17 +46,14 @@ export function parseCookies(header: string | undefined): Record<string, string>
  * CORE_DATA_DIR/cli.token, which only the Pi's user can read), accepted
  * only on a connection from the Pi itself.
  *
- * Also the first-run setup code: while no account exists, creating the
- * admin needs a one-time code that only someone with access to the Pi can
- * read (CORE_DATA_DIR/setup.code, core's log; install.sh and start.sh print
- * it), so nobody else on the network can claim the admin account first.
+ * While no account exists, the first visit to the web app creates the admin
+ * (no code: an Outpost is set up without a screen, e.g. from a phone on its
+ * hotspot), so whoever opens it first becomes its admin.
  */
 @Injectable()
 export class AuthService implements OnModuleInit {
   private readonly logger = new Logger('Auth');
   private cliToken: Buffer | null = null;
-  private setupCode: string | null = null;
-  private readonly setupFile = join(CORE_DATA_DIR, 'setup.code');
 
   /**
    * Whether the plain HTTP session cookie (SESSION_COOKIE) counts for a
@@ -94,40 +83,8 @@ export class AuthService implements OnModuleInit {
       this.logger.warn(`no local admin token for the scripts (${file}): ${(err as Error).message}`);
     }
     await this.users.ready();
-    await this.prepareSetupCode();
-  }
-
-  /** While no account exists: the code the setup form needs (kept across restarts). */
-  private async prepareSetupCode(): Promise<void> {
-    if (!this.users.needsSetup) {
-      await rm(this.setupFile, { force: true }).catch(() => undefined);
-      return;
-    }
-    let code = normalizeCode(await readFile(this.setupFile, 'utf8').catch(() => ''));
-    if (code.length !== 8) {
-      code = Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
-      try {
-        await writeFile(this.setupFile, `${code.slice(0, 4)}-${code.slice(4)}\n`, { mode: 0o600 });
-      } catch (err) {
-        this.logger.warn(`could not write ${this.setupFile}: ${(err as Error).message}`);
-      }
-    }
-    this.setupCode = code;
-    this.logger.log(`First run: create the admin account in the web app with the setup code ${code.slice(0, 4)}-${code.slice(4)}`);
-  }
-
-  /** Whether CODE is the first-run setup code (constant time). */
-  checkSetupCode(code: string): boolean {
-    if (!this.setupCode) return false;
-    const given = Buffer.from(normalizeCode(code));
-    const expected = Buffer.from(this.setupCode);
-    return given.length === expected.length && timingSafeEqual(given, expected);
-  }
-
-  /** The admin exists: the code is spent. */
-  async setupDone(): Promise<void> {
-    this.setupCode = null;
-    await rm(this.setupFile, { force: true }).catch(() => undefined);
+    // the setup code of older versions: no longer asked for
+    await rm(join(CORE_DATA_DIR, 'setup.code'), { force: true }).catch(() => undefined);
   }
 
   /**

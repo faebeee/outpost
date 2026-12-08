@@ -183,9 +183,9 @@ export const getAuthSetupUrl = () => {
 }
 
 /**
- * @summary First run only: create the admin account and log in with it. Needs the
-one-time setup code (CORE_DATA_DIR/setup.code, printed by install.sh and
-start.sh); wrong codes count like wrong passwords.
+ * @summary First run only: create the admin account and log in with it. No code:
+whoever opens Outpost first becomes its admin (UsersStore.create checks
+again that no account exists, so only one such request wins).
  */
 export const authSetup = async (setupRequest: SetupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AuthState> => {
 
@@ -237,9 +237,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthSetupMutationVariables = {data: SetupRequest}
 
     /**
- * @summary First run only: create the admin account and log in with it. Needs the
-one-time setup code (CORE_DATA_DIR/setup.code, printed by install.sh and
-start.sh); wrong codes count like wrong passwords.
+ * @summary First run only: create the admin account and log in with it. No code:
+whoever opens Outpost first becomes its admin (UsersStore.create checks
+again that no account exists, so only one such request wins).
  */
 export const useAuthSetup = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authSetup>>, TError,AuthSetupMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}

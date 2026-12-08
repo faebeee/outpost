@@ -30,6 +30,13 @@ export interface WifiSetupRequest {
      */
   password?: string;
   /**
+     * a new password for the hotspot (WPA2: 8 to 63 letters, digits or
+     * punctuation, no double quote); required while it is open (hotspotOpen),
+     * empty: kept as it is
+     * @maxLength 63
+     */
+  hotspotPassword?: string;
+  /**
      * the Wi-Fi country (ISO 3166 code, e.g. CH): which channels the radios may use; empty: left as it is
      * @pattern ^([A-Z]{2})?$
      */

@@ -118,8 +118,10 @@ first start), `xz`.
    wifi on`: Raspberry Pi OS ships it off until a country is set).
 3. As root, from the checkout's `host/`, before the long install: the
    hotspot fallback (its `/etc/hotspot-fallback.env` from `outpost.conf`
-   with `HOTSPOT_MODE=always`, a random password otherwise; `WIFI_SSID` is
-   kept there but not joined), the hotspot name and captive portal. With
+   with `HOTSPOT_MODE=always`; without `HOTSPOT_PASSWORD` an **open**
+   hotspot (`HOTSPOT_OPEN=yes`) with the Network module, whose Wi-Fi step
+   then requires a password, else a random one; `WIFI_SSID` is kept there
+   but not joined), the hotspot name and captive portal. With
    the Network module it marks the Wi-Fi step of the setup as due
    (`/var/lib/outpost-network/setup.pending`) and notes the networks
    nearby while the radio still can (`/var/lib/outpost-network/networks`);
@@ -138,7 +140,7 @@ first start), `xz`.
    the account has none). Everything it would fetch is there, so it only
    writes `.env`, makes the data folders, copies the map fonts, writes and
    enables `outpost.service` and starts core. Core creates this device's
-   accounts file, setup code, certificate authority and instance id. Then,
+   accounts file, certificate authority and instance id. Then,
    as root, the Network guard, which reports the interfaces and networks
    (`hotspot.json`). In the browser, after the admin account,
    `WifiSetupGate` (`apps/web/src/features/network/WifiSetup.tsx`) asks
@@ -150,18 +152,18 @@ first start), `xz`.
    previous config back.
 7. The passwords are removed from `outpost.conf`; `outpost-setup.txt` (boot
    partition) and `/etc/issue.d/outpost.issue` (before the console login)
-   say where to open Outpost, the hotspot's password if it was made up, and
-   the setup code.
+   say where to open Outpost and how to join the hotspot (open, or its
+   password if it was made up).
 
 At every later start `outpost-banner.service` runs `outpost-firstboot
---report` again (current addresses, the setup code while no account
-exists; `agetty --reload` updates prompts already shown). The banner on
+--report` again (current addresses and hotspot; `agetty --reload`
+updates prompts already shown). The banner on
 top is `files/outpost-banner` (`/usr/local/share/outpost/banner`, its `#`
 lines left out) or `outpost-banner.txt` from the boot partition. After a
 login `/etc/update-motd.d/20-outpost` (`files/outpost-motd`) prints the
 banner and a short status (`outpost-firstboot --motd`). While the hotspot
 runs (`pi-hotspot` active), both show its Wi-Fi QR code
-(`WIFI:T:WPA;S:...;P:...;;`, drawn by `qrencode` from
+(`WIFI:T:WPA;S:...;P:...;;`, `WIFI:T:nopass;S:...;;` while it is open, drawn by `qrencode` from
 `/etc/hotspot-fallback.env`: `-t UTF8` on the console, `-t ANSIUTF8` with
 its own colours after a login, for light terminals too). The network
 helper (`host/network-guard`) starts `outpost-banner.service` when the

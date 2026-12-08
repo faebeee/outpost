@@ -8,7 +8,7 @@ const MAX_LOCK_S = 15 * 60;
 const MAX_ENTRIES = 10_000;
 
 /**
- * The brake on logins and setup codes, per address: FREE_TRIES attempts,
+ * The brake on logins, per address: FREE_TRIES attempts,
  * then a wait that doubles with every further one (30 s up to 15 min).
  * attempt() counts an attempt when it starts, before it is checked
  * (checking yields, so a burst of parallel tries is braked like tries one

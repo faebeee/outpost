@@ -18,7 +18,7 @@ export class Account {
 }
 
 export class AuthState {
-  /** no account exists yet: the web app asks for the admin account (and the setup code) */
+  /** no account exists yet: the web app asks for the admin account */
   setup!: boolean;
   /** the logged-in account, null when logged out */
   user!: Account | null;
@@ -37,11 +37,6 @@ export class LoginRequest {
 
 /** The first admin account (first run only). */
 export class SetupRequest {
-  /** the one-time setup code: CORE_DATA_DIR/setup.code, printed by install.sh / start.sh */
-  @IsString()
-  @MaxLength(20)
-  code!: string;
-
   @Transform(lower)
   @IsString()
   @Matches(NAME, { message: NAME_MSG })

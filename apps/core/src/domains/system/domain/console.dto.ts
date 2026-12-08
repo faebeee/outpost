@@ -3,8 +3,7 @@ import { IsBoolean } from 'class-validator';
 /**
  * The Pi's own screen (Outpost OS image): the note before the console login
  * (/etc/issue.d/outpost.issue) shows the banner, where to open Outpost, the
- * setup code while no account exists, the hotspot's password (when it was
- * made up) and its QR code. Anyone who sees the screen can read it.
+ * hotspot's password (when it was made up) and its QR code. Anyone who sees the screen can read it.
  */
 export class ConsoleSettings {
   /** this is the Outpost OS image: the setting does something */

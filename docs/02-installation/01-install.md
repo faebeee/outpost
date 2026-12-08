@@ -197,8 +197,8 @@ new device needs no internet. The new device needs the same processor type.
    ```
 
 2. The installer asks which modules and where the data goes, like any
-   first install, and then creates its own accounts (setup code),
-   certificate and identity. Nothing of the first device comes along
+   first install, and then creates its own accounts, certificate and
+   identity. Nothing of the first device comes along
    except the program.
 
 What the installer takes from the package:
@@ -241,20 +241,18 @@ answers. It prints the addresses:
 Open the LAN address in a browser on any device on the same network:
 `http://<pi>:8080`, where `<pi>` is the Pi's IP address or host name.
 
-**Create the admin account.** The installer ends with a setup code, for
-example:
+**Create the admin account** right away. The installer reminds you:
 
 ```
-[info] First run: open Outpost in a browser and create the admin account
-[info] with this setup code (also: ./manage.sh users setup-code):
-
-      K7Q2-9MXD
+[info] First run: open Outpost in a browser now and create the admin account
+[info] (whoever opens it first becomes its admin).
 ```
 
-The first visit shows `Welcome` and `Create the admin account`: enter the
-setup code, choose a user name (`admin` by default) and a password of at
-least 8 characters. The code makes sure only someone with access to the Pi
-can become admin. Add accounts for everyone else on the Users screen. See
+The first visit shows `Welcome` and `Create the admin account`: choose a
+user name (`admin` by default) and a password of at least 8 characters.
+No code is asked for, so whoever opens Outpost first becomes its admin:
+do it before others on the network do. Add accounts for everyone else on
+the Users screen. See
 [Users and login](../03-modules/14-users.md).
 
 From now on Outpost starts by itself whenever the Pi boots, and stops

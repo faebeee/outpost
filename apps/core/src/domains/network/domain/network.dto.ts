@@ -181,6 +181,8 @@ export class WifiSetupState {
   /** always: runs at every start; fallback: only when the joined Wi-Fi is out of range */
   hotspotMode!: 'always' | 'fallback' | null;
   hotspotSsid!: string | null;
+  /** the hotspot has no password (the Outpost OS image's first start): the next choice must set one */
+  hotspotOpen!: boolean;
   /** the interface that joins a Wi-Fi, and its name (a saved password stays on the Pi) */
   joinInterface!: string | null;
   joinSsid!: string | null;
@@ -226,6 +228,16 @@ export class WifiSetupRequest {
   @IsString()
   @MaxLength(64)
   password?: string;
+
+  /**
+   * a new password for the hotspot (WPA2: 8 to 63 letters, digits or
+   * punctuation, no double quote); required while it is open (hotspotOpen),
+   * empty: kept as it is
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(63)
+  hotspotPassword?: string;
 
   /** the Wi-Fi country (ISO 3166 code, e.g. CH): which channels the radios may use; empty: left as it is */
   @IsOptional()

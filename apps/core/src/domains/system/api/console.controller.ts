@@ -11,8 +11,8 @@ import { ConsoleStore } from '../infrastructure/console.store';
 
 /**
  * The Pi's own screen (System screen, Outpost OS image): whether the note
- * before the console login shows the addresses, the setup code, the
- * hotspot's password and its QR code. Admins only.
+ * before the console login shows the addresses, the hotspot's password
+ * and its QR code. Admins only.
  */
 @ApiTags('system')
 @AdminOnly()

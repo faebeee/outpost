@@ -18,12 +18,11 @@ browser ──> core authMiddleware (platform/auth) ── every /api/ and /svc/
 
 - **First run**: while `users.json` has no account, `GET /api/auth/state`
   says `setup: true` and the web app asks for the admin account
-  (`POST /api/auth/setup`, refused once any account exists). It needs the
-  one-time setup code core keeps in `CORE_DATA_DIR/setup.code` (mode 600,
-  also logged; `start.sh` prints it, `./manage.sh users setup-code` shows
-  it), so only someone with access to the Pi can become admin. Wrong codes
-  count against the same brake as wrong passwords; the file is deleted once
-  the admin exists.
+  (`POST /api/auth/setup`, refused once any account exists; `UsersStore.create`
+  checks again after hashing, so only one request wins). No code: an
+  outpost is set up without a screen (the OS image's hotspot), so whoever
+  opens it first becomes the admin; `start.sh` reminds you while none
+  exists. Core deletes a `setup.code` left by an older version.
 - **Sessions**: `outpost_session`, an httpOnly, SameSite=Strict cookie with
   a random token; only its SHA-256 is stored. 30 days; logging out, a new
   password or deleting the account ends it.

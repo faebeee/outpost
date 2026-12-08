@@ -76,10 +76,6 @@ export const frameMessages = defineMessages({
     createAdmin: "Create the admin account",
     createAdminBody:
       "Outpost is only open to accounts. This first one is the admin: it can add other accounts, start and stop modules and delete shared data. Keep the password somewhere safe.",
-    setupCode: "Setup code",
-    setupCodeHelpA: "Shown at the end of",
-    setupCodeHelpAnd: "and",
-    setupCodeHelpB: "on the Pi, or with",
     userName: "User name",
     passwordMin: "Password (at least 8 characters)",
     passwordAgain: "Password again",
@@ -171,10 +167,6 @@ export const frameMessages = defineMessages({
     createAdmin: "Admin-Konto erstellen",
     createAdminBody:
       "Outpost ist nur mit einem Konto zugänglich. Dieses erste ist der Admin: Er kann weitere Konten anlegen, Module starten und stoppen und geteilte Daten löschen. Bewahre das Passwort sicher auf.",
-    setupCode: "Einrichtungscode",
-    setupCodeHelpA: "Steht am Ende von",
-    setupCodeHelpAnd: "und",
-    setupCodeHelpB: "auf dem Pi, oder mit",
     userName: "Benutzername",
     passwordMin: "Passwort (mindestens 8 Zeichen)",
     passwordAgain: "Passwort wiederholen",
@@ -267,10 +259,6 @@ export const frameMessages = defineMessages({
     createAdmin: "Créer le compte admin",
     createAdminBody:
       "Outpost n'est ouvert qu'aux comptes. Ce premier compte est l'admin : il peut ajouter d'autres comptes, démarrer et arrêter les modules et supprimer les données partagées. Gardez le mot de passe en lieu sûr.",
-    setupCode: "Code d'installation",
-    setupCodeHelpA: "Affiché à la fin de",
-    setupCodeHelpAnd: "et",
-    setupCodeHelpB: "sur le Pi, ou avec",
     userName: "Nom d'utilisateur",
     passwordMin: "Mot de passe (au moins 8 caractères)",
     passwordAgain: "Répéter le mot de passe",
@@ -363,10 +351,6 @@ export const frameMessages = defineMessages({
     createAdmin: "Crea l'account admin",
     createAdminBody:
       "Outpost è aperto solo agli account. Questo primo è l'admin: può aggiungere altri account, avviare e fermare i moduli ed eliminare i dati condivisi. Conserva la password in un posto sicuro.",
-    setupCode: "Codice di configurazione",
-    setupCodeHelpA: "Mostrato alla fine di",
-    setupCodeHelpAnd: "e",
-    setupCodeHelpB: "sul Pi, oppure con",
     userName: "Nome utente",
     passwordMin: "Password (almeno 8 caratteri)",
     passwordAgain: "Ripeti la password",

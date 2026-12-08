@@ -114,6 +114,12 @@ them `can't run a hotspot` and offers them only for joining a Wi-Fi, so
 the hotspot stays on `wlan0` and the stick joins your Wi-Fi. The device
 list follows the hotspot to whichever interface runs it.
 
+In **Hotspot** mode, **New hotspot password** changes the hotspot's
+password (8 to 63 characters; empty keeps it). The hotspot restarts with
+it, so devices on it join again with the new one. While the hotspot is
+open (the Outpost OS image starts it without a password), the field is
+required in either mode, and the settings can't be applied without it.
+
 The card also sets the **Wi-Fi country** (which channels the Wi-Fi may
 use; required by law). Before you apply, it says what happens to your
 device's connection: switching to **Wi-Fi network** closes the hotspot,

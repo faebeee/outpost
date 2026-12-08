@@ -8,7 +8,7 @@
 import type { Account } from './account';
 
 export interface AuthState {
-  /** no account exists yet: the web app asks for the admin account (and the setup code) */
+  /** no account exists yet: the web app asks for the admin account */
   setup: boolean;
   /**
      * the logged-in account, null when logged out

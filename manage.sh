@@ -38,7 +38,6 @@ Usage: ./manage.sh <command> [args]
   ssh setup                   let admins switch SSH in the web app and the TUI (sudo)
   users                       the accounts that can log in, and their role
   users reset-password NAME   set a new password (e.g. the admin's, when forgotten)
-  users setup-code            the code for creating the admin account (first run)
   backup [--files] [DEST]     back up accounts, notes, missions, ... (and the shared
                               files with --files) and copy the zip to DEST
   restore FILE                restore a backup (Outpost restarts; the replaced data
@@ -76,15 +75,7 @@ require_module() {
 # cmd_users [reset-password NAME] - the accounts, through core's API as the
 # local admin (core_api), so it works when no admin can log in any more.
 cmd_users() {
-  local list id pw again out code
-  if [[ "${1:-}" == setup-code ]]; then
-    if code="$(setup_code)" && [[ -n "$code" ]]; then
-      echo "$code"
-    else
-      log_info "No setup code: the admin account exists already (or core has not started yet)."
-    fi
-    return
-  fi
+  local list id pw again out
   if ! list="$(core_api GET /api/users 2>&1)"; then
     log_error "Core did not answer: ${list:-is it running? (./start.sh)}"
     exit 1

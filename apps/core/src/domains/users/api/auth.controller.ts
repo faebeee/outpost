@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, ForbiddenException, Get, Headers, HttpCode, Ip, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, ConflictException, Controller, Get, Headers, HttpCode, Ip, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { ActivityStore } from '../../../platform/activity/activity.store';
@@ -23,7 +23,7 @@ export function toAccount(u: SessionUser & { createdAt?: number }): Account {
 @ApiTags('auth')
 @Controller('api/auth')
 export class AuthController {
-  /** logins and setup codes, per address (platform/auth/login-brake.ts) */
+  /** logins, per address (platform/auth/login-brake.ts) */
   private readonly brake = new LoginBrake();
 
   constructor(
@@ -40,28 +40,21 @@ export class AuthController {
   }
 
   /**
-   * First run only: create the admin account and log in with it. Needs the
-   * one-time setup code (CORE_DATA_DIR/setup.code, printed by install.sh and
-   * start.sh); wrong codes count like wrong passwords.
+   * First run only: create the admin account and log in with it. No code:
+   * whoever opens Outpost first becomes its admin (UsersStore.create checks
+   * again that no account exists, so only one such request wins).
    */
   @Post('setup')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   async setup(
     @Body() body: SetupRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
-    @Ip() ip: string,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthState> {
     assertCsrf(piMonitor);
     if (!this.auth.users.needsSetup) throw new ConflictException('Outpost is set up already: log in.');
-    this.brake.attempt(ip);
-    if (!this.auth.checkSetupCode(body.code)) {
-      throw new ForbiddenException('Wrong setup code. It is shown at the end of ./install.sh and ./start.sh, or: ./manage.sh users setup-code');
-    }
     const user = await this.auth.users.create(body.username, body.password, 'admin', true);
-    this.brake.success(ip);
-    await this.auth.setupDone();
     await this.startSession(req, res, user.id);
     this.activity.record(req, 'users.create', `${user.username} (admin, first run)`, user);
     return { setup: false, user: toAccount(user) };

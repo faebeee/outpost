@@ -22,6 +22,9 @@ type Mode = "hotspot" | "wifi";
  * opened the hotspot whatever Wi-Fi the Pi has; once the admin account
  * exists, this asks whether the Pi keeps the hotspot or joins a Wi-Fi
  * network, until core (the host helper's report) says a choice applied.
+ * While the hotspot is open (the image starts it without a password, so a
+ * phone joins it without a screen), the step also makes the admin choose
+ * its password.
  * Only admins, only with the Network module; anything else (no module, an
  * outpost installed with install.sh) goes straight to the app. Later the
  * same settings are on the Network screen (WifiCard).
@@ -121,6 +124,8 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
   const [choice, setChoice] = useState(() => initialChoice(initial));
   const [ssid, setSsid] = useState(initial.joinSsid ?? "");
   const [password, setPassword] = useState("");
+  // the hotspot's new password: required while it is open, else optional (empty keeps it)
+  const [hotspotPassword, setHotspotPassword] = useState("");
   // the Pi's own, else a guess from the browser's language settings (de-CH)
   const [country, setCountry] = useState(() => (isCountry(initial.country) ? initial.country : (browserCountry() ?? "")));
   const [busy, setBusy] = useState(false);
@@ -140,6 +145,7 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
     } else {
       toast(doneText);
       setPassword("");
+      setHotspotPassword("");
     }
     setSent(null);
   }, [answered, answerError, doneText]);
@@ -175,9 +181,14 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
     effects.push(t("keep", { iface: hotspotIface }));
   }
   if (hotspotIface && joinIface && ssid) effects.push(t("joinedUrl", { wifi, url: joinedUrl(s) }));
+  // a new password restarts the hotspot this device may be on
+  if (hotspotPassword && hotspotIface && currentHotspot) effects.push(t("rejoin", { ssid: hotspotName }));
 
   const noAp = (name: string | null) => !!name && s.interfaces.find((i) => i.name === name)?.ap === false;
-  const valid = isCountry(country) && (!!hotspotIface || !!joinIface) && (!joinIface || !!ssid.trim()) && !noAp(hotspotIface);
+  const hotspotPasswordOk = hotspotPassword
+    ? hotspotPassword.length >= 8 && hotspotPassword.length <= 63 && /^[\x20-\x7e]+$/.test(hotspotPassword) && !hotspotPassword.includes('"')
+    : !s.hotspotOpen;
+  const valid = isCountry(country) && (!!hotspotIface || !!joinIface) && (!joinIface || !!ssid.trim()) && !noAp(hotspotIface) && hotspotPasswordOk;
 
   /** "wlan0 · runs the hotspot now" */
   const ifaceLabel = (name: string) => {
@@ -219,7 +230,11 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!valid) return setError(!isCountry(country) ? t("noCountry") : noAp(hotspotIface) ? t("noAp", { iface: hotspotIface ?? "" }) : t("noRole"));
+    if (!valid) {
+      return setError(
+        !isCountry(country) ? t("noCountry") : noAp(hotspotIface) ? t("noAp", { iface: hotspotIface ?? "" }) : !hotspotPasswordOk ? t("hotspotPasswordBad") : t("noRole"),
+      );
+    }
     setBusy(true);
     setError(null);
     try {
@@ -229,6 +244,7 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
         joinInterface: joinIface,
         ssid: joinIface ? ssid.trim() : undefined,
         password: joinIface ? password : undefined,
+        hotspotPassword: hotspotPassword || undefined,
         country,
       });
       setAfter(effects);
@@ -290,6 +306,30 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
         </div>
         <span className="help">{t(choice.mode === "hotspot" ? "modeHotspotHelp" : "modeWifiHelp", { ssid: hotspotName })}</span>
       </div>
+
+      {(s.hotspotOpen || choice.mode === "hotspot") && (
+        <div className={`field${hotspotPassword && !hotspotPasswordOk ? " is-error" : ""}`}>
+          <label className="label" htmlFor={`${id}-hp`}>
+            {t(s.hotspotOpen ? "hotspotPassword" : "hotspotPasswordNew")}
+          </label>
+          {/* shown as typed: a typo would lock every device out of the hotspot */}
+          <input
+            id={`${id}-hp`}
+            className="input mono"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            required={s.hotspotOpen}
+            minLength={8}
+            maxLength={63}
+            aria-invalid={(!!hotspotPassword && !hotspotPasswordOk) || undefined}
+            value={hotspotPassword}
+            onChange={(e) => setHotspotPassword(e.target.value)}
+          />
+          <span className="help">{s.hotspotOpen ? t("hotspotPasswordOpen", { ssid: hotspotName }) : t("hotspotPasswordKeep")}</span>
+        </div>
+      )}
 
       {choice.mode === "hotspot" && two && ifaceSelect("h", choice.hotspotIface, names, (v) => set({ hotspotIface: v }), t("hotspotOn"), true)}
       {choice.mode === "hotspot" && two && (

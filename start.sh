@@ -205,13 +205,11 @@ echo "  Modules: ${MODS[*]:-none} (start and stop them on the dashboard)"
 if latest="$(update_available)" && [[ -n "$latest" ]]; then
   log_info "Update available: Outpost $latest (install it with ./update.sh)"
 fi
-# first run: the admin account needs the one-time setup code
-if code="$(setup_code)" && [[ -n "$code" ]]; then
+# first run: the first visit to the web app creates the admin account
+if needs_admin; then
   echo
-  log_info "First run: open Outpost in a browser and create the admin account"
-  log_info "with this setup code (also: ./manage.sh users setup-code):"
-  echo
-  printf '      \033[1m%s\033[0m\n' "$code"
+  log_info "First run: open Outpost in a browser now and create the admin account"
+  log_info "(whoever opens it first becomes its admin)."
 fi
 if [[ ${#failed[@]} -gt 0 ]]; then
   log_warn "Not available: ${failed[*]} (see the errors above)"

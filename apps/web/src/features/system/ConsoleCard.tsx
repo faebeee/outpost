@@ -7,7 +7,7 @@ import { systemMessages } from "./messages";
 
 /**
  * The Pi's own screen (Outpost OS image only): whether the note before the
- * console login shows the addresses, the setup code, the hotspot's password
+ * console login shows the addresses, the hotspot's password
  * and its QR code. Anyone who sees the screen can read it. Admins only (the
  * System screen is).
  */

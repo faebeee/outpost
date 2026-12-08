@@ -48,16 +48,8 @@ cookies for the Pi's address. See [Users and login](../03-modules/14-users.md).
 ## "Create the admin account first."
 
 **Cause:** no account exists yet, so Outpost waits for the first-run setup.
-**Fix:** open the web app and create the admin account with the setup
-code (see [Install](../02-installation/01-install.md#first-start)).
-
-## "Wrong setup code."
-
-**Cause:** the code typed on the `Create the admin account` screen is not
-the one core made for this outpost.
-**Fix:** show it on the Pi with `./manage.sh users setup-code` (or look at
-the end of `./start.sh`) and type it again. Case and the dash don't matter.
-After a few wrong tries the screen asks you to wait, like a wrong password.
+**Fix:** open the web app and create the admin account (see
+[Install](../02-installation/01-install.md#first-start)).
 
 ## Forgot the password
 

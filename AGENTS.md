@@ -304,13 +304,17 @@ guide: `docs/03-modules/14-users.md`.
     included, and stays out of the OpenAPI document
     (`@ApiExcludeEndpoint()`; `POST /api/network/hotspot`). The Wi-Fi
     settings (`/api/network/wifi-setup`: hotspot or a Wi-Fi network, the
-    interfaces, the country) are an admin's, like the whole Network module
+    interfaces, the country, the hotspot's password) are an admin's, like the whole Network module
     (`"admin": true`): core only writes the request, root's
     `outpost-network-hotspot.sh` checks every value again and puts the
     previous settings back when the Wi-Fi can't be joined. The first setup
     of the OS image shows them before anything else while root's
     `/var/lib/outpost-network/setup.pending` exists (made by
-    `outpost-firstboot`, removed once a choice applied);
+    `outpost-firstboot`, removed once a choice applied). The image's
+    hotspot starts open (`HOTSPOT_OPEN=yes` in `/etc/hotspot-fallback.env`,
+    with the Network module and no `HOTSPOT_PASSWORD` in `outpost.conf`),
+    so it is set up without a screen; while it is open (`hotspotOpen`) core
+    and the helper refuse a choice without a hotspot password;
   - a check followed by an `await` and then a write must check again after
     the `await` (`UsersStore.create`: the first-run setup and duplicate
     names), and a rate limit counts an attempt when it starts;
@@ -408,10 +412,10 @@ guide: `docs/03-modules/14-users.md`.
   peer (`isLocalPeer`); `core_api` (`lib/modules.sh`) sends it as
   `Authorization: Bearer`, the whole request as a curl config on stdin (no
   secret in `ps`), on macOS through `podman machine ssh` so it is local.
-- **First run**: while no account exists, core keeps a one-time setup code
-  in `CORE_DATA_DIR/setup.code` (and logs it); `POST /api/auth/setup`
-  needs it (braked like logins), `start.sh` prints it, `./manage.sh users
-  setup-code` shows it.
+- **First run**: while no account exists, `POST /api/auth/setup` creates
+  the admin, without a code (an outpost is set up without a screen, from a
+  phone on the OS image's hotspot), so whoever comes first is admin;
+  `start.sh` prints a reminder (`needs_admin`).
 - **Web**: `apps/web/src/app/auth.tsx`: `AuthGate` (wraps the frame in
   `routes/__root.tsx`, shows the first-run setup or the login),
   `useMe()` (`{ user, isAdmin }`, to disable admin-only actions),
@@ -686,7 +690,7 @@ then sources `lib/common.sh` (and what else it needs).
   adds to a checkout is gitignored and dockerignored.
 - **Backup and restore** (Backup screen, `./manage.sh backup|restore`;
   `domains/system/application/backup.ts`, `backup.service.ts`): a zip of
-  `CORE_DATA_DIR` (`core/`, minus `cli.token`, `setup.code`, `package/`,
+  `CORE_DATA_DIR` (`core/`, minus `cli.token`, `package/`,
   `backup/`, `restore/`, `before-restore-*`, tmp/broken files), the Files
   folder with `files` (`files/`), `.env` as `outpost.env` (never
   restored) and `.outpost-backup` (`FORMAT`, version, date). A restore is
@@ -790,7 +794,7 @@ host helpers as root. Rules:
   host helper needs goes into `APT_PACKAGES`. `verify-offline.sh` proves
   it in every build, with the network cut off.
 - **Nothing per device on the image**: no `.env`, no data folder (accounts,
-  setup code, TLS authority, instance id are made at the first start;
+  TLS authority, instance id are made at the first start;
   `verify-offline.sh` checks).
 - A host helper the install would offer with sudo checks
   `OUTPOST_HOST_HELPERS=external` (`network_helpers_external`): the image

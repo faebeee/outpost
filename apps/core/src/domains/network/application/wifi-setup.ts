@@ -54,6 +54,7 @@ export function wifiSetupState(
     hotspotInterface: str(wifi.hotspot_iface, 15),
     hotspotMode: mode,
     hotspotSsid,
+    hotspotOpen: wifi.hotspot_open === true,
     // in fallback mode the joined interface is the hotspot's (WIFI_IFACE)
     joinInterface: wifi.ssid ? (mode === 'always' ? str(wifi.client_iface, 15) : str(wifi.hotspot_iface, 15)) : null,
     joinSsid: str(wifi.ssid, 32),
@@ -74,6 +75,8 @@ export interface WifiChoice {
   password: string;
   /** two letters, or empty: left as it is */
   country: string;
+  /** the hotspot's new password, or empty: kept */
+  hotspotPassword: string;
 }
 
 /** The choice as the host helper takes it, or 400/409. */
@@ -96,7 +99,13 @@ export function checkWifiChoice(
   if (hotspotIface && state.interfaces.find((i) => i.name === hotspotIface)?.ap === false) {
     throw new BadRequestException(`'${hotspotIface}' can't run a hotspot (no access-point mode): choose another interface for it.`);
   }
-  if (!joinIface) return { hotspotIface, joinIface, ssid: '', password: '', country };
+  // the hotspot's password: required while it is open (even joining a Wi-Fi, it opens again as the fallback)
+  const hotspotPassword = body.hotspotPassword ?? '';
+  if (hotspotPassword && (hotspotPassword.length < 8 || hotspotPassword.length > 63 || !/^[\x20-\x7e]+$/.test(hotspotPassword) || hotspotPassword.includes('"'))) {
+    throw new BadRequestException('The hotspot password must be 8 to 63 characters (letters, digits, punctuation, no double quote).');
+  }
+  if (!hotspotPassword && state.hotspotOpen) throw new BadRequestException('The hotspot is open: choose a password for it (8 to 63 characters).');
+  if (!joinIface) return { hotspotIface, joinIface, ssid: '', password: '', country, hotspotPassword };
   const ssid = body.ssid ?? '';
   const password = body.password ?? '';
   // eslint-disable-next-line no-control-regex
@@ -106,5 +115,5 @@ export function checkWifiChoice(
   if (password && !/^[0-9A-Fa-f]{64}$/.test(password) && (password.length < 8 || password.length > 63 || !/^[\x20-\x7e]+$/.test(password))) {
     throw new BadRequestException('The Wi-Fi password must be 8 to 63 characters (letters, digits, punctuation).');
   }
-  return { hotspotIface, joinIface, ssid, password, country };
+  return { hotspotIface, joinIface, ssid, password, country, hotspotPassword };
 }

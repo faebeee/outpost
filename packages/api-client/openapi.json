@@ -59,7 +59,7 @@
             }
           }
         },
-        "summary": "First run only: create the admin account and log in with it. Needs the\none-time setup code (CORE_DATA_DIR/setup.code, printed by install.sh and\nstart.sh); wrong codes count like wrong passwords.",
+        "summary": "First run only: create the admin account and log in with it. No code:\nwhoever opens Outpost first becomes its admin (UsersStore.create checks\nagain that no account exists, so only one such request wins).",
         "tags": [
           "auth"
         ]
@@ -4542,7 +4542,7 @@
         "properties": {
           "setup": {
             "type": "boolean",
-            "description": "no account exists yet: the web app asks for the admin account (and the setup code)"
+            "description": "no account exists yet: the web app asks for the admin account"
           },
           "user": {
             "nullable": true,
@@ -4563,11 +4563,6 @@
       "SetupRequest": {
         "type": "object",
         "properties": {
-          "code": {
-            "type": "string",
-            "description": "the one-time setup code: CORE_DATA_DIR/setup.code, printed by install.sh / start.sh",
-            "maxLength": 20
-          },
           "username": {
             "type": "string"
           },
@@ -4579,7 +4574,6 @@
           }
         },
         "required": [
-          "code",
           "username",
           "password"
         ]
@@ -7423,6 +7417,10 @@
             "type": "string",
             "nullable": true
           },
+          "hotspotOpen": {
+            "type": "boolean",
+            "description": "the hotspot has no password (the Outpost OS image's first start): the next choice must set one"
+          },
           "joinInterface": {
             "type": "string",
             "nullable": true,
@@ -7466,6 +7464,7 @@
           "hotspotInterface",
           "hotspotMode",
           "hotspotSsid",
+          "hotspotOpen",
           "joinInterface",
           "joinSsid",
           "country",
@@ -7499,6 +7498,11 @@
             "type": "string",
             "description": "its password (WPA2: 8 to 63 characters); empty: saved or open",
             "maxLength": 64
+          },
+          "hotspotPassword": {
+            "type": "string",
+            "description": "a new password for the hotspot (WPA2: 8 to 63 letters, digits or\npunctuation, no double quote); required while it is open (hotspotOpen),\nempty: kept as it is",
+            "maxLength": 63
           },
           "country": {
             "type": "string",

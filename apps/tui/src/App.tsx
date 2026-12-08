@@ -137,8 +137,7 @@ function Login({ coreUrl, caFile, onLogin }: { coreUrl: string; caFile: string; 
       <Text> </Text>
       {setup ? (
         <Text color="yellow">
-          No account exists yet. Create the admin account in the web app first (./manage.sh users setup-code shows the
-          code).
+          No account exists yet. Create the admin account in the web app first: its first visit does.
         </Text>
       ) : (
         <>

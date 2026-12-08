@@ -168,7 +168,13 @@ export class NetworkController {
   ): WifiSetupState {
     assertControl(piMonitor, user);
     const state = this.network.applyWifiSetup(body);
-    const what = [body.hotspotInterface && `hotspot on ${body.hotspotInterface}`, body.joinInterface && `${body.joinInterface} joins ${body.ssid ?? ''}`].filter(Boolean).join(', ');
+    const what = [
+      body.hotspotInterface && `hotspot on ${body.hotspotInterface}`,
+      body.joinInterface && `${body.joinInterface} joins ${body.ssid ?? ''}`,
+      body.hotspotPassword && 'new hotspot password',
+    ]
+      .filter(Boolean)
+      .join(', ');
     this.activity.record(req, 'network.wifi', what);
     return state;
   }

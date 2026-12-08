@@ -32,7 +32,7 @@ seems stuck. It:
 5. recreates and starts core, which then starts the modules that are
    switched on,
 6. waits until the web app answers and prints its address, and, while no
-   account exists, the setup code for creating the admin account.
+   account exists, a reminder to create the admin account.
 
 A failed download or build stops at step 2: the running containers keep
 their old images. Images of earlier versions are removed at the end, to
@@ -76,7 +76,6 @@ machine running (`podman machine stop` stops it too).
 | `./manage.sh tui` | Outpost in this terminal: Home, Board, Chat, Supplies, Missions and Modules (see [below](#outpost-in-the-terminal)). |
 | `./manage.sh users` | Lists the accounts and their roles. |
 | `./manage.sh users reset-password <name>` | Sets a new password for an account (asked twice, not shown) and logs it out on every device. |
-| `./manage.sh users setup-code` | The code for creating the admin account, while none exists. |
 | `./manage.sh autostart on\|off\|status` | Whether Outpost starts when the Pi boots (on by default). |
 | `./manage.sh ssh on\|off\|status` | Whether you can log in to the Pi from another computer over SSH (asks for the sudo password; see [SSH](../02-installation/01-install.md#ssh)). Admins switch it on the Config screen too. |
 | `./manage.sh ssh setup` | Lets admins switch SSH in the web app and the TUI (installs the switch, sudo). |

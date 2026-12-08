@@ -366,7 +366,7 @@ To install, as your normal user (not root):
     ./install.sh
 
 The installer asks which modules to install and where the data goes, like on any new install.
-Then open the address it prints and create the admin account with the setup code it shows.
+Then open the address it prints and create the admin account (the first visit does).
 Map regions and books are not inside: download them in Maps and Library, or bring them over with
 Sync (pair the two outposts, or use a USB bundle).
 

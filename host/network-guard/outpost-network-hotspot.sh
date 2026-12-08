@@ -20,7 +20,9 @@
 #         screen, or the Wi-Fi step of the Outpost OS image's first setup,
 #         due while /var/lib/outpost-network/setup.pending exists and
 #         closed once a choice applied): the Wi-Fi country, which interface runs
-#         the hotspot and which joins a Wi-Fi, from
+#         the hotspot and which joins a Wi-Fi, the hotspot's password
+#         (required while the hotspot is open: the image's first start
+#         opens it without one), from
 #         <NETWORK_DATA_DIR>/wifi-setup.request
 #         (KEY=VALUE, mode 600, removed once read). Written to
 #         /etc/hotspot-fallback.env and applied with hotspot-fallback.sh
@@ -205,11 +207,13 @@ report_setup() {
         nets+="$sep{\"ssid\": $(json_exact "$ssid"), \"signal\": $sig, \"secure\": $([[ -n "$sec" && "$sec" != "--" ]] && echo true || echo false)}"
         sep=", "
     done <<< "$(networks)"
-    printf '"setup_pending": %s, "hostname": %s, "wifi_devices": [%s], "networks": [%s], "wifi": {"hotspot_iface": %s, "hotspot_mode": %s, "client_iface": %s, "ssid": %s, "country": %s}' \
+    local open=false
+    [[ -f "$FALLBACK_ENV" && -z "$(fallback_value HOTSPOT_PASSWORD)" ]] && open=true
+    printf '"setup_pending": %s, "hostname": %s, "wifi_devices": [%s], "networks": [%s], "wifi": {"hotspot_iface": %s, "hotspot_mode": %s, "client_iface": %s, "ssid": %s, "country": %s, "hotspot_open": %s}' \
         "$pending" "$(json_exact "$(hostname)")" "$devs" "$nets" \
         "$(json_exact "$(fallback_value WIFI_IFACE)")" "$(json_exact "$(fallback_value HOTSPOT_MODE)")" \
         "$(json_exact "$(fallback_value CLIENT_IFACE)")" "$(json_exact "$(fallback_value PREFERRED_SSID)")" \
-        "$(json_exact "$(wifi_country)")"
+        "$(json_exact "$(wifi_country)")" "$open"
 }
 
 # wifi_country - the Wi-Fi country set on this Pi (two letters), or nothing
@@ -283,7 +287,7 @@ saved_password() {
 
 # apply_wifi_setup - the "wifi" request (see the top)
 apply_wifi_setup() {
-    local line key value hotspot_iface="" join_iface="" ssid="" password="" country="" backup rc out
+    local line key value hotspot_iface="" join_iface="" ssid="" password="" country="" hotspot_password="" backup rc out
     # read once, then gone, whatever comes next: it may hold a password
     out=""
     [[ -f "$WIFI_REQUEST_FILE" && ! -L "$WIFI_REQUEST_FILE" ]] && out="$(head -c 1024 "$WIFI_REQUEST_FILE")"
@@ -299,6 +303,7 @@ apply_wifi_setup() {
             JOIN_SSID) ssid="$value" ;;
             JOIN_PASSWORD) password="$value" ;;
             COUNTRY) country="$value" ;;
+            HOTSPOT_PASSWORD) hotspot_password="$value" ;;
         esac
     done <<< "$out"
 
@@ -318,6 +323,14 @@ apply_wifi_setup() {
         ssid="" password=""
     fi
     [[ -x "$FALLBACK_BIN" && -f "$FALLBACK_ENV" && ! -L "$FALLBACK_ENV" ]] || fail wifi "The hotspot fallback is not installed (host/hotspot-pi)."
+    # the hotspot's password: required while it is open (the image's first
+    # start); empty otherwise keeps the current one
+    if [[ -n "$hotspot_password" ]]; then
+        (( ${#hotspot_password} >= 8 && ${#hotspot_password} <= 63 )) || fail wifi "The hotspot password must be 8 to 63 characters."
+        [[ "$hotspot_password" =~ ^[\ -~]+$ && "$hotspot_password" != *'"'* ]] || fail wifi "The hotspot password must be letters, digits and punctuation, without double quotes."
+    elif [[ -z "$(fallback_value HOTSPOT_PASSWORD)" ]]; then
+        fail wifi "The hotspot is open: choose a password for it (8 to 63 characters)."
+    fi
     if [[ -n "$country" ]]; then
         set_wifi_country "$country" || fail wifi "'$country' is not a Wi-Fi country (two letters, e.g. CH)."
     fi
@@ -336,6 +349,10 @@ apply_wifi_setup() {
     fi
     set_fallback PREFERRED_SSID "$ssid"
     set_fallback PREFERRED_PASSWORD "$password"
+    if [[ -n "$hotspot_password" ]]; then
+        set_fallback HOTSPOT_PASSWORD "$hotspot_password"
+        set_fallback HOTSPOT_OPEN ""
+    fi
 
     log "Wi-Fi setup: hotspot ${hotspot_iface:-only as fallback}, joining ${ssid:-nothing}${join_iface:+ on $join_iface}."
     # the browser that asked may be on the hotspot that is about to move: let its answer out first

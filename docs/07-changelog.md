@@ -11,7 +11,15 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- The Wi-Fi settings (the setup's Wi-Fi step and the Network screen, also in the TUI) can set the hotspot's password. The hotspot restarts with it, so devices on it have to join again with the new password.
+
+### Changed
+- The Outpost OS image is set up without a screen. Its hotspot starts open, without a password, so any phone can join it and open Outpost. The Wi-Fi step of the setup then requires a password for the hotspot. With `HOTSPOT_PASSWORD` in `outpost.conf` the hotspot starts with that password instead. Without the Network module the hotspot still gets a random password.
+- Creating the admin account no longer asks for a setup code: whoever opens Outpost first becomes its admin, so create the account right after installing. `./start.sh` reminds you while no account exists.
+
+### Removed
+- `./manage.sh users setup-code` (and `sudo outpost users setup-code` on the OS image): there is no setup code any more.
 
 ## 0.13.0 (2026-12-08)
 

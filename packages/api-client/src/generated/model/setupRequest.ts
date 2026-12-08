@@ -7,11 +7,6 @@
  */
 
 export interface SetupRequest {
-  /**
-     * the one-time setup code: CORE_DATA_DIR/setup.code, printed by install.sh / start.sh
-     * @maxLength 20
-     */
-  code: string;
   username: string;
   /**
      * at least 8 characters

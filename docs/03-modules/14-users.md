@@ -10,18 +10,15 @@ screen (`/users`).
 As long as no account exists, Outpost shows `Welcome` and
 `Create the admin account` instead of the login:
 
-1. Enter the **setup code**: `./install.sh` and `./start.sh` print it at
-   the end (for example `K7Q2-9MXD`), and `./manage.sh users setup-code`
-   shows it again. Upper or lower case and the dash don't matter.
-2. Enter a user name (`admin` by default).
-3. Enter a password of at least 8 characters, and the same password again.
-4. Press the button. Outpost creates the account and logs you in.
+1. Enter a user name (`admin` by default).
+2. Enter a password of at least 8 characters, and the same password again.
+3. Press the button. Outpost creates the account and logs you in.
 
-The setup code makes sure the admin is someone with access to the Pi, not
-whoever on the network opens Outpost first. Only the user running Outpost
-can read it (`setup.code` in `CORE_DATA_DIR`, and core's log). It stays the
-same until the admin account exists, then it is deleted. Wrong codes count
-like wrong passwords (see [Logging in](#logging-in)).
+No code is needed, so an outpost is set up from a phone or laptop without
+a screen on the Pi. That also means **whoever opens Outpost first becomes
+its admin**: create the account right after the install, before others
+can reach the Pi (on the Outpost OS image's open hotspot, anyone nearby
+can). `./start.sh` reminds you while no account exists.
 
 An outpost that was installed before accounts existed shows the same screen
 on the first visit after the update.
@@ -195,7 +192,6 @@ The accounts are in `CORE_DATA_DIR` (`./data/core` by default):
 | `sessions.json` | The logins. Only a hash of each login token, not the token. |
 | `activity.json` | The Activity tab: who did what, with names and addresses. |
 | `cli.token` | A token core writes at every start, so `./manage.sh` can talk to core as an admin. Core accepts it only from the Pi itself, never over the network. |
-| `setup.code` | The first-run setup code, only while no account exists. |
 
 Only the user running Outpost can read these files. Back up `users.json`
 (see [Backup and restore](../04-operations/03-backup-and-restore.md)): if it

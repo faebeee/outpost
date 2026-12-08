@@ -28,7 +28,7 @@ Logging in and out, and the first-run setup. Open without a login, except
 | Method | Path | What it does |
 |---|---|---|
 | `GET` | `auth/state` | Whether the first-run setup is due (`setup`), and the logged-in account (`user`, or `null`) |
-| `POST` | `auth/setup` | First run only: create the admin account (`{code, username, password}`; `code` is the setup code from `CORE_DATA_DIR/setup.code`, `403` when wrong, counted like a wrong password) and log in. `409` once any account exists |
+| `POST` | `auth/setup` | First run only: create the admin account (`{username, password}`; no code: whoever comes first becomes the admin) and log in. `409` once any account exists |
 | `POST` | `auth/login` | Log in (`{username, password}`); sets the session cookie. `401` for a wrong user name or password, `429` after too many |
 | `POST` | `auth/logout` | End this session and clear the cookie |
 | `POST` | `auth/password` | Change your own password (`{current, password}`); your other sessions end |

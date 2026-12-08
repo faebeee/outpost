@@ -23,8 +23,11 @@
 # for the outpost account, .env, ./install.sh --yes --processes as that
 # account (Node, the tools and the build are on the image already:
 # OUTPOST_OFFLINE_INSTALL=true refuses any download), the Network module's
-# guard (root) and the report: how to join the hotspot, where to open
-# Outpost and the setup code of the admin account.
+# guard (root) and the report: how to join the hotspot and where to open
+# Outpost. Nothing on it needs a screen: with the Network module the
+# hotspot starts open (no password, unless outpost.conf sets one), the first
+# visit creates the admin account, and the Wi-Fi step of the setup makes
+# the admin choose the hotspot's password before anything else.
 set -euo pipefail
 
 OUTPOST_USER=outpost
@@ -219,11 +222,18 @@ install_outpost() {
 # write_fallback_env - the hotspot's settings (root only), once: a later
 # edit by hand is kept. HOTSPOT_MODE=always: the hotspot at every start
 # until the Wi-Fi step of the setup in the browser chose otherwise. A Wi-Fi
-# from outpost.conf is not joined yet: that step offers it.
+# from outpost.conf is not joined yet: that step offers it. Without a
+# password in outpost.conf the hotspot is open with the Network module (its
+# Wi-Fi step in the browser makes the admin choose one, so the Pi is set
+# up without a screen); without the module nothing would ask, so it gets a
+# random one (in outpost-setup.txt and on the Pi's screen).
 write_fallback_env() {
-  local key="$HOTSPOT_PASSWORD"
+  local key="$HOTSPOT_PASSWORD" open=""
   [[ -f "$FALLBACK_ENV" ]] && return 0
-  if [[ -z "$key" ]]; then
+  if [[ -z "$key" && ",$MODULES," == *",network,"* ]]; then
+    open=yes
+    log "The hotspot starts open: the setup in the browser asks for its password."
+  elif [[ -z "$key" ]]; then
     key="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom 2>/dev/null | head -c 12 || true)"
     (( ${#key} == 12 )) || die "Could not make a hotspot password."
     printf '%s\n' "$key" >"$STATE_DIR/hotspot-password.generated"
@@ -235,7 +245,7 @@ write_fallback_env() {
     printf 'WIFI_IFACE=%s\n' "${WIFI_IFACE:-wlan0}"
     printf 'HOTSPOT_MODE=always\nCLIENT_IFACE=\n'
     printf 'PREFERRED_SSID="%s"\nPREFERRED_PASSWORD="%s"\n' "$WIFI_SSID" "$WIFI_PASSWORD"
-    printf 'HOTSPOT_SSID="%s"\nHOTSPOT_PASSWORD="%s"\n' "${HOTSPOT_SSID:-Outpost}" "$key"
+    printf 'HOTSPOT_SSID="%s"\nHOTSPOT_PASSWORD="%s"\nHOTSPOT_OPEN=%s\n' "${HOTSPOT_SSID:-Outpost}" "$key" "$open"
   ) >"$FALLBACK_ENV"
 }
 
@@ -386,20 +396,6 @@ console_path_unit() {
   systemctl restart outpost-console.path || log "WARNING: outpost-console.path did not start."
 }
 
-# setup_code - the code that creates the admin account (while none exists).
-setup_code() {
-  local dir i
-  dir="$(core_dir)"
-  for i in $(seq 1 60); do
-    [[ -f "$dir/users.json" && ! -f "$dir/setup.code" ]] && return 0
-    if [[ -s "$dir/setup.code" ]]; then
-      tr -cd 'A-Za-z0-9-' <"$dir/setup.code"
-      return 0
-    fi
-    sleep 1
-  done
-}
-
 # banner - the Outpost banner: outpost-banner.txt from the boot partition
 # when there is one (at most 30 lines of 120 characters, printable only),
 # else the image's own (its # lines left out)
@@ -435,15 +431,20 @@ hotspot_device() {
 }
 
 # wifi_qr TYPE - a QR code a phone's camera scans to join the hotspot
-# (WIFI:T:WPA;S:<name>;P:<password>;;), drawn by qrencode: UTF8 (light
-# blocks, for the console's light-on-dark) or ANSIUTF8 (its own colours,
-# for any terminal). Nothing without qrencode or the hotspot's settings.
+# (WIFI:T:WPA;S:<name>;P:<password>;;, WIFI:T:nopass;S:<name>;; while it
+# is open), drawn by qrencode: UTF8 (light blocks, for the console's
+# light-on-dark) or ANSIUTF8 (its own colours, for any terminal). Nothing
+# without qrencode or the hotspot's settings.
 wifi_qr() {
   local ssid key
   command -v qrencode >/dev/null 2>&1 || return 0
+  [[ -f "$FALLBACK_ENV" ]] || return 0
   ssid="$(fallback_value HOTSPOT_SSID)"; ssid="${ssid:-Outpost}"
   key="$(fallback_value HOTSPOT_PASSWORD)"
-  [[ -n "$key" ]] || return 0
+  if [[ -z "$key" ]]; then
+    qrencode -t "$1" -m 2 -l L "WIFI:T:nopass;S:$(qr_escape "$ssid");;" 2>/dev/null || true
+    return 0
+  fi
   qrencode -t "$1" -m 2 -l L "WIFI:T:WPA;S:$(qr_escape "$ssid");P:$(qr_escape "$key");;" 2>/dev/null || true
 }
 
@@ -461,7 +462,7 @@ qr_escape() {
 # motd - after a login: the banner, whether Outpost runs, where to open it,
 # the hotspot, what setup is still due. Quick (pam_motd waits for it).
 motd() {
-  local port state answer ip ips hotspot ssid code="" core_dir
+  local port state answer ip ips hotspot ssid open=""
   port="$(env_get PORT)"; port="${port:-8080}"
   banner
   printf '\n'
@@ -480,14 +481,13 @@ motd() {
   hotspot="$(hotspot_device)"
   if [[ -n "$hotspot" ]]; then
     ssid="$(fallback_value HOTSPOT_SSID)"
-    printf '  Hotspot:  %s on %s (scan the code below to join it)\n' "${ssid:-Outpost}" "$hotspot"
+    [[ -z "$(fallback_value HOTSPOT_PASSWORD)" ]] && open=", open: no password yet"
+    printf '  Hotspot:  %s on %s%s (scan the code below to join it)\n' "${ssid:-Outpost}" "$hotspot" "$open"
   fi
   if [[ "$answer" == *'"setup":true'* ]]; then
-    core_dir="$(core_dir)"
-    [[ -s "$core_dir/setup.code" ]] && code="$(tr -cd 'A-Za-z0-9-' <"$core_dir/setup.code")"
-    printf '  Setup:    no admin account yet: open Outpost%s\n' "${code:+ and enter the setup code $code}"
+    printf '  Setup:    no admin account yet: open Outpost to create it\n'
   elif [[ -f /var/lib/outpost-network/setup.pending ]]; then
-    printf '  Setup:    the Wi-Fi step is still due (open Outpost as the admin)\n'
+    printf '  Setup:    the Wi-Fi step is still due (open Outpost as the admin: hotspot password, Wi-Fi)\n'
   fi
   printf '  Commands: sudo outpost help\n\n'
   [[ -n "$hotspot" ]] && wifi_qr ANSIUTF8 | sed 's/^/  /'
@@ -497,7 +497,7 @@ motd() {
 # write_report [failed] - outpost-setup.txt on the boot partition and the
 # note on the Pi's screen (before the login prompt).
 write_report() {
-  local failed="${1:-}" port name ssid="" key="" code ips text portal hotspot_port qr
+  local failed="${1:-}" port name ssid="" key="" ips text portal hotspot_port qr password
   port="$(env_get PORT)"; port="${port:-8080}"
   ips="$(ip -4 -o addr show scope global 2>/dev/null | awk '{sub(/\/.*/, "", $4); print $4}' | tr '\n' ' ')"
   if [[ -n "$failed" ]]; then
@@ -513,7 +513,13 @@ $(tail -n 25 "$LOG_FILE" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
     portal="$(sed -n 's/^PORTAL=//p' /etc/outpost-hotspot-name.env 2>/dev/null | head -n 1 || true)"
     ssid="$(fallback_value HOTSPOT_SSID)"
     [[ -f "$STATE_DIR/hotspot-password.generated" ]] && key="$(cat "$STATE_DIR/hotspot-password.generated")"
-    code="$(setup_code)"
+    # open (the image's first start with the Network module): the setup asks
+    # for the password; else the made-up one, or the one chosen
+    if [[ -f "$FALLBACK_ENV" && -z "$(fallback_value HOTSPOT_PASSWORD)" ]]; then
+      password="none: the hotspot is open until the setup (step 3) sets one"
+    else
+      password="${key:-the one you chose (outpost.conf or the setup)}"
+    fi
     # the captive portal also answers on ports 80 and 443
     hotspot_port=""
     [[ "${portal:-off}" == off ]] && hotspot_port=":$port"
@@ -525,13 +531,13 @@ Open it from a phone or laptop:
       text+="
   1. Join the Pi's own Wi-Fi hotspot:
        Wi-Fi name:  $ssid
-       Password:    ${key:-the one you set in outpost.conf}
+       Password:    $password
      (a phone may show Outpost by itself once it has joined)
   2. Open https://${name:-outpost}.local$hotspot_port
      (the browser warns once about the Pi's own certificate: continue,
      or install it from the Connect screen)
-  3. Create the admin account (setup code below), then choose which
-     Wi-Fi interface runs the hotspot and which joins your Wi-Fi.
+  3. Create the admin account, then choose the hotspot's password and
+     which Wi-Fi interface runs the hotspot and which joins your Wi-Fi.
 "
     fi
     text+="
@@ -544,15 +550,10 @@ Open it from a phone or laptop:
     done
     text+="
 "
-    if [[ -n "$code" ]]; then
-      text+="
-The first visit creates the admin account. It asks for this setup code:
-
-       $code
-
-(sudo outpost users setup-code shows it again while no account exists.)
+    text+="
+The first visit creates the admin account: whoever opens Outpost first
+becomes its admin, so do it right away.
 "
-    fi
     text+="
 On the Pi: sudo outpost status | logs | users | update ... (sudo outpost help)
 "
@@ -601,7 +602,7 @@ case "${1:-}" in
     exit 0
     ;;
   "") ;;
-  -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown option: $1" >&2; exit 1 ;;
 esac
 

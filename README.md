@@ -68,9 +68,9 @@ normal user:
 curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash
 ```
 
-Then open `http://<pi>:8080/` and **create the admin account** (setup code,
-user name and password): the installer prints the setup code at the end,
-so only someone with access to the Pi can become admin. Every later visit needs a login; admins add accounts on the
+Then open `http://<pi>:8080/` right away and **create the admin account**
+(user name and password): the first visit does, so whoever opens Outpost
+first becomes its admin. Every later visit needs a login; admins add accounts on the
 Users screen. See [Users and login](docs/03-modules/14-users.md).
 
 That installs git if needed, clones Outpost to `~/outpost` and runs
@@ -107,9 +107,9 @@ Every release also has an **Outpost OS image**
 (`outpost-os-<version>-<commit>-arm64.img.xz`): Raspberry Pi OS Lite with
 Outpost already on it. Write it with Raspberry Pi Imager, optionally edit
 `outpost.conf` on the card, and start the Pi. The first start installs
-Outpost **without internet**, opens a Wi-Fi hotspot when the Pi has no
-other Wi-Fi, and writes the hotspot password and the setup code to
-`outpost-setup.txt` on the card. On the Pi, `sudo outpost <command>` runs
+Outpost **without internet** and opens a Wi-Fi hotspot, open until the
+setup in the browser makes you choose its password, so it needs no screen
+(`outpost-setup.txt` on the card says how to connect). On the Pi, `sudo outpost <command>` runs
 the scripts below. See
 [Outpost OS image](docs/02-installation/05-os-image.md); to build one:
 `sudo image/build-image.sh` ([image/README.md](image/README.md)).

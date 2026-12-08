@@ -66,7 +66,7 @@ you can skip this.
 | `PORT` | `8080` | The web app's port. |
 | `WIFI_COUNTRY` | Imager's | The Wi-Fi country (two letters, e.g. `CH`): which channels the Wi-Fi may use. Without one the Pi uses only the channels allowed everywhere until you choose it in the setup ([Choose the Wi-Fi](#choose-the-wi-fi)). |
 | `HOTSPOT` | `on` | The first start opens the Pi's own Wi-Fi, for the setup. `off`: no hotspot at all (a Pi on a cable). |
-| `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | `Outpost` / random | The hotspot's name and password. |
+| `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | `Outpost` / none | The hotspot's name and password. Without a password the hotspot starts **open** and the setup in the browser makes you choose one ([Choose the Wi-Fi](#choose-the-wi-fi)); without the Network module a random one is made instead. |
 | `HOTSPOT_NAME` | `outpost` | Devices on the hotspot open `http://<name>.local`. |
 | `PORTAL` | `popup` | Phones joining the hotspot show Outpost by themselves (`popup`), stay quiet (`quiet`) or nothing (`off`). |
 | `POWER_SAVE` | `on` | Power saving: Bluetooth and services Outpost doesn't use off, the screen dark after 10 minutes without input, a USB hard disk spinning down after 20 idle minutes. `off`: none of it. See [Power](../04-operations/06-power.md). |
@@ -96,28 +96,33 @@ minutes. A screen connected to the Pi shows the progress. Outpost then:
 Then it writes **how to open Outpost** to `outpost-setup.txt` on the boot
 partition, and shows the same before the login prompt on a screen:
 
-- the hotspot's name and password (when it made a random one),
-- the addresses, e.g. `http://outpost.local` on the hotspot,
-- the **setup code** for creating the admin account.
+- the hotspot's name, and whether it is open (or its password, when it
+  made a random one),
+- the addresses, e.g. `http://outpost.local` on the hotspot.
 
 On the screen it also shows a **QR code for the hotspot** while the
 hotspot runs: scan it with a phone's camera to join the hotspot without
-typing its password.
+typing anything.
 
-Without a screen, set `HOTSPOT_PASSWORD` in `outpost.conf` before the
-first start, so you know it. Then join the hotspot and open
-`http://outpost.local`. Outpost shows a field for the setup code, which
-you read with `outpost users setup-code` over SSH. Or switch the Pi off
-once it is up (about ten minutes), put the card into your computer and
-open `outpost-setup.txt`.
-
-Open Outpost from a phone or laptop and create the admin account with the
-setup code, as described in [Install](01-install.md#first-start).
+**No screen is needed.** The hotspot (`Outpost`) starts without a
+password, so any phone or laptop joins it; it shows Outpost by itself, or
+open `http://outpost.local`. Create the admin account there, as described
+in [Install](01-install.md#first-start): no code is asked for, so whoever
+opens Outpost first becomes its admin. Do it as soon as the Pi is up
+(about ten minutes after switching it on). The next step makes you choose
+the hotspot's password ([Choose the Wi-Fi](#choose-the-wi-fi)); until
+then, anyone nearby can join the hotspot. To skip the open hotspot, set
+`HOTSPOT_PASSWORD` in `outpost.conf` before the first start.
 
 ## Choose the Wi-Fi
 
 Right after the admin account, Outpost asks how the Pi uses its Wi-Fi
-(with the Network module, the default). First the **Wi-Fi country**,
+(with the Network module, the default). While the hotspot is open, it
+first asks for the **hotspot password** (8 to 63 characters, shown as you
+type it): the step can't be applied without one. The hotspot then
+restarts with it, so join it again with the new password and reload the
+page. On the Network screen the same field changes it later (empty keeps
+it). Then the **Wi-Fi country**,
 where the Pi is used: it decides which channels and how much power the
 Wi-Fi may use, and the law requires it. It shows the one set in
 `outpost.conf` or Imager, else the country of your browser's language
@@ -156,8 +161,7 @@ next start.
 ## On the Pi
 
 A screen connected to the Pi shows the Outpost banner before the login
-prompt, with the addresses to open Outpost and, while no account exists,
-the setup code. It is written again at every start, so the addresses stay
+prompt, with the addresses to open Outpost and the hotspot. It is written again at every start, so the addresses stay
 current. After a login (on the screen or over SSH) the banner comes with a
 short status: whether Outpost runs, its addresses, the hotspot, and what
 setup is still due. While the hotspot runs, both show its QR code.
@@ -183,7 +187,6 @@ Log in with the account you set in Imager and use the `outpost` command
 ```sh
 outpost status                  # ./manage.sh status
 outpost logs
-outpost users setup-code        # the setup code again, while no account exists
 outpost users reset-password NAME
 outpost install                 # ./install.sh: add or remove modules, move the data
 outpost update                  # ./update.sh: the newest release (needs internet)

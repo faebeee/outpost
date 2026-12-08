@@ -224,10 +224,10 @@ export class NetworkStore {
    * then "wifi" in hotspot.request. The values must be checked already (no
    * line breaks, no double quotes).
    */
-  requestWifiSetup(choice: { hotspotIface: string; joinIface: string; ssid: string; password: string; country: string }): void {
+  requestWifiSetup(choice: { hotspotIface: string; joinIface: string; ssid: string; password: string; country: string; hotspotPassword: string }): void {
     const text =
       `COUNTRY=${choice.country}\nHOTSPOT_IFACE=${choice.hotspotIface}\nJOIN_IFACE=${choice.joinIface}\n` +
-      `JOIN_SSID=${choice.ssid}\nJOIN_PASSWORD=${choice.password}\n`;
+      `JOIN_SSID=${choice.ssid}\nJOIN_PASSWORD=${choice.password}\nHOTSPOT_PASSWORD=${choice.hotspotPassword}\n`;
     writeAtomic(join(this.dir, 'wifi-setup.request'), this.dir, 'wifi-setup.request', text, 0o600);
     this.write('hotspot.request', 'wifi\n');
   }

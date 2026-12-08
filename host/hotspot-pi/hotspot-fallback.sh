@@ -106,14 +106,14 @@ read_config() {
             value="${BASH_REMATCH[1]}"
         fi
         case "$key" in
-            WIFI_IFACE|CLIENT_IFACE|HOTSPOT_MODE|PREFERRED_SSID|PREFERRED_PASSWORD|HOTSPOT_SSID|HOTSPOT_PASSWORD)
+            WIFI_IFACE|CLIENT_IFACE|HOTSPOT_MODE|PREFERRED_SSID|PREFERRED_PASSWORD|HOTSPOT_SSID|HOTSPOT_PASSWORD|HOTSPOT_OPEN)
                 printf -v "$key" '%s' "$value" ;;
             *) log "WARNING: unknown setting $key in $1 (ignored)" ;;
         esac
     done < "$1"
 }
 
-WIFI_IFACE="" CLIENT_IFACE="" HOTSPOT_MODE="" PREFERRED_SSID="" PREFERRED_PASSWORD="" HOTSPOT_SSID="" HOTSPOT_PASSWORD=""
+WIFI_IFACE="" CLIENT_IFACE="" HOTSPOT_MODE="" PREFERRED_SSID="" PREFERRED_PASSWORD="" HOTSPOT_SSID="" HOTSPOT_PASSWORD="" HOTSPOT_OPEN=""
 read_config "$ENV_FILE"
 
 HOTSPOT_SSID="${HOTSPOT_SSID:-$DEFAULT_HOTSPOT_SSID}"
@@ -130,13 +130,20 @@ esac
 if [[ -n "$PREFERRED_PASSWORD" ]] && (( ${#PREFERRED_PASSWORD} < 8 || ${#PREFERRED_PASSWORD} > 64 )); then
     die "PREFERRED_PASSWORD in $ENV_FILE must be 8 to 63 characters (or 64 hex digits), or empty for an open network."
 fi
-: "${HOTSPOT_PASSWORD:?HOTSPOT_PASSWORD not set in $ENV_FILE}"
-# the old example value is public: a hotspot with it is open to anyone nearby
-if [[ "$HOTSPOT_PASSWORD" == "hotspotpassword" ]]; then
-    die "HOTSPOT_PASSWORD in $ENV_FILE is still the example value. Set your own (8 to 63 characters)."
-fi
-if (( ${#HOTSPOT_PASSWORD} < 8 || ${#HOTSPOT_PASSWORD} > 63 )); then
-    die "HOTSPOT_PASSWORD in $ENV_FILE must be 8 to 63 characters (WPA2)."
+# An open hotspot (no password) only when asked for in so many words
+# (HOTSPOT_OPEN=yes: the Outpost OS image's first start, until its setup in
+# the browser chose a password); an empty password alone is a mistake.
+if [[ -z "$HOTSPOT_PASSWORD" ]]; then
+    [[ "$HOTSPOT_OPEN" == yes ]] || die "HOTSPOT_PASSWORD not set in $ENV_FILE (8 to 63 characters; HOTSPOT_OPEN=yes for an open hotspot)."
+    log "WARNING: the hotspot is open (no password, HOTSPOT_OPEN=yes in $ENV_FILE)."
+else
+    # the old example value is public: a hotspot with it is open to anyone nearby
+    if [[ "$HOTSPOT_PASSWORD" == "hotspotpassword" ]]; then
+        die "HOTSPOT_PASSWORD in $ENV_FILE is still the example value. Set your own (8 to 63 characters)."
+    fi
+    if (( ${#HOTSPOT_PASSWORD} < 8 || ${#HOTSPOT_PASSWORD} > 63 )); then
+        die "HOTSPOT_PASSWORD in $ENV_FILE must be 8 to 63 characters (WPA2)."
+    fi
 fi
 
 command -v nmcli >/dev/null 2>&1 || die "nmcli not found. Is NetworkManager installed?"
@@ -282,45 +289,69 @@ join_preferred() {
     nmcli --wait 45 connection up "$PREFERRED_CON_NAME" ifname "$1"
 }
 
-# hotspot_on - starts the hotspot on WIFI_IFACE (left alone when it runs there already)
+# hotspot_on - starts the hotspot on WIFI_IFACE (left alone when it runs
+# there already with the configured name and password; started again when
+# they changed, e.g. the first password chosen for an open hotspot)
 hotspot_on() {
     local dev
     dev="$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: -v c="$HOTSPOT_CON_NAME" '$1==c {print $2; exit}' || true)"
-    if [[ "$dev" == "$WIFI_IFACE" ]]; then
+    if [[ "$dev" == "$WIFI_IFACE" ]] && hotspot_profile_current; then
         ensure_hotspot_profile
         log "Hotspot '$HOTSPOT_SSID' already runs on $WIFI_IFACE."
         return 0
     fi
     [[ -n "$dev" ]] && deactivate_connection "$HOTSPOT_CON_NAME"
-    log "Starting hotspot '$HOTSPOT_SSID' on $WIFI_IFACE ..."
+    local kind="WPA2"
+    [[ -n "$HOTSPOT_PASSWORD" ]] || kind="open, no password"
+    log "Starting hotspot '$HOTSPOT_SSID' on $WIFI_IFACE ($kind) ..."
     ensure_hotspot_profile
     nmcli connection up "$HOTSPOT_CON_NAME" ifname "$WIFI_IFACE" \
         || die "Failed to start hotspot '$HOTSPOT_SSID'."
     log "Hotspot '$HOTSPOT_SSID' is active."
 }
 
+# hotspot_profile_current - the hotspot profile exists with the configured
+# name and security (WPA2 with HOTSPOT_PASSWORD, or none for an open one)
+hotspot_profile_current() {
+    local ssid mgmt psk
+    has_connection "$HOTSPOT_CON_NAME" || return 1
+    ssid="$(nmcli -e no -g 802-11-wireless.ssid connection show "$HOTSPOT_CON_NAME" 2>/dev/null || true)"
+    mgmt="$(nmcli -e no -g 802-11-wireless-security.key-mgmt connection show "$HOTSPOT_CON_NAME" 2>/dev/null || true)"
+    psk="$(nmcli -s -e no -g 802-11-wireless-security.psk connection show "$HOTSPOT_CON_NAME" 2>/dev/null || true)"
+    [[ "$ssid" == "$HOTSPOT_SSID" ]] || return 1
+    if [[ -n "$HOTSPOT_PASSWORD" ]]; then
+        [[ "$mgmt" == wpa-psk && "$psk" == "$HOTSPOT_PASSWORD" ]]
+    else
+        [[ -z "$mgmt" ]]
+    fi
+}
+
+# ensure_hotspot_profile - the hotspot profile as configured: kept when its
+# name and security are current, else made anew (a change between an open
+# and a secured hotspot leaves nothing of the old one behind)
 ensure_hotspot_profile() {
-    if has_connection "$HOTSPOT_CON_NAME"; then
+    local -a security=()
+    [[ -n "$HOTSPOT_PASSWORD" ]] && security=(wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$HOTSPOT_PASSWORD")
+    if hotspot_profile_current; then
         nmcli connection modify "$HOTSPOT_CON_NAME" \
-            wifi.ssid "$HOTSPOT_SSID" \
-            wifi-sec.key-mgmt wpa-psk \
-            wifi-sec.psk "$HOTSPOT_PASSWORD" \
             connection.interface-name "$WIFI_IFACE" \
             connection.autoconnect no
-    else
-        nmcli connection add \
-            type wifi \
-            ifname "$WIFI_IFACE" \
-            con-name "$HOTSPOT_CON_NAME" \
-            ssid "$HOTSPOT_SSID" \
-            802-11-wireless.mode ap \
-            802-11-wireless.band bg \
-            ipv4.method shared \
-            ipv6.method ignore \
-            wifi-sec.key-mgmt wpa-psk \
-            wifi-sec.psk "$HOTSPOT_PASSWORD" \
-            connection.autoconnect no
+        return 0
     fi
+    if has_connection "$HOTSPOT_CON_NAME"; then
+        nmcli connection delete "$HOTSPOT_CON_NAME" >/dev/null 2>&1 || true
+    fi
+    nmcli connection add \
+        type wifi \
+        ifname "$WIFI_IFACE" \
+        con-name "$HOTSPOT_CON_NAME" \
+        ssid "$HOTSPOT_SSID" \
+        802-11-wireless.mode ap \
+        802-11-wireless.band bg \
+        ipv4.method shared \
+        ipv6.method ignore \
+        ${security[@]+"${security[@]}"} \
+        connection.autoconnect no >/dev/null
 }
 
 deactivate_connection() {

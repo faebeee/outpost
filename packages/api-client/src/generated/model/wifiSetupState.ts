@@ -30,6 +30,8 @@ export interface WifiSetupState {
   hotspotMode: WifiSetupStateHotspotMode;
   /** @nullable */
   hotspotSsid: string | null;
+  /** the hotspot has no password (the Outpost OS image's first start): the next choice must set one */
+  hotspotOpen: boolean;
   /**
      * the interface that joins a Wi-Fi, and its name (a saved password stays on the Pi)
      * @nullable

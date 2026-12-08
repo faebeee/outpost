@@ -231,13 +231,12 @@ core_api() {
   fi
 }
 
-# setup_code - the first-run code for creating the admin account in the web
-# app, while no account exists (core writes CORE_DATA_DIR/setup.code).
-setup_code() {
-  local dir
-  dir="$(get_env CORE_DATA_DIR)"; dir="${dir:-./data/core}"
-  [[ "$dir" == /* ]] || dir="$ROOT_DIR/${dir#./}"
-  cat "$dir/setup.code" 2>/dev/null
+# needs_admin - no account exists yet (core answers): the first visit to the
+# web app creates the admin account.
+needs_admin() {
+  local state
+  state="$(core_api GET /api/auth/state 2>/dev/null)" || return 1
+  [[ "$state" == *'"setup":true'* ]]
 }
 
 # version_newer A B - A (x.y.z) is a higher version than B; a pre-release

@@ -84,6 +84,7 @@ describe('checkWifiChoice', () => {
       ssid: 'Home',
       password: 'secret123',
       country: 'DE',
+      hotspotPassword: '',
     });
   });
 
@@ -101,6 +102,7 @@ describe('checkWifiChoice', () => {
       ssid: '',
       password: '',
       country: '',
+      hotspotPassword: '',
     });
   });
 
@@ -116,6 +118,10 @@ describe('checkWifiChoice', () => {
       { joinInterface: 'wlan1', ssid: 'x'.repeat(33) },
       { hotspotInterface: 'wlan0', country: '00' },
       { hotspotInterface: 'wlan0', country: 'ch' },
+      { hotspotInterface: 'wlan0', hotspotPassword: 'short' },
+      { hotspotInterface: 'wlan0', hotspotPassword: 'with"quote' },
+      { hotspotInterface: 'wlan0', hotspotPassword: 'line\nbreak1' },
+      { hotspotInterface: 'wlan0', hotspotPassword: 'x'.repeat(64) },
     ];
     for (const body of bad) assert.throws(() => checkWifiChoice(body, state), Error, JSON.stringify(body));
   });
@@ -124,6 +130,21 @@ describe('checkWifiChoice', () => {
     assert.equal(checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, pending: false }).hotspotIface, 'wlan0');
     assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, helper: false }), /host helper/);
     assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, hotspotMode: null }), /hotspot fallback/);
+  });
+
+  it('reads whether the hotspot is open', () => {
+    assert.equal(state.hotspotOpen, false);
+    assert.equal(wifiSetupState({ ...report, wifi: { ...report.wifi, hotspot_open: true } }, { requested: null, at: null }, null).hotspotOpen, true);
+  });
+
+  it('needs a hotspot password while the hotspot is open, whatever the mode', () => {
+    const open = { ...state, hotspotOpen: true };
+    assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, open), /choose a password/);
+    assert.throws(() => checkWifiChoice({ joinInterface: 'wlan1', ssid: 'Home' }, open), /choose a password/);
+    assert.equal(checkWifiChoice({ hotspotInterface: 'wlan0', hotspotPassword: 'good pass 1!' }, open).hotspotPassword, 'good pass 1!');
+    // set already: empty keeps it, a new one replaces it
+    assert.equal(checkWifiChoice({ hotspotInterface: 'wlan0' }, state).hotspotPassword, '');
+    assert.equal(checkWifiChoice({ hotspotInterface: 'wlan0', hotspotPassword: 'newsecret' }, state).hotspotPassword, 'newsecret');
   });
 
   it('allows an empty password (saved or open) and a 64-digit key', () => {
