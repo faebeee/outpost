@@ -5,16 +5,16 @@ import { useConfirm } from "../../app/Dialog";
 import { useT } from "../../app/i18n";
 import { Rich } from "../../app/Rich";
 import { Banner } from "../../ui/outpost";
-import { systemMessages } from "./messages";
+import { configMessages } from "./messages";
 
 /**
  * SSH on the Pi: whether its system accounts can log in from another
  * computer. Root's host helper (host/ssh) switches it; core only asks, so a
  * switch shows "Switching…" until the helper reports. Admins only (the
- * System screen is).
+ * Config screen is).
  */
 export function SshCard() {
-  const t = useT(systemMessages);
+  const t = useT(configMessages);
   const id = useId();
   const qc = useQueryClient();
   const [confirmEl, confirm] = useConfirm();

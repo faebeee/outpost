@@ -35,6 +35,11 @@ AUTOSTART_UNIT_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/outpost.serv
 if [[ -f "$AUTOSTART_UNIT_FILE" ]]; then
   EXTRA_STEPS+=("removes the start at boot ($AUTOSTART_UNIT_FILE)")
 fi
+# updates from the web app (lib/app-update.sh): two more user units
+UPDATE_UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+if [[ -f "$UPDATE_UNIT_DIR/outpost-update.path" ]]; then
+  EXTRA_STEPS+=("removes the updates from the web app (outpost-update.path/.service)")
+fi
 # process mode (OUTPOST_RUNTIME=processes): core runs without a container,
 # its Node and tools are in .runtime/ (not data: downloaded again by install.sh)
 if [[ -d "$SCRIPT_DIR/.runtime" ]]; then
@@ -60,6 +65,12 @@ app_uninstall_hook() {
     rm -f "$AUTOSTART_UNIT_FILE"
     systemctl --user daemon-reload 2>/dev/null || true
     log_ok "Removed the start at boot"
+  fi
+  if [[ -f "$UPDATE_UNIT_DIR/outpost-update.path" || -f "$UPDATE_UNIT_DIR/outpost-update.service" ]]; then
+    systemctl --user disable --now outpost-update.path >/dev/null 2>&1 || true
+    rm -f "$UPDATE_UNIT_DIR/outpost-update.path" "$UPDATE_UNIT_DIR/outpost-update.service"
+    systemctl --user daemon-reload 2>/dev/null || true
+    log_ok "Removed the updates from the web app"
   fi
 }
 # The Network module's host helper (root, systemd) has its own uninstaller.

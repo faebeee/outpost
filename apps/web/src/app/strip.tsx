@@ -12,8 +12,8 @@ const POLL_MS = 15_000;
 /**
  * The status strip: the same on every screen and mounted across routes (one
  * clock). The LED is the link to core (`CORE · LIVE / CONNECTING /
- * OFFLINE`), then the host vitals (TEMP, VOLT, CPU, MEM, DISK) and the UTC
- * time. Screens don't add to it; their own state goes in their context line
+ * OFFLINE`), then the host vitals (TEMP, VOLT, CPU, MEM, DISK), the
+ * installed version of Outpost (VER) and the UTC time. Screens don't add to it; their own state goes in their context line
  * or banners. Polls core's vitals over REST (GET /api/system/vitals, open
  * to every account; the System screen itself is admins only); paused in
  * hidden tabs.
@@ -37,6 +37,12 @@ export function StripProvider({ children }: { children: ReactNode }) {
     // values only while core answers: nothing old, nothing invented
     strip.setHost(live ? hostItems(data) : []);
   }, [strip, data, isError, live]);
+
+  // the version stays while core is away: it is what was installed
+  const version = data?.version;
+  useEffect(() => {
+    strip?.setItems(version ? [{ label: "VER", value: version }] : []);
+  }, [strip, version]);
 
   return (
     <>

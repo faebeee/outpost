@@ -36,4 +36,9 @@ export interface Vitals {
      * @nullable
      */
   disk: VitalsDisk | null;
+  /**
+     * the installed version of Outpost (root package.json), e.g. "0.12.0"; null if unknown
+     * @nullable
+     */
+  version: string | null;
 }

@@ -49,7 +49,7 @@ cosign verify-blob --bundle outpost-os-*.img.xz.sigstore.json \
    its saved password). All of this is optional: Outpost runs without a
    login of yours. You need one to manage the Pi from a keyboard or over
    SSH. SSH stays as Imager set it; an admin can turn it on or off later
-   on the System screen (see [SSH](01-install.md#ssh)).
+   on the Config screen (see [SSH](01-install.md#ssh)).
 3. Write the card.
 
 ### Settings for the first start (optional)

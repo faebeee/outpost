@@ -1,7 +1,7 @@
 # SSH switch (host helper)
 
 Lets an Outpost admin turn SSH (OpenSSH's server) on and off from the web
-app (System screen) and the TUI (Admin > System). Core runs without root,
+app (Config screen) and the TUI (Admin > System). Core runs without root,
 so it only writes the choice to `<CORE_DATA_DIR>/ssh/ssh.request`; a
 systemd path unit runs `outpost-ssh.sh` as root, which switches the server
 and reports in `ssh.json` next to it.

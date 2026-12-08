@@ -73,7 +73,7 @@ ssh_setup() {
     log_warn "SSH: the OpenSSH server is missing and could not be installed (no internet?)."
     return 1
   fi
-  log_ok "SSH switch set up: admins can turn SSH on and off on the System screen"
+  log_ok "SSH switch set up: admins can turn SSH on and off on the Config screen"
 }
 
 # ssh_enable - set up the switch and turn SSH on, now and at boot.
@@ -122,7 +122,7 @@ ssh_status() {
   fi
   if ssh_enabled; then log_ok "SSH is on: $(ssh_hint)"; else log_info "SSH is off (./manage.sh ssh on)"; fi
   if ssh_helper_installed; then
-    log_info "Admins can switch it on the System screen and in the TUI."
+    log_info "Admins can switch it on the Config screen and in the TUI."
   else
     log_info "Not switchable in the app (./manage.sh ssh setup)."
   fi

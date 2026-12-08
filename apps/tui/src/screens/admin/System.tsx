@@ -1,4 +1,4 @@
-import { backupStart, sshSet, systemCheckUpdate, useBackupStatus, useSshState, useSystemUpdate } from "@outpost/api-client";
+import { backupStart, sshSet, systemCheckUpdate, systemInstallUpdate, useBackupStatus, useSshState, useSystemUpdate } from "@outpost/api-client";
 import { Box, Text, useInput } from "ink";
 import { useState } from "react";
 import { useAction } from "../../ui/action";
@@ -6,25 +6,38 @@ import { Confirm } from "../../ui/Form";
 import { ago, bytes, errorText } from "../../ui/format";
 
 /**
- * Updates (check; installing is ./update.sh), the backup (make one; copy it
+ * Updates (check, install: the Pi runs ./update.sh, Outpost restarts on the
+ * way and this screen follows it), the backup (make one; copy it
  * with ./manage.sh backup) and SSH on the Pi (root's host helper switches
  * it; core only asks, so it shows "switching" until the helper reports).
  */
 export function SystemSection({ onBack }: { onBack: () => void }) {
-  const update = useSystemUpdate({ query: { refetchInterval: (q) => (q.state.data?.checking ? 2_000 : 60_000) } });
+  const update = useSystemUpdate({
+    query: {
+      refetchInterval: (q) => {
+        const d = q.state.data;
+        return d?.checking || d?.install.state === "requested" || d?.install.state === "running" ? 2_000 : 60_000;
+      },
+    },
+  });
   const backup = useBackupStatus({ query: { refetchInterval: (q) => (q.state.data?.state === "building" ? 1_000 : 15_000) } });
   const ssh = useSshState({ query: { retry: false, refetchInterval: (q) => (q.state.data?.requested != null ? 1_000 : 30_000) } });
   const { busy, run } = useAction("/api/system");
   const [askSsh, setAskSsh] = useState(false);
+  const [askInstall, setAskInstall] = useState(false);
   const building = backup.data?.state === "building";
   const sh = ssh.data;
   const sshSwitchable = !!sh?.available && sh.server && sh.requested == null;
+  const inst = update.data?.install;
+  const installing = inst?.state === "requested" || inst?.state === "running";
+  const canInstall = !!update.data?.available && !!inst?.enabled && !installing;
 
   useInput(
     (input, key) => {
       if (key.escape) return onBack();
       if (busy) return;
       if (input === "u") void run(() => systemCheckUpdate(), "Checked for a new release.");
+      if (input === "i" && canInstall) setAskInstall(true);
       if (input === "b" && !building) void run(() => backupStart({ files: false }), "Backup started.");
       if (input === "B" && !building) void run(() => backupStart({ files: true }), "Backup with the shared files started.");
       if (input === "s" && sh && sshSwitchable) {
@@ -32,7 +45,7 @@ export function SystemSection({ onBack }: { onBack: () => void }) {
         else setAskSsh(true);
       }
     },
-    { isActive: !askSsh },
+    { isActive: !askSsh && !askInstall },
   );
 
   const u = update.data;
@@ -63,11 +76,33 @@ export function SystemSection({ onBack }: { onBack: () => void }) {
               : u.checking
                 ? "Checking…"
                 : u.checkedAt
-                  ? `Checked ${ago(u.checkedAt)}.`
+                  ? `Checked ${ago(u.checkedAt / 1000)}.`
                   : "Not checked yet (it needs internet)."}
             {u.error ? ` Last check failed: ${u.error}` : ""}
           </Text>
-          {u.available && <Text>Install it on the Pi with ./update.sh (it asks before it changes anything).</Text>}
+          {u.available && !installing && (
+            <Text>{u.install.enabled ? "Install it with i (Outpost restarts and is away for a few minutes)." : "Install it on the Pi with ./update.sh (it asks before it changes anything)."}</Text>
+          )}
+          {u.install.state === "requested" && (
+            <Text color={u.install.stuck ? "yellow" : "cyan"}>
+              {u.install.stuck ? "The Pi does not start the update: run ./install.sh there again, or ./update.sh." : "Waiting for the Pi to start the update…"}
+            </Text>
+          )}
+          {u.install.state === "running" && <Text color="cyan">Installing {u.latest}… Outpost restarts on the way; this screen reconnects by itself.</Text>}
+          {u.install.state === "failed" && <Text color="red">The last update failed: {u.install.error}</Text>}
+          {u.install.state === "done" && u.install.finishedAt && (
+            <Text dimColor>
+              Last update {ago(u.install.finishedAt / 1000)}: {u.install.from} → {u.install.to}
+              {u.install.image ? " · run sudo outpost update on the Pi for its system helpers" : ""}
+            </Text>
+          )}
+          {(installing || u.install.state === "failed") &&
+            u.install.log.slice(-5).map((line, i) => (
+              <Text key={i} dimColor wrap="truncate-end">
+                {"  "}
+                {line}
+              </Text>
+            ))}
           {u.available && u.notes && (
             <Text dimColor wrap="truncate-end">
               {u.notes.split("\n").filter(Boolean).slice(0, 4).join(" · ")}
@@ -90,7 +125,7 @@ export function SystemSection({ onBack }: { onBack: () => void }) {
                 <Text color="green">Ready: </Text>
                 {b.fileName} · {bytes(b.size ?? 0)}
                 {b.files ? " · with the shared files" : ""}
-                <Text dimColor>{b.createdAt ? ` · ${ago(b.createdAt)}` : ""}</Text>
+                <Text dimColor>{b.createdAt ? ` · ${ago(b.createdAt / 1000)}` : ""}</Text>
               </Text>
             )}
             {b.state === "failed" && <Text color="red">The last backup failed: {b.error}</Text>}
@@ -131,6 +166,16 @@ export function SystemSection({ onBack }: { onBack: () => void }) {
           </>
         )}
       </Box>
+      {askInstall && (
+        <Confirm
+          question={`Install Outpost ${update.data?.latest ?? ""}? Outpost restarts and is away for a few minutes; data and settings are kept.${update.data?.actionNeeded ? " This release asks you to do something: read its notes first." : ""}`}
+          onNo={() => setAskInstall(false)}
+          onYes={() => {
+            setAskInstall(false);
+            void run(() => systemInstallUpdate(), "The update is starting.");
+          }}
+        />
+      )}
       {askSsh && (
         <Confirm
           question="Turn SSH on? Anyone on the network who knows the password of one of the Pi's system accounts can then log in."
@@ -143,7 +188,7 @@ export function SystemSection({ onBack }: { onBack: () => void }) {
       )}
       <Box marginTop={1}>
         <Text dimColor>
-          u check for updates · b back up · B back up with the shared files{sshSwitchable ? ` · s SSH ${sh!.on ? "off" : "on"}` : ""} · Esc back
+          u check for updates{canInstall ? " · i install it" : ""} · b back up · B back up with the shared files{sshSwitchable ? ` · s SSH ${sh!.on ? "off" : "on"}` : ""} · Esc back
           {busy ? " · working…" : ""}
         </Text>
       </Box>

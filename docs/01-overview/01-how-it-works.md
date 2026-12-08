@@ -86,7 +86,7 @@ any time (`./start.sh` does that on every run) without losing anything.
 ## The web app
 
 There is one web app for everything. Every screen has the same frame: a
-header, the module navigation and a status strip at the bottom. If a module
+header, the module navigation and a status strip at the top. If a module
 is not installed, not configured or not running, its screen says so and,
 where possible, offers a START button.
 

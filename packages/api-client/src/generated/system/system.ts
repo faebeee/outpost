@@ -653,6 +653,83 @@ export const useSystemCheckUpdate = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getSystemCheckUpdateMutationOptions(options), queryClient);
     }
+    export const getSystemInstallUpdateUrl = () => {
+
+
+
+
+  return `/api/system/update/install`
+}
+
+/**
+ * @summary Installs the newest release now (admins): the host runs ./update.sh,
+Outpost restarts and is away for a few minutes. Follow it with the
+status's `install` (socket event "update").
+ */
+export const systemInstallUpdate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<UpdateStatus> => {
+
+  return apiFetch<UpdateStatus>(getSystemInstallUpdateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSystemInstallUpdateMutationKey = () => ['systemInstallUpdate'] as const;
+
+export const getSystemInstallUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof systemInstallUpdate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof systemInstallUpdate>>, TError,void, TContext> => {
+
+const mutationKey = getSystemInstallUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof systemInstallUpdate>>, void> = () => {
+
+
+          return  systemInstallUpdate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SystemInstallUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof systemInstallUpdate>>>
+
+    export type SystemInstallUpdateMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Installs the newest release now (admins): the host runs ./update.sh,
+Outpost restarts and is away for a few minutes. Follow it with the
+status's `install` (socket event "update").
+ */
+export const useSystemInstallUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof systemInstallUpdate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof systemInstallUpdate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSystemInstallUpdateMutationOptions(options), queryClient);
+    }
     export const getPackageStatusUrl = () => {
 
 

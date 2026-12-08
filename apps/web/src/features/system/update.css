@@ -20,6 +20,22 @@
   margin-top: var(--space-3);
 }
 
+/* the output of an install from the app (./update.sh) */
+.update-log {
+  margin-top: var(--space-2);
+}
+.update-log pre {
+  overflow: auto;
+  max-height: 320px;
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  background: var(--s2);
+  font: 400 12px/18px var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* Backup card: the restore part under the backup part */
 .backup-restore {
   margin-top: var(--space-2);

@@ -221,4 +221,6 @@ export class Vitals {
   memoryPercent!: number | null;
   /** the root file system */
   disk!: VitalsDisk | null;
+  /** the installed version of Outpost (root package.json), e.g. "0.12.0"; null if unknown */
+  version!: string | null;
 }

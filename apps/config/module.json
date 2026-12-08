@@ -1,6 +1,6 @@
 {
   "id": "config",
-  "num": 19,
+  "num": 0,
   "label": "Config",
   "icon": "power",
   "description": "Turn the features of this outpost on and off: Files, Board, Supplies, Notes, Missions and Chat.",

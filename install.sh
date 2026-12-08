@@ -61,6 +61,8 @@ source "$ROOT_DIR/lib/images.sh"
 source "$ROOT_DIR/lib/autostart.sh"
 # shellcheck source=lib/runtime.sh
 source "$ROOT_DIR/lib/runtime.sh"
+# shellcheck source=lib/app-update.sh
+source "$ROOT_DIR/lib/app-update.sh"
 # shellcheck source=lib/ssh.sh
 source "$ROOT_DIR/lib/ssh.sh"
 # shellcheck source=lib/install.sh
@@ -136,6 +138,7 @@ done
 
 ensure_linger
 autostart_enable
+app_update_enable
 
 log_ok "Install complete."
 rc=0

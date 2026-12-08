@@ -112,7 +112,7 @@ curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | ba
 SSH lets you log in to the Pi from another computer
 (`ssh <user>@<pi address>`) with one of the Pi's own system accounts, not an
 Outpost account. Once its switch is set up, **admins turn SSH on and off
-in the app**: on the System screen of the web app, or in the TUI under
+in the app**: on the Config screen of the web app, or in the TUI under
 Admin > System (key `s`). The switch is a small helper that runs as root
 (`host/ssh`): Outpost itself can't start or stop system services, so it
 asks the helper, which switches SSH within a few seconds. Every switch is

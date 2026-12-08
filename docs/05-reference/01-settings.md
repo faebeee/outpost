@@ -66,6 +66,7 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `CORE_UPDATE_CHECK` | `true` | Ask GitHub whether a newer release of Outpost exists and show admins a banner. Only while the internet check says online; the request says nothing about this Pi. `false`: no request at all. |
 | `CORE_UPDATE_CHECK_HOURS` | `24` | How often the update check runs, in hours (minimum 1). |
 | `CORE_UPDATE_CHECK_URL` | empty | Another GitHub `/releases/latest` URL, for a fork or a mirror. Empty: the outpost repository. |
+| `CORE_UPDATE_INSTALL` | `true` | Admins may install a new release from the web app and the TUI (the Pi runs `./update.sh --yes` through a systemd user unit; without containers core starts it itself, so a Mac works too). `false`: only `./update.sh` on the Pi. Re-run `./install.sh` after changing it. See [Updating](../04-operations/02-updating.md#from-the-web-app). |
 | `SYNC_TOMBSTONE_DAYS` | `180` | [Sync](../03-modules/15-sync.md): how long a deleted board post, note, mission or place is remembered, so a sync doesn't bring it back. At most 20000 per kind are kept; past that the oldest go first. |
 | `SYNC_DISCOVERY` | `true` | [Sync](../03-modules/15-sync.md): announce this outpost on the local networks (multicast DNS, UDP 5353) and list the others to pair with. `false`: neither. |
 | `SYNC_AUTO_MINUTES` | `15` | [Sync](../03-modules/15-sync.md): with automatic sync on for a device, how often the two sync again while they stay in reach. |

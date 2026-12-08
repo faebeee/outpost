@@ -119,7 +119,7 @@ rm -f "$DATA_DIR/ssh.request"
 
 cat <<EOT
 
-SSH switch installed. Admins can now turn SSH on and off on the System
+SSH switch installed. Admins can now turn SSH on and off on the Config
 screen of the web app and in the TUI (Admin > System).
 
     Switch:     ./manage.sh ssh on|off|status

@@ -3,7 +3,7 @@
 # outpost-ssh.sh
 #
 # Switches SSH (OpenSSH's server) on or off for Outpost. Core runs without
-# root and can't, so an admin's switch (System screen, the TUI's Admin)
+# root and can't, so an admin's switch (Config screen, the TUI's Admin)
 # makes core write "on" or "off" to <CORE_DATA_DIR>/ssh/ssh.request and
 # this script, run as root by outpost-ssh.service whenever that file
 # changes (outpost-ssh.path), applies it and removes the request:

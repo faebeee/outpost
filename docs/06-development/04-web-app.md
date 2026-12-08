@@ -83,10 +83,12 @@ across routes (one clock), and fills it itself:
 - the host vitals `TEMP`, `VOLT`, `CPU`, `MEM`, `DISK` (`strip.setHost()`,
   built by `hostItems()` in `src/features/system/hostItems.ts` with the
   System screen's thresholds),
+- the installed version of Outpost, `VER 0.12.0` (`strip.setItems()`;
+  it stays while core is away),
 - the UTC time.
 
-Both come from `GET /api/system/snapshot`, polled every 5 s (paused in
-hidden tabs) rather than over the `/system` socket, whose `init` history
+They come from `GET /api/system/vitals` (open to every account), polled
+every 15 s (paused in hidden tabs) rather than over the `/system` socket, whose `init` history
 belongs to the System screen.
 
 Screens don't write to the strip. What belongs to one screen (its data

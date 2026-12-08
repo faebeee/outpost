@@ -50,6 +50,9 @@ DATA_DIR="$(runtime_abs "${CORE_DATA_DIR:-./data/core}")"
 export FILES_DIR
 FILES_DIR="$(runtime_abs "${FILES_DATA_DIR:-./data/files}")"
 export OUTPOST_DIR="$ROOT_DIR"
+# without a systemd user manager (nohup, see runtime_start) there is no
+# outpost-update.path: core starts lib/run-update.sh itself, detached
+if runtime_systemd; then unset OUTPOST_UPDATE_SPAWN; else export OUTPOST_UPDATE_SPAWN=true; fi
 # the host itself, not a read-only mount of it
 export HOST_ROOT=/
 # the modules' folders are the host's *_DIR paths (module-dirs.ts falls

@@ -12,12 +12,13 @@ import { PackageService } from './application/package.service';
 import { UpdateService } from './application/update.service';
 import { ConsoleStore } from './infrastructure/console.store';
 import { SshStore } from './infrastructure/ssh.store';
+import { UpdateRunStore } from './infrastructure/update-run.store';
 import { SystemEvents } from './system.events';
 
 /** Domain "system": the Pi's health, power, storage, network and containers. */
 @Module({
   controllers: [SystemController, PackageController, BackupController, ConsoleController, SshController],
-  providers: [CollectorService, HistoryService, InternetService, UpdateService, PackageService, BackupService, ConsoleStore, SshStore, SystemEvents],
+  providers: [CollectorService, HistoryService, InternetService, UpdateService, PackageService, BackupService, ConsoleStore, SshStore, UpdateRunStore, SystemEvents],
   exports: [CollectorService, InternetService, UpdateService, HistoryService],
 })
 export class SystemModule {}

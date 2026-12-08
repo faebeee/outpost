@@ -4,6 +4,7 @@ import { Subject } from 'rxjs';
 import { JsonFile } from '../../../platform/storage/json-file';
 import { PACKAGE_JSON } from '../../info/infrastructure/docs.reader';
 import { UpdateStatus } from '../domain/update.dto';
+import { INSTALL_ENABLED, UpdateRunStore } from '../infrastructure/update-run.store';
 import { InternetService } from './internet.service';
 import { compareVersions, parseVersion } from './semver';
 
@@ -27,6 +28,8 @@ const RETRY_MS = 60 * 60_000;
 const MANUAL_MIN_MS = 60_000;
 const TIMEOUT_MS = 10_000;
 const MAX_NOTES = 20_000;
+/** how often the runner's report is read while an install is asked for or runs */
+const WATCH_MS = 2_000;
 
 type Stored = {
   latest: string | null;
@@ -62,15 +65,22 @@ export class UpdateService implements OnModuleInit, OnModuleDestroy {
   private lastManual = 0;
   private first?: NodeJS.Timeout;
   private timer?: NodeJS.Timeout;
+  private watcher?: NodeJS.Timeout;
+  private lastInstall = '';
 
   /** every new status (Socket.IO /system "update") */
   readonly updates$ = new Subject<UpdateStatus>();
 
-  constructor(private readonly internet: InternetService) {}
+  constructor(
+    private readonly internet: InternetService,
+    private readonly runs: UpdateRunStore,
+  ) {}
 
   async onModuleInit(): Promise<void> {
     this.data = { ...EMPTY, ...(await this.file.load()) };
     this.installed = await readInstalled();
+    // started again in the middle of an update (./update.sh restarts core): follow it
+    this.watchInstall();
     if (!ENABLED) {
       this.log.log('Update check switched off (CORE_UPDATE_CHECK=false)');
       return;
@@ -84,6 +94,12 @@ export class UpdateService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy(): void {
     clearTimeout(this.first);
     clearInterval(this.timer);
+    clearInterval(this.watcher);
+  }
+
+  /** The installed version (root package.json); null if unknown. */
+  get version(): string | null {
+    return this.installed;
   }
 
   status(): UpdateStatus {
@@ -102,7 +118,52 @@ export class UpdateService implements OnModuleInit, OnModuleDestroy {
       error: d.error,
       enabled: ENABLED,
       checking: this.running !== null,
+      install: this.runs.state(),
     };
+  }
+
+  /**
+   * Installs the newest release (admins): asks the runner on the host
+   * (lib/run-update.sh), which runs ./update.sh --yes and restarts core.
+   * Only while a newer release is known and no run is under way.
+   */
+  install(): UpdateStatus {
+    const now = this.status();
+    if (!now.install.enabled) {
+      throw new HttpException(
+        INSTALL_ENABLED
+          ? 'Installing from the app is not set up here: run ./update.sh on the Pi (./install.sh sets it up on Linux).'
+          : 'Installing from the app is off (CORE_UPDATE_INSTALL=false): run ./update.sh on the Pi.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    if (now.install.state === 'requested' || now.install.state === 'running') {
+      throw new HttpException('An update is already under way.', HttpStatus.CONFLICT);
+    }
+    if (!now.available) throw new HttpException('No newer release is known: check for updates first.', HttpStatus.CONFLICT);
+    this.runs.ask();
+    this.log.log(`Installing Outpost ${now.latest} (installed: ${this.installed}), asked for in the app`);
+    this.watchInstall();
+    return this.status();
+  }
+
+  /** While an install is asked for or runs: its progress to the app (socket event "update"). */
+  private watchInstall(): void {
+    if (this.watcher) return;
+    const tick = () => {
+      const install = this.runs.state();
+      const key = JSON.stringify(install);
+      if (key !== this.lastInstall) {
+        this.lastInstall = key;
+        this.updates$.next(this.status());
+      }
+      if (install.state !== 'requested' && install.state !== 'running') {
+        clearInterval(this.watcher);
+        this.watcher = undefined;
+      }
+    };
+    this.watcher = setInterval(tick, WATCH_MS);
+    tick();
   }
 
   /** "Check now" (admins): runs even when the internet check says offline. */
@@ -176,7 +237,7 @@ export class UpdateService implements OnModuleInit, OnModuleDestroy {
       next.error = null;
       if (next.latest !== this.data.latest && next.latest) {
         const newer = this.installed && compareVersions(next.latest, this.installed) > 0;
-        this.log.log(newer ? `Outpost ${next.latest} is available (installed: ${this.installed}); run ./update.sh on the Pi` : `Newest release: ${next.latest}`);
+        this.log.log(newer ? `Outpost ${next.latest} is available (installed: ${this.installed}); install it from the app (System) or run ./update.sh on the Pi` : `Newest release: ${next.latest}`);
       }
     } catch (err) {
       const e = err as Error;

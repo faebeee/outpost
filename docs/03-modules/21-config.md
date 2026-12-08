@@ -2,8 +2,8 @@
 
 Config is where admins choose what this outpost offers. Not every outpost
 needs everything: Config has a switch for each of Files, Board, Supplies,
-Notes, Missions and Chat. Open it with Config in the module nav
-(`/config`). Only admins can open it (see
+Notes, Missions and Chat, and one for SSH on the Pi. Open it with Config,
+the first entry of the admin bar (`/config`). Only admins can open it (see
 [Users and login](14-users.md#admins-and-users)).
 
 The other places to change the Pi: the optional modules (Maps, Library,
@@ -35,3 +35,18 @@ turn a feature on with TURN ON on its screen (open its address, e.g.
 `/chat`). The choice is stored on the Pi (in `modules.json`, like the
 module switches) and survives restarts. Every switch is written to the
 activity log (Users).
+
+## SSH
+
+The SSH card switches whether people can log in to the Pi from another
+computer (`ssh <account>@<pi address>`) with one of the Pi's system
+accounts, not an Outpost account. Turning it on asks first: anyone on the
+network, the hotspot included, who knows such a password can then log in.
+The Pi switches within a few seconds ("Switching on…"); sessions that are
+open stay when it is turned off. Every switch is written to the activity
+log (Users).
+
+The switch needs a small helper on the Pi that runs as root. Until it is
+set up, the card says to run `./manage.sh ssh setup` on the Pi once; the
+installer offers it on a first install, and the Outpost OS image has it.
+Details and the commands for the Pi's terminal: [SSH](../02-installation/01-install.md#ssh).

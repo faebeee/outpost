@@ -5,6 +5,7 @@
  * The API of Outpost: one domain per feature, under /api/<domain>/.
  * OpenAPI spec version: 1
  */
+import type { UpdateInstall } from './updateInstall';
 
 export interface UpdateStatus {
   /**
@@ -55,4 +56,6 @@ export interface UpdateStatus {
   enabled: boolean;
   /** a check is running now */
   checking: boolean;
+  /** installing from the app: whether it can, and the last run */
+  install: UpdateInstall;
 }

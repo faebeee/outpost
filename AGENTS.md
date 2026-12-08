@@ -36,6 +36,8 @@ lib/autostart.sh         # outpost.service: start at boot (systemd user unit)
 lib/ssh.sh               # SSH on/off through host/ssh (install.sh --ssh, manage.sh ssh)
 lib/runtime.sh           # process mode: Node, tools, build in .runtime/; start/stop core without Podman
 lib/run-core.sh          # process mode: runs core with .env's settings (outpost.service's ExecStart)
+lib/app-update.sh        # updates from the web app: outpost-update.path/.service (systemd user units)
+lib/run-update.sh        # their runner: ./update.sh --yes for the app, reports in CORE_DATA_DIR/update-run/
 lib/modules.sh           # module registry for the scripts, hooks, core_api
 lib/migrate.sh           # adopts the old per-app layout, offline-pi -> outpost
 lib/update.sh            # update.sh: git checks, versions, incoming changes, new settings
@@ -192,7 +194,7 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
 - **Installed vs running**: `MODULES` in `.env` (written by `install.sh`)
   says which modules are shown, get their data folder and run their
   hooks. Adding one means re-running `./install.sh`.
-- **SSH** (System screen, the TUI's Admin > System; `SshController` in
+- **SSH** (Config screen, the TUI's Admin > System; `SshController` in
   domain system, `/api/system/ssh`, admins): core writes `on`/`off` to
   `CORE_DATA_DIR/ssh/ssh.request` (`SshStore`); root's `host/ssh`
   (`outpost-ssh.sh`, a path unit) applies it, removes the request and
@@ -718,6 +720,23 @@ then sources `lib/common.sh` (and what else it needs).
   `--clean`), which keeps every answer, places new `*_DIR`s in the data
   folder and gets the new images. Never discards local commits or changes; prints the
   `git reset --hard <old> && ./start.sh` way back.
+- **Updates from the web app** (Version card, Home's banner, the TUI;
+  `POST /api/system/update/install`, `assertControl`, only while a newer
+  release is known): core writes `install` to
+  `CORE_DATA_DIR/update-run/request` (`UpdateRunStore`); the systemd user
+  path unit `outpost-update.path` (`lib/app-update.sh`, set up by
+  `install.sh` with the start at boot) runs `lib/run-update.sh` as the
+  user: `./update.sh --yes` with no terminal, its state in `run.json`,
+  its output in `run.log` (600). The unit has `KillMode=process` (the
+  containers it recreates must outlive it); the runner is all in `main()`
+  (the update replaces the file). Core restarts on the way and follows
+  the run again at start (`UpdateService.watchInstall`, socket event
+  `update`). Process mode without a systemd user manager (`nohup`, macOS):
+  no units; `lib/run-core.sh` sets `OUTPOST_UPDATE_SPAWN=true` and core
+  `spawn`s `lib/run-update.sh` itself, detached (its own session, so
+  `runtime_stop` killing core's pid leaves it), with only the account's
+  basic variables. Nothing runs as root; `CORE_UPDATE_INSTALL=false` turns it
+  off; `update-run/` is local to the device (not in backups).
 - **`manage.sh`**: `status`, `start|stop <module>` (through core's API, so
   the module gates and `modules.json` stay right), `logs [module]`, `autostart
   on|off|status`, `ssh on|off|status`, `users` (accounts and roles), `users reset-password
@@ -742,7 +761,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `chat.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `console.json`, `ssh/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `console.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
   `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds
@@ -922,7 +941,8 @@ apps/web/src/
   whole frame is behind `AuthGate`; disable admin-only actions with
   `useMe().isAdmin`.
 - The status strip is **the same on every screen** (`src/app/strip.tsx`):
-  the link to core, internet (`NET`), the host vitals and the UTC time. Screens don't add to
+  the link to core, internet (`NET`), the host vitals, the installed version (`VER`)
+  and the UTC time. Screens don't add to
   it; a screen's own state (its data source, counts, progress) goes in its
   context line or a banner.
 - No runtime network requests: no CDNs, web fonts or remote icons.

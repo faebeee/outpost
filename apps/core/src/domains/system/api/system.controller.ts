@@ -1,5 +1,7 @@
-import { Controller, Get, Headers, HttpCode, Post, ServiceUnavailableException } from '@nestjs/common';
+import { Controller, Get, Headers, HttpCode, Post, Req, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { ActivityStore } from '../../../platform/activity/activity.store';
 import { CollectorService } from '../application/collector.service';
 import { HistoryService } from '../application/history.service';
 import { UpdateService } from '../application/update.service';
@@ -21,6 +23,7 @@ export class SystemController {
     private readonly collector: CollectorService,
     private readonly historyService: HistoryService,
     private readonly updates: UpdateService,
+    private readonly activity: ActivityStore,
   ) {}
 
   /** Cheap liveness check (container healthcheck): 503 when sampling stalled. */
@@ -50,6 +53,7 @@ export class SystemController {
       cpuUsage: s.cpu.usage,
       memoryPercent: m && m.total > 0 ? ((m.total - m.available) / m.total) * 100 : null,
       disk: root && root.total > 0 ? { used: root.used, free: root.free, total: root.total } : null,
+      version: this.updates.version,
     };
   }
 
@@ -81,5 +85,23 @@ export class SystemController {
   ): Promise<UpdateStatus> {
     assertControl(piMonitor, user);
     return this.updates.checkNow();
+  }
+
+  /**
+   * Installs the newest release now (admins): the host runs ./update.sh,
+   * Outpost restarts and is away for a few minutes. Follow it with the
+   * status's `install` (socket event "update").
+   */
+  @Post('update/install')
+  @HttpCode(200)
+  installUpdate(
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
+  ): UpdateStatus {
+    assertControl(piMonitor, user);
+    const status = this.updates.install();
+    this.activity.record(req, 'system.update', `${status.installed ?? '?'} → ${status.latest ?? '?'}`);
+    return status;
   }
 }

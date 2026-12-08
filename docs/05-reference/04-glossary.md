@@ -32,7 +32,7 @@ Terms used across these docs and in the project, in alphabetical order.
 | **Role** | `admin` or `user`, set per account on the Users screen. |
 | **Running** | A module whose container is up. |
 | **Session** | A login in one browser: a random token in the httpOnly cookie `outpost_session`, valid 30 days. Only its hash is stored (`CORE_DATA_DIR/sessions.json`). Logging out, a new password or deleting the account ends it. |
-| **Status strip** | The thin line at the top of every screen: the same everywhere: the link LED to core (`CORE · LIVE`), the Pi's vitals (temperature, voltage, CPU, memory, disk) and the UTC clock. |
+| **Status strip** | The thin line at the top of every screen: the same everywhere: the link LED to core (`CORE · LIVE`), the Pi's vitals (temperature, voltage, CPU, memory, disk), the installed version of Outpost and the UTC clock. |
 | **Switched on / off** | Whether an installed module should run. Chosen on the home page, stored in `CORE_DATA_DIR/modules.json`, kept across reboots. |
 | **Turborepo** | The build tool that runs `build`, `typecheck` and `dev` across the npm workspaces in the right order. |
 | **User** | The role of an account that can use every screen but not the control actions. Also: anyone with an account. |

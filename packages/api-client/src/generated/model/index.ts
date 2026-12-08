@@ -298,6 +298,8 @@ export * from './tempsInfo';
 export * from './throttleFlags';
 export * from './throttleState';
 export * from './timetableEntry';
+export * from './updateInstall';
+export * from './updateInstallState';
 export * from './updateInstructionsRequest';
 export * from './updateItemRequest';
 export * from './updateItemRequestCategory';

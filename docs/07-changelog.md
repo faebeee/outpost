@@ -11,7 +11,16 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- Install updates from the browser: admins get **Install now** in the update banner on Home, **Install** on the Version card (System) and `i` in the TUI (Admin > System). The Pi runs `./update.sh` by itself, Outpost restarts and the page follows the progress, shows the update's output and offers a reload. `./install.sh` sets it up (two systemd user units; without containers it also works without systemd, on a Mac for example); `CORE_UPDATE_INSTALL=false` in `.env` turns it off. On the OS image, run `sudo outpost update` once afterwards for the system helpers. See Updating.
+- The status strip at the top of every screen shows the installed version of Outpost (`VER`), for every account.
+
+### Changed
+- The SSH switch moved from the System screen to Config.
+- Config is the first entry of the admin bar.
+
+### Fixed
+- The TUI's Admin > System said "just now" for every update check and backup; it shows how long ago again.
 
 ## 0.12.0 (2026-12-08)
 

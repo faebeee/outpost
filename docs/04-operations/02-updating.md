@@ -19,9 +19,14 @@ release exists. When there is one, admins see a banner on Home:
 
 ```
 ⓘ  Outpost 0.2.0 is available
-   Installed: 0.1.0. Released 2026-12-03. On the Pi, run ./update.sh.
-   [What's new]  [Later]
+   Installed: 0.1.0. Released 2026-12-03.
+   [Install now]  [What's new]  [Later]
 ```
+
+- **Install now** installs it from the browser; see
+  [From the web app](#from-the-web-app). Where that isn't set up (a Mac
+  with containers, or `CORE_UPDATE_INSTALL=false`) the banner says to run `./update.sh` on
+  the Pi instead.
 
 - **What's new** shows the release notes (the version's part of the
   [Changelog](../07-changelog.md)).
@@ -30,7 +35,7 @@ release exists. When there is one, admins see a banner on Home:
   read what's new before updating.
 - The **Version** card on the [System](../03-modules/05-system.md) screen
   shows the installed version, the newest release and when Outpost last
-  asked, and has **Check now**.
+  asked, and has **Check now** and **Install**.
 - `./start.sh` and `./manage.sh status` print
   `Update available: Outpost 0.2.0` too.
 
@@ -39,6 +44,39 @@ Users (not admins) don't see the banner: they can't update.
 The request goes to GitHub only and carries nothing about your Pi. Turn it
 off with `CORE_UPDATE_CHECK=false` in `.env` and `./start.sh`; see
 [Settings](../05-reference/01-settings.md). Offline, the last answer stays.
+
+## From the web app
+
+Admins can install a new release without a terminal: **Install now** in
+the banner on Home, **Install** on the Version card of the System screen,
+or `i` in the TUI (Admin > System). It asks first, then the Pi runs the
+same `./update.sh --yes` you would run yourself, as the account Outpost
+runs as, with everything described below: the release's signature check,
+the new images (or the build without containers) and the restart.
+
+- Outpost restarts on the way and is away for a few minutes. The page
+  shows the progress and the end of the update's output, reconnects by
+  itself and offers **Reload** for the new version.
+- If it fails, the error and the output stay on the Version card; on the
+  Pi `./update.sh` shows the same steps. A failure before the release is
+  applied changes nothing.
+- Who installed which version is in the activity log (Users).
+- Nothing in it runs as root, and a step that would need `sudo` is
+  skipped (there is no terminal to ask). On the
+  [Outpost OS image](../02-installation/05-os-image.md), run
+  `sudo outpost update` on the Pi once afterwards to update its system
+  helpers too (it finds Outpost up to date and only does that).
+
+`./install.sh` sets it up: two systemd user units, `outpost-update.path`
+(it watches `update-run/request` in core's data folder) and
+`outpost-update.service`. Without containers
+(`OUTPOST_RUNTIME=processes`) it works without systemd too, on a Mac
+for example: core runs as your account there and starts the update
+itself, in the background, so it goes on while core restarts. With
+containers it needs systemd, so not on a Mac.
+`CORE_UPDATE_INSTALL=false` in `.env` and `./install.sh` turn it off;
+updates are then only possible with `./update.sh`. `./uninstall.sh`
+removes the units.
 
 ## Commands
 

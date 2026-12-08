@@ -277,7 +277,7 @@ host_helpers() {
     "$ROOT_DIR/host/power-save/install-power-save.sh" >/dev/null
     log "Power saving updated"
   fi
-  # the SSH switch of the System screen (SSH itself stays as it is)
+  # the SSH switch of the Config screen (SSH itself stays as it is)
   if "$ROOT_DIR/host/ssh/install-ssh.sh" --data-dir "$(core_dir)" >/dev/null; then
     log "SSH switch installed"
   else

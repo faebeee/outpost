@@ -679,6 +679,28 @@
         ]
       }
     },
+    "/api/system/update/install": {
+      "post": {
+        "operationId": "systemInstallUpdate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatus"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Installs the newest release now (admins): the host runs ./update.sh,\nOutpost restarts and is away for a few minutes. Follow it with the\nstatus's `install` (socket event \"update\").",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/system/package": {
       "get": {
         "operationId": "packageStatus",
@@ -4992,6 +5014,11 @@
                 "$ref": "#/components/schemas/VitalsDisk"
               }
             ]
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "description": "the installed version of Outpost (root package.json), e.g. \"0.12.0\"; null if unknown"
           }
         },
         "required": [
@@ -5002,7 +5029,8 @@
           "underVoltage",
           "cpuUsage",
           "memoryPercent",
-          "disk"
+          "disk",
+          "version"
         ]
       },
       "HostAddress": {
@@ -5907,6 +5935,76 @@
           "events"
         ]
       },
+      "UpdateInstall": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "the app can install updates here (the runner is set up and CORE_UPDATE_INSTALL is not false)"
+          },
+          "state": {
+            "type": "string",
+            "description": "ready: nothing asked yet; requested: waiting for the runner; then running, done or failed (the last run)",
+            "enum": [
+              "done",
+              "ready",
+              "running",
+              "failed",
+              "requested"
+            ]
+          },
+          "stuck": {
+            "type": "boolean",
+            "description": "the runner has not taken the request for a while (is outpost-update.path running?)"
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "description": "the version before and after the last run"
+          },
+          "to": {
+            "type": "string",
+            "nullable": true
+          },
+          "startedAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "ms since epoch"
+          },
+          "finishedAt": {
+            "type": "number",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "why the last run failed; null when it worked"
+          },
+          "log": {
+            "description": "the end of the last run's output (./update.sh), colours removed",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "image": {
+            "type": "boolean",
+            "description": "the Outpost OS image: its root helpers are updated by `sudo outpost update` on the Pi, not from the app"
+          }
+        },
+        "required": [
+          "enabled",
+          "state",
+          "stuck",
+          "from",
+          "to",
+          "startedAt",
+          "finishedAt",
+          "error",
+          "log",
+          "image"
+        ]
+      },
       "UpdateStatus": {
         "type": "object",
         "properties": {
@@ -5965,6 +6063,14 @@
           "checking": {
             "type": "boolean",
             "description": "a check is running now"
+          },
+          "install": {
+            "description": "installing from the app: whether it can, and the last run",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateInstall"
+              }
+            ]
           }
         },
         "required": [
@@ -5979,7 +6085,8 @@
           "attemptedAt",
           "error",
           "enabled",
-          "checking"
+          "checking",
+          "install"
         ]
       },
       "InstallPackageStatus": {

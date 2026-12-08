@@ -22,7 +22,6 @@ import {
 import { LineChart, type Range, type Series } from "./LineChart";
 import { PowerEventsCard } from "./PowerEvents";
 import { ConsoleCard } from "./ConsoleCard";
-import { SshCard } from "./SshCard";
 import { UpdateCard } from "./update";
 import { Bar, Kv, Notice, Readout, SignalBars, SmBadge } from "./parts";
 import { useSystemLive, type LinkState } from "./useSystemLive";
@@ -590,7 +589,6 @@ function Dashboard({
 
         <UpdateCard />
         <ConsoleCard />
-        <SshCard />
         <PowerEventsCard events={events} />
       </div>
     </>

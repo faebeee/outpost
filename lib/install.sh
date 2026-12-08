@@ -116,7 +116,7 @@ install_ssh() {
         log_warn "SSH: the switch is from an older version; update it with ./manage.sh ssh setup."
       fi
     fi
-    if ssh_enabled; then log_ok "SSH is on ($(ssh_hint))"; else log_ok "SSH is off; admins can switch it on the System screen"; fi
+    if ssh_enabled; then log_ok "SSH is on ($(ssh_hint))"; else log_ok "SSH is off; admins can switch it on the Config screen"; fi
     return 0
   fi
   if ssh_enabled; then

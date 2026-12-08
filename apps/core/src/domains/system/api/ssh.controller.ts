@@ -10,7 +10,7 @@ import { SshRequest, SshState } from '../domain/ssh.dto';
 import { SshStore } from '../infrastructure/ssh.store';
 
 /**
- * SSH on this machine (System screen, the TUI's Admin > System): whether
+ * SSH on this machine (Config screen, the TUI's Admin > System): whether
  * people with an account on it can log in from another computer. Root's
  * host helper (host/ssh) switches it; core only asks. Admins only.
  */

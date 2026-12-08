@@ -1,7 +1,8 @@
 # Plan: update check and banner
 
-> **Status (2026-11-28):** U1 to U4 implemented; to verify on a Pi with
-> the first release. U5 not started.
+> **Status (2026-12-08):** U1 to U5 implemented. U5 (updates from the web
+> app): see "Updates from the web app" in AGENTS.md and
+> docs/04-operations/02-updating.md.
 
 ## What it is
 

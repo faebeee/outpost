@@ -22,6 +22,7 @@ for the user is in [Everyday commands](../04-operations/01-everyday-commands.md)
 | `lib/storage.sh` | The data folder(s): `storage_configure`, `prompt_dir`, `resync_dir` |
 | `lib/images.sh` | `get_images`: download this commit's images, build what is missing |
 | `lib/autostart.sh` | `outpost.service`, the start at boot |
+| `lib/app-update.sh`, `lib/run-update.sh` | Updates from the web app: the systemd user units and their runner (`./update.sh --yes`, reports in `CORE_DATA_DIR/update-run/`) |
 | `lib/ssh.sh` | SSH on and off through the root helper `host/ssh` (`install.sh --ssh`, `./manage.sh ssh`) |
 | `lib/storage.sh` | `prompt_dir` and `resync_dir` (relocatable data) |
 | `lib/modules.sh` | Module registry from the manifests, hooks, `core_api` |

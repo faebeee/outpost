@@ -26,4 +26,32 @@ export class UpdateStatus {
   enabled!: boolean;
   /** a check is running now */
   checking!: boolean;
+  /** installing from the app: whether it can, and the last run */
+  install!: UpdateInstall;
+}
+
+/**
+ * Installing a release from the app: core asks, a systemd user unit on the
+ * host runs ./update.sh --yes (lib/run-update.sh) and reports. Core
+ * restarts during it; the run goes on.
+ */
+export class UpdateInstall {
+  /** the app can install updates here (the runner is set up and CORE_UPDATE_INSTALL is not false) */
+  enabled!: boolean;
+  /** ready: nothing asked yet; requested: waiting for the runner; then running, done or failed (the last run) */
+  state!: 'ready' | 'requested' | 'running' | 'done' | 'failed';
+  /** the runner has not taken the request for a while (is outpost-update.path running?) */
+  stuck!: boolean;
+  /** the version before and after the last run */
+  from!: string | null;
+  to!: string | null;
+  /** ms since epoch */
+  startedAt!: number | null;
+  finishedAt!: number | null;
+  /** why the last run failed; null when it worked */
+  error!: string | null;
+  /** the end of the last run's output (./update.sh), colours removed */
+  log!: string[];
+  /** the Outpost OS image: its root helpers are updated by `sudo outpost update` on the Pi, not from the app */
+  image!: boolean;
 }
