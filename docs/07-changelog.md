@@ -13,6 +13,11 @@ under **Unreleased**.
 
 Nothing yet.
 
+## 0.15.1 (2026-12-08)
+
+### Fixed
+- Building core's image yourself (`./install.sh --build`, or when no published image fits) retries the downloads of the map and library tools when their server is busy, instead of failing.
+
 ## 0.15.0 (2026-12-08)
 
 SSH on from the OS image's first start, so a Pi without a screen can be reached over the network.
