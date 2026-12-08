@@ -33,6 +33,8 @@ import type {
   InstallPackageStatus,
   Liveness,
   Snapshot,
+  SshRequest,
+  SshState,
   UpdateStatus,
   Vitals
 } from '../model';
@@ -1376,4 +1378,175 @@ export const useConsoleSet = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getConsoleSetMutationOptions(options), queryClient);
+    }
+    export const getSshStateUrl = () => {
+
+
+
+
+  return `/api/system/ssh`
+}
+
+/**
+ * @summary Whether SSH runs, whether it can be switched here, and a switch still waiting.
+ */
+export const sshState = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SshState> => {
+
+  return apiFetch<SshState>(getSshStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSshStateQueryKey = () => {
+    return [
+    `/api/system/ssh`
+    ] as const;
+    }
+
+
+export const getSshStateQueryOptions = <TData = Awaited<ReturnType<typeof sshState>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sshState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSshStateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sshState>>> = ({ signal }) => sshState({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sshState>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SshStateQueryResult = NonNullable<Awaited<ReturnType<typeof sshState>>>
+export type SshStateQueryError = ErrorType<unknown>
+
+
+/** @summary Whether SSH runs, whether it can be switched here, and a switch still waiting. */
+export function useSshState<TData = Awaited<ReturnType<typeof sshState>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sshState>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sshState>>,
+          TError,
+          Awaited<ReturnType<typeof sshState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether SSH runs, whether it can be switched here, and a switch still waiting. */
+export function useSshState<TData = Awaited<ReturnType<typeof sshState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sshState>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sshState>>,
+          TError,
+          Awaited<ReturnType<typeof sshState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether SSH runs, whether it can be switched here, and a switch still waiting. */
+export function useSshState<TData = Awaited<ReturnType<typeof sshState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sshState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether SSH runs, whether it can be switched here, and a switch still waiting. */
+export function useSshState<TData = Awaited<ReturnType<typeof sshState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sshState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSshStateQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSshSetUrl = () => {
+
+
+
+
+  return `/api/system/ssh`
+}
+
+/**
+ * @summary Switches SSH on or off (the helper applies it within seconds; poll the state).
+ */
+export const sshSet = async (sshRequest: SshRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SshState> => {
+
+  return apiFetch<SshState>(getSshSetUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(sshRequest)
+  }
+);}
+
+
+
+
+
+export const getSshSetMutationKey = () => ['sshSet'] as const;
+
+export const getSshSetMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sshSet>>, TError,SshSetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sshSet>>, TError,SshSetMutationVariables, TContext> => {
+
+const mutationKey = getSshSetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sshSet>>, SshSetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sshSet(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SshSetMutationResult = NonNullable<Awaited<ReturnType<typeof sshSet>>>
+    export type SshSetMutationBody = SshRequest
+    export type SshSetMutationError = ErrorType<unknown>
+    export type SshSetMutationVariables = {data: SshRequest}
+
+    /** @summary Switches SSH on or off (the helper applies it within seconds; poll the state). */
+export const useSshSet = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sshSet>>, TError,SshSetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sshSet>>,
+        TError,
+        SshSetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSshSetMutationOptions(options), queryClient);
     }

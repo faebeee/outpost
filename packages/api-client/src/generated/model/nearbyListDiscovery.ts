@@ -13,7 +13,7 @@ export type NearbyListDiscovery = typeof NearbyListDiscovery[keyof typeof Nearby
 
 
 export const NearbyListDiscovery = {
-  failed: 'failed',
   on: 'on',
   off: 'off',
+  failed: 'failed',
 } as const;

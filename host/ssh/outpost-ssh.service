@@ -1,0 +1,14 @@
+[Unit]
+Description=Outpost: switch SSH on or off (an admin's choice in the app)
+After=network.target
+
+# outpost-ssh.path starts it when core changes ssh.request; enabled, it
+# also runs once at boot, to report the server's state (ssh.json).
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/outpost-ssh.sh
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

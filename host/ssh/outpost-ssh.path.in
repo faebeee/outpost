@@ -1,0 +1,10 @@
+[Unit]
+Description=Outpost: watch the SSH switch of the app
+
+[Path]
+# written by install-ssh.sh: <CORE_DATA_DIR>/ssh/ssh.request
+PathChanged=@REQUEST@
+Unit=outpost-ssh.service
+
+[Install]
+WantedBy=multi-user.target

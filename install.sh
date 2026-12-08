@@ -5,12 +5,14 @@
 # data (e.g. to an SSD). Runs on a Raspberry Pi / Linux and on macOS.
 #
 #   ./install.sh [--advanced] [--yes] [--build] [--no-cache] [--plain] [--verbose]
-#                [--processes|--containers]
+#                [--processes|--containers] [--ssh]
 #     --advanced  also ask for the port, who may connect and a folder per
 #                 module (accounts are made in the web app)
 #     --processes run without containers: no Podman, core as a plain
 #                 program with its own Node (kept in .env: OUTPOST_RUNTIME)
 #     --containers back to containers (the default)
+#     --ssh       turn on SSH (OpenSSH's server, at boot too; admins can
+#                 switch it in the app) without asking; else asked on a first run
 #     --yes       don't ask: keep the current answers (defaults on a first run)
 #     --build     build the images here instead of downloading them
 #     --no-cache  build them from scratch (implies --build)
@@ -36,7 +38,8 @@ for arg in "$@"; do
     -v|--verbose) export UI_VERBOSE=true ;;
     --processes) RUNTIME_CHOICE=processes ;;
     --containers) RUNTIME_CHOICE=containers ;;
-    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --ssh) export INSTALL_SSH=true ;;
+    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see ./install.sh --help)" >&2; exit 1 ;;
   esac
 done
@@ -58,6 +61,8 @@ source "$ROOT_DIR/lib/images.sh"
 source "$ROOT_DIR/lib/autostart.sh"
 # shellcheck source=lib/runtime.sh
 source "$ROOT_DIR/lib/runtime.sh"
+# shellcheck source=lib/ssh.sh
+source "$ROOT_DIR/lib/ssh.sh"
 # shellcheck source=lib/install.sh
 source "$ROOT_DIR/lib/install.sh"
 load_module_hooks
@@ -103,6 +108,7 @@ storage_configure
 for m in ${MODS[@]+"${MODS[@]}"}; do
   run_hook "$m" configure || [[ $? -eq 127 ]] || exit 1
 done
+install_ssh "$fresh"
 
 # ------------------------------------------------------------ 4. install --
 ui_step 4 "$STEPS" "Download and start"

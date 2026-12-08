@@ -61,6 +61,8 @@ On a first install there are only a few questions:
    `/mnt/ssd/outpost`. See [Storage and SSD](02-storage.md).
 3. **Module questions**, only for the modules that need them: for Network,
    whether to install its small host helper.
+4. **SSH** (first install only): whether to turn on SSH, so you can log in
+   to the Pi from another computer (see [SSH](#ssh)).
 
 Everything else uses defaults: port `8080`, every device on the network
 may open Outpost. `./install.sh --advanced` asks for those too (see [Options](#options)).
@@ -71,7 +73,7 @@ The installer runs four steps and shows each with a progress line:
 
 1. **System check.** Offers to install Podman and the compose backend if
    they are missing, creates `.env`, and detects the Pi's firmware device
-   (for voltage readings) and Podman's API socket.
+   (for voltage readings) and Podman's API socket, and offers SSH.
 2. **Modules.** Your choice from above.
 3. **Data and settings.** The data folder and the module questions.
 4. **Download and start.** Downloads the ready-made container images for
@@ -96,6 +98,7 @@ the Pi instead. That takes 10 to 30 minutes the first time.
 | `--verbose` | Shows the download and build output instead of a progress line. |
 | `--processes` | Runs Outpost without containers (see below). Kept in `.env` (`OUTPOST_RUNTIME`). |
 | `--containers` | Back to containers (the default). |
+| `--ssh` | Turns on SSH without asking (see [SSH](#ssh)). |
 | `--help` | Prints the usage. |
 
 With the one-line install, pass options after `bash -s --`:
@@ -103,6 +106,44 @@ With the one-line install, pass options after `bash -s --`:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash -s -- --advanced
 ```
+
+## SSH
+
+SSH lets you log in to the Pi from another computer
+(`ssh <user>@<pi address>`) with one of the Pi's own system accounts, not an
+Outpost account. Once its switch is set up, **admins turn SSH on and off
+in the app**: on the System screen of the web app, or in the TUI under
+Admin > System (key `s`). The switch is a small helper that runs as root
+(`host/ssh`): Outpost itself can't start or stop system services, so it
+asks the helper, which switches SSH within a few seconds. Every switch is
+in the activity log.
+
+On a first install (and with `--advanced`) the installer asks:
+
+| Answer | What happens |
+|---|---|
+| Off for now (default) | Sets up the switch; SSH stays off until an admin turns it on. |
+| On now | Sets up the switch and turns SSH on, now and at every boot. |
+| Off | Nothing. `./manage.sh ssh setup` or `./manage.sh ssh on` later. |
+
+`--ssh` turns it on without asking; `--yes` never asks. Setting up the
+switch installs the OpenSSH server if it is missing (that needs internet
+once) and asks for your sudo password. From the Pi's terminal:
+
+```sh
+./manage.sh ssh status   # on or off, how to log in, switchable in the app?
+./manage.sh ssh setup    # let admins switch it in the app (SSH stays as it is)
+./manage.sh ssh on       # turn it on (sets up the switch too)
+./manage.sh ssh off      # turn it off (the package stays)
+```
+
+Anyone on the network, the hotspot included, who knows the password of
+one of the Pi's system accounts can log in while SSH is on, so give those
+accounts strong passwords (or use SSH keys). Switching SSH off keeps the
+sessions that are open. `./uninstall.sh` leaves SSH and its switch as they
+are; `sudo host/ssh/uninstall-ssh.sh` removes the switch. Move the data
+folder? Run `./manage.sh ssh setup` again. On a Mac, SSH is Remote Login
+in System Settings; the installer doesn't ask there.
 
 ## Without containers
 

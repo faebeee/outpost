@@ -90,6 +90,54 @@ install_host_check() {
   set_env PODMAN_SOCKET "${sock#unix://}"
 }
 
+# ------------------------------------------------------------------- ssh --
+
+# install_ssh FRESH - SSH (lib/ssh.sh): to log in to this machine from
+# another computer, switched by admins in the web app and the TUI through a
+# root helper (host/ssh). --ssh switches it on without asking; otherwise
+# asked on a first run (FRESH=true) and with --advanced, never unattended
+# (--yes; the OS image installs the helper itself). After the data folder
+# is set: the helper watches CORE_DATA_DIR/ssh/.
+install_ssh() {
+  local fresh="${1:-false}"
+  ssh_supported || return 0
+  if [[ "${INSTALL_SSH:-}" == true ]]; then
+    ssh_enabled && ssh_helper_installed && { log_ok "SSH is on ($(ssh_hint))"; return 0; }
+    ssh_enable || log_warn "SSH stays as it was; try again with ./manage.sh ssh on."
+    return 0
+  fi
+  if ssh_helper_installed; then
+    if ! cmp -s "$ROOT_DIR/host/ssh/outpost-ssh.sh" "$SSH_HELPER_BIN"; then
+      if [[ "${OUTPOST_HOST_HELPERS:-}" == external ]]; then
+        :
+      elif [[ "${UI_ASSUME_YES:-}" != true ]] && ui_confirm "SSH: update the switch to this version (asks for your sudo password)?" y; then
+        ssh_setup || true
+      else
+        log_warn "SSH: the switch is from an older version; update it with ./manage.sh ssh setup."
+      fi
+    fi
+    if ssh_enabled; then log_ok "SSH is on ($(ssh_hint))"; else log_ok "SSH is off; admins can switch it on the System screen"; fi
+    return 0
+  fi
+  if ssh_enabled; then
+    log_ok "SSH is on ($(ssh_hint)); ./manage.sh ssh setup lets admins switch it in the app"
+    return 0
+  fi
+  if [[ "${UI_ASSUME_YES:-}" == true || "${OUTPOST_HOST_HELPERS:-}" == external ]] \
+    || [[ "$fresh" != true && "${INSTALL_ADVANCED:-}" != true ]]; then
+    return 0
+  fi
+  ui_select "SSH: log in to this machine from another computer?" switch \
+    "switch|Off for now|admins can turn it on in the web app or the TUI (sudo)" \
+    "on|On now|and admins can switch it in the web app or the TUI (sudo)" \
+    "none|Off|not switchable in the app either; ./manage.sh ssh on later"
+  case "$UI_REPLY" in
+    on) ssh_enable || log_warn "SSH stays off; try again with ./manage.sh ssh on." ;;
+    switch) ssh_setup || log_warn "Set it up later with ./manage.sh ssh setup." ;;
+    *) ui_note "SSH stays off; ./manage.sh ssh on turns it on later." ;;
+  esac
+}
+
 # ---------------------------------------------------------------- basics --
 
 # install_basics - port and who can reach it (install.sh --advanced;

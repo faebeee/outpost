@@ -275,6 +275,8 @@ export * from './settingVar';
 export * from './setupRequest';
 export * from './setWifiRequest';
 export * from './snapshot';
+export * from './sshRequest';
+export * from './sshState';
 export * from './startSyncRequest';
 export * from './stationInfo';
 export * from './suppliesChanged';

@@ -259,7 +259,7 @@ hotspot_helpers() {
 
 # host_helpers [first] - what needs root, from the checkout's host/: the
 # hotspot helpers (at the first start open_hotspot installed them already,
-# before the install), the Network module's guard. Every installer keeps
+# before the install), the SSH switch, the Network module's guard. Every installer keeps
 # its current settings when re-run (later runs: after an update).
 host_helpers() {
   local first="${1:-}" port net_dir
@@ -276,6 +276,12 @@ host_helpers() {
   elif [[ "$first" != first && -f /etc/outpost-power-save.env ]]; then
     "$ROOT_DIR/host/power-save/install-power-save.sh" >/dev/null
     log "Power saving updated"
+  fi
+  # the SSH switch of the System screen (SSH itself stays as it is)
+  if "$ROOT_DIR/host/ssh/install-ssh.sh" --data-dir "$(core_dir)" >/dev/null; then
+    log "SSH switch installed"
+  else
+    log "WARNING: the SSH switch was not installed."
   fi
   if module_installed network; then
     net_dir="$(abs_dir "$(env_get NETWORK_DATA_DIR)")"

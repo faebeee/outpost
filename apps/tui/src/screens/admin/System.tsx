@@ -1,22 +1,39 @@
-import { backupStart, systemCheckUpdate, useBackupStatus, useSystemUpdate } from "@outpost/api-client";
+import { backupStart, sshSet, systemCheckUpdate, useBackupStatus, useSshState, useSystemUpdate } from "@outpost/api-client";
 import { Box, Text, useInput } from "ink";
+import { useState } from "react";
 import { useAction } from "../../ui/action";
+import { Confirm } from "../../ui/Form";
 import { ago, bytes, errorText } from "../../ui/format";
 
-/** Updates (check; installing is ./update.sh) and the backup (make one; copy it with ./manage.sh backup). */
+/**
+ * Updates (check; installing is ./update.sh), the backup (make one; copy it
+ * with ./manage.sh backup) and SSH on the Pi (root's host helper switches
+ * it; core only asks, so it shows "switching" until the helper reports).
+ */
 export function SystemSection({ onBack }: { onBack: () => void }) {
   const update = useSystemUpdate({ query: { refetchInterval: (q) => (q.state.data?.checking ? 2_000 : 60_000) } });
   const backup = useBackupStatus({ query: { refetchInterval: (q) => (q.state.data?.state === "building" ? 1_000 : 15_000) } });
+  const ssh = useSshState({ query: { retry: false, refetchInterval: (q) => (q.state.data?.requested != null ? 1_000 : 30_000) } });
   const { busy, run } = useAction("/api/system");
+  const [askSsh, setAskSsh] = useState(false);
   const building = backup.data?.state === "building";
+  const sh = ssh.data;
+  const sshSwitchable = !!sh?.available && sh.server && sh.requested == null;
 
-  useInput((input, key) => {
-    if (key.escape) return onBack();
-    if (busy) return;
-    if (input === "u") void run(() => systemCheckUpdate(), "Checked for a new release.");
-    if (input === "b" && !building) void run(() => backupStart({ files: false }), "Backup started.");
-    if (input === "B" && !building) void run(() => backupStart({ files: true }), "Backup with the shared files started.");
-  });
+  useInput(
+    (input, key) => {
+      if (key.escape) return onBack();
+      if (busy) return;
+      if (input === "u") void run(() => systemCheckUpdate(), "Checked for a new release.");
+      if (input === "b" && !building) void run(() => backupStart({ files: false }), "Backup started.");
+      if (input === "B" && !building) void run(() => backupStart({ files: true }), "Backup with the shared files started.");
+      if (input === "s" && sh && sshSwitchable) {
+        if (sh.on) void run(() => sshSet({ on: false }), "SSH is switching off.");
+        else setAskSsh(true);
+      }
+    },
+    { isActive: !askSsh },
+  );
 
   const u = update.data;
   const b = backup.data;
@@ -86,8 +103,49 @@ export function SystemSection({ onBack }: { onBack: () => void }) {
           </>
         )}
       </Box>
+      <Box marginTop={1} flexDirection="column">
+        <Text bold>SSH</Text>
+        {ssh.error ? (
+          <Text color="red">{errorText(ssh.error)}</Text>
+        ) : !sh ? (
+          <Text dimColor>Loading…</Text>
+        ) : !sh.available ? (
+          <Text dimColor>Not switchable here: run ./manage.sh ssh setup on the Pi once (it asks for the sudo password).</Text>
+        ) : !sh.server ? (
+          <Text dimColor>The OpenSSH server is not installed: run ./manage.sh ssh on on the Pi (it needs internet once).</Text>
+        ) : (
+          <>
+            {sh.requested != null ? (
+              <Text color="cyan">Switching {sh.requested ? "on" : "off"}…</Text>
+            ) : sh.on ? (
+              <Text>
+                <Text color="green">On</Text>: the Pi's system accounts can log in from another computer ({"ssh <account>@<this Pi>"}).
+              </Text>
+            ) : (
+              <Text>
+                <Text dimColor>Off</Text>: nobody can log in over SSH.
+              </Text>
+            )}
+            {sh.stuck && <Text color="yellow">The SSH switch on the Pi does not answer: run ./manage.sh ssh setup on the Pi again.</Text>}
+            {sh.error && sh.requested == null && <Text color="red">The last switch failed: {sh.error}</Text>}
+          </>
+        )}
+      </Box>
+      {askSsh && (
+        <Confirm
+          question="Turn SSH on? Anyone on the network who knows the password of one of the Pi's system accounts can then log in."
+          onNo={() => setAskSsh(false)}
+          onYes={() => {
+            setAskSsh(false);
+            void run(() => sshSet({ on: true }), "SSH is switching on.");
+          }}
+        />
+      )}
       <Box marginTop={1}>
-        <Text dimColor>u check for updates · b back up · B back up with the shared files · Esc back{busy ? " · working…" : ""}</Text>
+        <Text dimColor>
+          u check for updates · b back up · B back up with the shared files{sshSwitchable ? ` · s SSH ${sh!.on ? "off" : "on"}` : ""} · Esc back
+          {busy ? " · working…" : ""}
+        </Text>
       </Box>
     </Box>
   );

@@ -16,7 +16,7 @@ const SECTIONS = [
   { id: "activity", label: "Activity", hint: "who logged in, changed or deleted what", Section: ActivitySection },
   { id: "network", label: "Network", hint: "hotspot, Wi-Fi settings, devices", module: "network", Section: NetworkSection },
   { id: "sync", label: "Sync", hint: "pair with other outposts, sync now", Section: SyncSection },
-  { id: "system", label: "System", hint: "updates, backup", Section: SystemSection },
+  { id: "system", label: "System", hint: "updates, backup, SSH", Section: SystemSection },
   { id: "diagnostics", label: "Diagnostics", hint: "what works and what doesn't", Section: DiagnosticsSection },
   { id: "logs", label: "Logs", hint: "core's and the modules' logs, live", Section: LogsSection },
 ] as const;

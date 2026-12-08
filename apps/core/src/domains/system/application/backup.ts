@@ -36,7 +36,7 @@ const KEEP_ASIDE = 2;
 /** Top-level names in CORE_DATA_DIR that are not data (or rebuilt by core). */
 function coreLocal(top: string): boolean {
   return (
-    top === 'backup' || top === 'restore' || top === 'package' || ASIDE.test(top) || top === 'cli.token' || top === 'setup.code' || top === 'console.json'
+    top === 'backup' || top === 'restore' || top === 'package' || ASIDE.test(top) || top === 'cli.token' || top === 'setup.code' || top === 'console.json' || top === 'ssh'
   );
 }
 /** Never inside: half-written and broken files (Files' .upload-*), OS litter. */

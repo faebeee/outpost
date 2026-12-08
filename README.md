@@ -152,6 +152,7 @@ The data stays where it was.
 ./manage.sh stop knowledge      # (the Library; Maps and Network are on while installed)
 ./manage.sh logs                # follow core's log (every module logs there)
 ./manage.sh autostart off       # don't start at boot (on|off|status)
+./manage.sh ssh on              # log in to the Pi from another computer (on|off|status|setup)
 ./manage.sh tui                 # Outpost in this terminal (board, chat, supplies, ...)
 ./manage.sh users               # the accounts and their roles
 ./manage.sh users reset-password admin  # forgotten password: set a new one

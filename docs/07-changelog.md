@@ -14,6 +14,7 @@ under **Unreleased**.
 ### Added
 - Outpost in the terminal: `./manage.sh tui` (on the OS image `sudo outpost tui`) opens a text interface over SSH with Home, Board, Chat, Supplies, Missions and Modules. Log in with your account; you can do what it may do in the web app, and the screens update live. It talks to Outpost over HTTPS only, checked against this outpost's own certificate authority. Admins get an Admin screen there: accounts, activity log, network and Wi-Fi settings, sync with other outposts, updates and backups, diagnostics and logs. See Everyday commands.
 - The list of logins (Users) names the terminal app's sessions "Outpost TUI (terminal)".
+- SSH switch: admins turn SSH on the Pi on and off on the System screen and in the TUI (Admin > System); every switch is in the activity log. It needs a small root helper: on a first install `./install.sh` offers to set it up (and to turn SSH on; `--ssh` without asking), otherwise run `./manage.sh ssh setup` once. `./manage.sh ssh on|off|status` works from the Pi's terminal. The OS image sets it up by itself. See SSH under Installation.
 
 ### Changed
 - The Library screen is simpler: the search and your books, without the "Works offline" banner and the links to Kiwix's own views. The starter set on Choose books is still there.

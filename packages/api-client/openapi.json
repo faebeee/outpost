@@ -926,6 +926,68 @@
         ]
       }
     },
+    "/api/system/ssh": {
+      "get": {
+        "operationId": "sshState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SshState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether SSH runs, whether it can be switched here, and a switch still waiting.",
+        "tags": [
+          "system"
+        ]
+      },
+      "put": {
+        "operationId": "sshSet",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SshState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Switches SSH on or off (the helper applies it within seconds; poll the state).",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/maps/status": {
       "get": {
         "operationId": "mapsStatus",
@@ -6171,6 +6233,63 @@
         },
         "required": [
           "preLogin"
+        ]
+      },
+      "SshState": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "the host helper is installed (./manage.sh ssh setup): the switch works"
+          },
+          "server": {
+            "type": "boolean",
+            "description": "the OpenSSH server is installed"
+          },
+          "on": {
+            "type": "boolean",
+            "description": "SSH runs: people with an account on this machine can log in from another computer"
+          },
+          "requested": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "a switch waiting for the helper: true on, false off; null when none"
+          },
+          "stuck": {
+            "type": "boolean",
+            "description": "the helper has not taken the waiting switch for a while (is outpost-ssh.path running?)"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "why the last switch failed; null when it worked"
+          },
+          "reportedAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "when the helper last reported (ms since epoch)"
+          }
+        },
+        "required": [
+          "available",
+          "server",
+          "on",
+          "requested",
+          "stuck",
+          "error",
+          "reportedAt"
+        ]
+      },
+      "SshRequest": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "true: switch SSH on (now and at boot); false: off"
+          }
+        },
+        "required": [
+          "on"
         ]
       },
       "PmtilesStatus": {

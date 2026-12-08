@@ -33,6 +33,7 @@ lib/install.sh           # install.sh's steps (host check, basics, modules)
 lib/storage.sh           # the data folder(s): storage_configure, prompt_dir, resync_dir
 lib/images.sh            # get_images: download the commit's images or build them
 lib/autostart.sh         # outpost.service: start at boot (systemd user unit)
+lib/ssh.sh               # SSH on/off through host/ssh (install.sh --ssh, manage.sh ssh)
 lib/runtime.sh           # process mode: Node, tools, build in .runtime/; start/stop core without Podman
 lib/run-core.sh          # process mode: runs core with .env's settings (outpost.service's ExecStart)
 lib/modules.sh           # module registry for the scripts, hooks, core_api
@@ -79,6 +80,7 @@ host/network-guard/      # host-level: enforces the network module's block list 
 host/hotspot-name/       # host-level: <name>.local and the captive portal on the hotspot (avahi + dnsmasq + nft, root)
 host/usb-storage/        # host-level: automount a USB drive (fstab + udev)
 host/power-save/         # host-level: Bluetooth, unused services, LEDs, screen, disk spin-down (root)
+host/ssh/                # host-level: switches SSH for core (CORE_DATA_DIR/ssh/ssh.request, root)
 image/                   # the Outpost OS image: Raspberry Pi OS + Outpost, installed offline at first start
 .github/workflows/os-image.yml # CI: builds the image (arm64) per release only (image/build-local.sh to test)
 docs/                    # the documentation (Markdown chapters), shown by Info
@@ -190,6 +192,16 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
 - **Installed vs running**: `MODULES` in `.env` (written by `install.sh`)
   says which modules are shown, get their data folder and run their
   hooks. Adding one means re-running `./install.sh`.
+- **SSH** (System screen, the TUI's Admin > System; `SshController` in
+  domain system, `/api/system/ssh`, admins): core writes `on`/`off` to
+  `CORE_DATA_DIR/ssh/ssh.request` (`SshStore`); root's `host/ssh`
+  (`outpost-ssh.sh`, a path unit) applies it, removes the request and
+  reports in `ssh.json`. The helper accepts only those two words, never
+  follows a symlink and never installs a package. `ssh/` is local to the
+  device (not in backups). `install.sh` offers the helper on a first run
+  (`install_ssh` after the data folder, `lib/ssh.sh`; `--ssh` also turns
+  SSH on), `./manage.sh ssh setup|on|off|status`, the OS image installs it
+  in `host_helpers`; `uninstall.sh` leaves SSH and the helper alone.
 
 ## Core: domains
 
@@ -591,7 +603,7 @@ then sources `lib/common.sh` (and what else it needs).
   with `/dev/tty` as stdin. All in `main()`, so a cut-off download runs
   nothing.
 - **`install.sh`** `[--advanced] [--yes] [--build] [--no-cache] [--plain]
-  [--verbose]`: idempotent, four steps, **as few questions as possible**.
+  [--verbose] [--ssh]`: idempotent, four steps, **as few questions as possible**.
   1. System check: offers to install podman and a compose backend
   (`ensure_podman`: apt/dnf, Homebrew on macOS plus the Podman machine);
   creates `.env` from `.env.example`; adopts old `apps/*` installs
@@ -708,7 +720,7 @@ then sources `lib/common.sh` (and what else it needs).
   `git reset --hard <old> && ./start.sh` way back.
 - **`manage.sh`**: `status`, `start|stop <module>` (through core's API, so
   the module gates and `modules.json` stay right), `logs [module]`, `autostart
-  on|off|status`, `users` (accounts and roles), `users reset-password
+  on|off|status`, `ssh on|off|status`, `users` (accounts and roles), `users reset-password
   NAME` (hidden prompt twice, logs the account out everywhere; the way back
   from a forgotten admin password), `<module> <cmd>`.
   Destructive commands confirm first and never silently delete data.
@@ -730,7 +742,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `chat.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `console.json`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `console.json`, `ssh/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
   `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds

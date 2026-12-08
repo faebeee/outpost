@@ -69,6 +69,9 @@ fi
 if [[ -f /etc/outpost-power-save.env ]]; then
   EXTRA_STEPS+=("leaves power saving installed (remove it with: sudo host/power-save/uninstall-power-save.sh)")
 fi
+if [[ -f /etc/outpost-ssh.env ]]; then
+  EXTRA_STEPS+=("leaves SSH and its switch as they are (remove the switch with: sudo host/ssh/uninstall-ssh.sh; SSH off: ./manage.sh ssh off first)")
+fi
 if [[ -f /etc/outpost-hotspot-name.env ]]; then
   EXTRA_STEPS+=("leaves the hotspot name and captive portal installed (remove them with: sudo host/hotspot-name/uninstall-hotspot-name.sh)")
 fi

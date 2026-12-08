@@ -17,6 +17,8 @@ source "$ROOT_DIR/lib/modules.sh"
 source "$ROOT_DIR/lib/autostart.sh"
 # shellcheck source=lib/runtime.sh
 source "$ROOT_DIR/lib/runtime.sh"
+# shellcheck source=lib/ssh.sh
+source "$ROOT_DIR/lib/ssh.sh"
 # shellcheck source=lib/backup.sh
 source "$ROOT_DIR/lib/backup.sh"
 load_module_hooks
@@ -32,6 +34,8 @@ Usage: ./manage.sh <command> [args]
                               supplies, missions, and for admins users, network,
                               sync, backup, logs (log in with your account)
   autostart on|off|status     start Outpost when this machine boots (on by default)
+  ssh on|off|status           log in to this machine from another computer (sudo)
+  ssh setup                   let admins switch SSH in the web app and the TUI (sudo)
   users                       the accounts that can log in, and their role
   users reset-password NAME   set a new password (e.g. the admin's, when forgotten)
   users setup-code            the code for creating the admin account (first run)
@@ -239,6 +243,15 @@ case "${1:-}" in
       status)
         if autostart_enabled; then log_ok "Outpost starts at boot"; else log_info "Outpost does not start at boot (./manage.sh autostart on)"; fi
         ;;
+      *) usage; exit 1 ;;
+    esac
+    ;;
+  ssh)
+    case "${2:-status}" in
+      on) require_env; ssh_enable ;;
+      off) ssh_disable ;;
+      setup) require_env; ssh_setup ;;
+      status) ssh_status ;;
       *) usage; exit 1 ;;
     esac
     ;;

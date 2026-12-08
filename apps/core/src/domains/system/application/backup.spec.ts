@@ -37,6 +37,8 @@ test('backupItems: the data, without what is local to this device or half writte
   }
   mkdirSync(join(core, 'package'));
   writeFileSync(join(core, 'package', 'outpost.zip'), 'x');
+  mkdirSync(join(core, 'ssh'));
+  writeFileSync(join(core, 'ssh', 'ssh.json'), 'x');
   mkdirSync(join(core, 'before-restore-2026-01-01'));
   writeFileSync(join(core, 'before-restore-2026-01-01', 'users.json'), 'x');
   writeFileSync(join(files, 'doc.pdf'), 'x');

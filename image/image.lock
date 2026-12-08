@@ -18,7 +18,8 @@ BASEMAPS_ASSETS_SHA256=57e40e8c512bd8042d0a3a251f19d0d1c8523ad963c666c3c6643bada
 #   iw, ieee-data: Network (core's device list)
 #   nftables: host/network-guard, the captive portal (host/hotspot-name)
 #   avahi-daemon, avahi-utils: host/hotspot-name (<name>.local)
+#   openssh-server: host/ssh (admins switch SSH in the app)
 #   dnsmasq-base: NetworkManager's shared mode (the hotspot's DHCP and DNS)
 #   network-manager, rfkill, wireless-regdb: the hotspot
 #   qrencode: the hotspot's QR code on the console and after a login
-APT_PACKAGES=git curl ca-certificates tar xz-utils unzip rsync iw ieee-data nftables avahi-daemon avahi-utils dnsmasq-base network-manager rfkill wireless-regdb qrencode hdparm
+APT_PACKAGES=git curl openssh-server ca-certificates tar xz-utils unzip rsync iw ieee-data nftables avahi-daemon avahi-utils dnsmasq-base network-manager rfkill wireless-regdb qrencode hdparm
