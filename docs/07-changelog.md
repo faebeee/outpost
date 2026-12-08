@@ -11,7 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- The Library screen is simpler: the search and your books, without the "Works offline" banner and the links to Kiwix's own views. The starter set on Choose books is still there.
+- Choose books is easier to use: a filter for the books on this box, the language by name instead of the Kiwix file name, a `WILL DOWNLOAD` badge on what you just ticked, the download's progress in the book's own row, and a count per topic. The apply bar only appears once you change something and shows how much of the free space the downloads take; the starter set hides once the box keeps it, and adding a book by its Kiwix name is behind a button.
+
+### Removed
+- The Library's "In an emergency" shortcuts (topics such as CPR or burns that opened an article), which often didn't find the right article. Search the library instead.
 
 ## 0.11.0 (2026-12-07)
 

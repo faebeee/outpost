@@ -114,8 +114,6 @@ Socket.IO namespaces `/system`, `/logs` and `/sync`: every module whose manifest
 | `GET` | `library/sync` | Whether selected books are being downloaded, and how far |
 | `POST` | `library/sync` | Download missing selected books now (or newer versions); runs in the background |
 | `GET` | `library/search?q=&bookId=&lang=&start=&pageLength=` | Full-text search in one book (`bookId`) or every book of one language (`lang`) |
-| `GET` | `library/emergency` | The "In an emergency" topics, the language they are searched in and the emergency starter set |
-| `GET` | `library/emergency/:topic` | The best article for one topic in the installed books (cached for 10 minutes) |
 
 ## files
 

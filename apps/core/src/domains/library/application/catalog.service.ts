@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl, assertCsrf } from '../../../platform/http/control-guard';
-import { CATALOG } from '../domain/catalog';
-import { STARTER_SET } from '../domain/emergency';
+import { CATALOG, STARTER_SET } from '../domain/catalog';
 import type { CatalogBook, CatalogGroup, LibraryCatalog } from '../domain/library.dto';
 import { ContentDir, zimKey } from '../infrastructure/content-dir';
 import { LibraryFilesService } from './library-files.service';

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, DefaultValuePipe, Get, Headers, HttpCode, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, DefaultValuePipe, Get, Headers, HttpCode, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import { ActivityStore } from '../../../platform/activity/activity.store';
 import type { Request } from 'express';
 import { ApiHeader, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -7,13 +7,10 @@ import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl, assertCsrf } from '../../../platform/http/control-guard';
 import { AdminOnly } from '../../../platform/http/security.guard';
 import { CatalogService } from '../application/catalog.service';
-import { EmergencyService } from '../application/emergency.service';
 import { LibraryFilesService } from '../application/library-files.service';
 import { LibrarySearch } from '../application/search.service';
 import {
   BooksResponse,
-  EmergencyArticle,
-  EmergencyIndex,
   LibraryCatalog,
   LibraryFileList,
   LibrarySync,
@@ -36,7 +33,6 @@ export class LibraryController {
     private readonly kiwix: KiwixClient,
     private readonly catalogs: CatalogService,
     private readonly libraryFiles: LibraryFilesService,
-    private readonly emergency: EmergencyService,
     private readonly activity: ActivityStore,
     private readonly librarySearch: LibrarySearch,
   ) {}
@@ -45,18 +41,6 @@ export class LibraryController {
   @Get('books')
   async books(): Promise<BooksResponse> {
     return { books: await this.kiwix.books() };
-  }
-
-  /** The "In an emergency" topics, the language they are searched in and the starter set. */
-  @Get('emergency')
-  emergencyIndex(): Promise<EmergencyIndex> {
-    return this.emergency.index();
-  }
-
-  /** The best article for one emergency topic in the installed books (cached for a while). */
-  @Get('emergency/:topic')
-  emergencyArticle(@Param('topic') topic: string): Promise<EmergencyArticle> {
-    return this.emergency.article(topic);
   }
 
   /** Whether selected books are being downloaded in the background, and how far. */

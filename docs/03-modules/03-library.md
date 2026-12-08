@@ -11,58 +11,28 @@ yourself.
 
 ## The library screen
 
-The screen starts with a `Works offline` banner, then:
+The screen shows:
 
 - **Full-text search**: a search field with a `LOCAL` badge, a SEARCH IN
   list and the SEARCH button (see [Searching](#searching)).
 - **Books**: every installed book with its language, number of articles,
   date and size. `TITLES ONLY` means the book has no full-text index, so
   search finds it by title only. Tap a book to read it.
-- **In an emergency**: the topics that matter first (see
-  [In an emergency](#in-an-emergency)). HIDE folds it away; the browser
-  remembers that.
 - The CHOOSE BOOKS button, to add or remove books.
 
 The context line shows the number of books, their total size and the date
 of the newest one.
 
-## In an emergency
-
-Above the books, the Library lists the topics you may need fast, in four
-groups:
-
-| Group | Topics |
-|---|---|
-| Act now | CPR, severe bleeding, choking, shock, allergic reaction, heart attack, stroke |
-| Injuries and exposure | Burns, broken bones, head injury, wounds, hypothermia, frostbite, heat stroke, carbon monoxide, poisoning |
-| Illness | Dehydration, oral rehydration, diarrhoea, fever |
-| Water, food and hygiene | Water purification, food preservation, sanitation, hand washing |
-
-Each row names the article it opens and the book it is in, for example
-`Hypothermia · WikiMed`. Tap it to read the article. When no installed book
-has an article on a topic, the row says so and opens a search instead.
-
-The topics are searched in your English books (or, without English books,
-in the language you have most books in), with full-text search. The first
-look-up of each topic can take a few seconds on a Pi; after that the answer
-is kept for 10 minutes, and searched again when your books change.
-
-Without a book that has a full-text index, the section offers the
-**emergency starter set** instead: WikiMed, Military medicine, NHS
-Medicines A-Z and CD3WD (first aid, medicines and water, about 2.4 GB).
-CHOOSE opens CHOOSE BOOKS with the set already ticked; check and press
-APPLY. The same set is offered at the top of CHOOSE BOOKS.
-
-The articles are general knowledge, not medical advice for your case. Call
-the emergency number (112; in Switzerland 144 for an ambulance) when you
-can.
-
 ## Choosing books
 
-Press CHOOSE BOOKS. At the top, the **emergency starter set** banner ticks
-the books the emergency topics need in one go (TICK ALL). Below it, the
-catalog lists curated books by topic. Each row has
-a short description, the language, an approximate size and a state badge:
+Press CHOOSE BOOKS. At the top, the **starter set** banner ticks WikiMed,
+Military medicine, NHS Medicines A-Z and CD3WD (first aid, medicines and
+water, about 2.4 GB) in one go (TICK ALL); it goes away once the Pi keeps
+all four. Below it, ALL lists the curated books by topic and ON THIS BOX
+only the books the Pi keeps or that you have just ticked. Each row has a
+short description, the language and an approximate size. The book that is
+downloading shows its progress in its row. A badge says where a book
+stands:
 
 | Badge | Meaning |
 |---|---|
@@ -70,20 +40,23 @@ a short description, the language, an approximate size and a state badge:
 | `DOWNLOADING` | Downloading now |
 | `QUEUED` | Selected, waits for its turn |
 | `NOT DOWNLOADED` | Selected, but not on the Pi yet (for example no internet during the last sync) |
+| `WILL DOWNLOAD` | You have just ticked it; downloads once you apply |
 | `WILL BE DELETED` | Installed, and you have unticked it |
 
 1. Tick the books you want. Untick an installed book to delete it (admins
    only: for other accounts the books this box keeps can't be unticked).
-2. Check the summary at the bottom: how many books will be downloaded and
-   about how much, how many deleted, and the free space on the library
-   disk. A `Probably not enough space` banner warns you when the selection
-   does not fit. Books that do not fit are skipped.
+   Each topic's heading counts the ticked books and their size.
+2. As soon as you change something, a bar at the bottom shows how many
+   books will be downloaded and about how much, how many deleted, and how
+   much of the free space on the library disk the downloads take. A
+   `Probably not enough space` banner warns you when they do not fit.
+   Books that do not fit are skipped.
 3. Press APPLY. If your change deletes books, the button reads
    HOLD TO DELETE `<N>` AND APPLY: hold it for 3 seconds to confirm.
    RESET undoes your changes before you apply.
 
-To add a book that is not in the list, type its Kiwix name in
-ANOTHER BOOK BY ITS KIWIX NAME and press ADD. The name is the file name
+To add a book that is not in the list, press ANOTHER BOOK BY ITS KIWIX
+NAME at the bottom, type its name and press ADD. The name is the file name
 from `download.kiwix.org/zim/` without the date and `.zim`, for example
 `wikipedia_de_all_nopic`. Its size is known once the download starts.
 
@@ -115,10 +88,6 @@ opens with your login, so a script in it could act as you. Text, pictures
 and links work as usual; a few interactive books (simulations, quizzes)
 need their scripts. To allow them, set `KNOWLEDGE_BOOK_SCRIPTS=true` in
 `.env` and run `./start.sh`, if you trust every book you install.
-
-At the bottom of the library screen there are links to Kiwix's own views:
-a simple library list and the OPDS catalog, for other Kiwix apps on the
-network.
 
 ## Searching
 

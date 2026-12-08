@@ -3,7 +3,7 @@ import { CATALOG } from '../domain/catalog';
 import type { Book, SearchHit, SearchResponse } from '../domain/library.dto';
 import { KiwixClient } from '../infrastructure/kiwix.client';
 
-/** Medical books first: the emergency index takes the first book's best hit. */
+/** Medical books first in joined results. */
 const MEDICAL = new Set(CATALOG.find((g) => g.id === 'medical')?.items.map((i) => i.key) ?? []);
 
 /**

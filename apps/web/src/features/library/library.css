@@ -130,8 +130,29 @@
 }
 
 /* book selection (/library/catalog) */
+.lib-pick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.lib-pick-bar .help {
+  flex: 1 1 240px;
+  margin: 0;
+}
+
 .lib-pick {
   align-items: flex-start;
+}
+
+/* a change not applied yet: a bar on the row's leading edge */
+.lib-pick.is-adding {
+  box-shadow: inset 3px 0 0 var(--info);
+}
+
+.lib-pick.is-deleting {
+  box-shadow: inset 3px 0 0 var(--crit);
 }
 
 .lib-pick input {
@@ -146,28 +167,36 @@
   text-transform: none;
 }
 
+.lib-pick-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
 .lib-pick-desc {
   white-space: normal;
 }
 
-.lib-pick-side {
+.lib-pick-progress {
   display: flex;
-  flex: none;
   flex-direction: column;
-  align-items: flex-end;
   gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
-/* stays in view at the bottom of the content while scrolling */
+.lib-add {
+  flex: 1 1 100%;
+}
+
+/* the apply bar: after the list, at the end of the content */
 .lib-apply {
-  position: sticky;
-  z-index: 1;
-  bottom: var(--space-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
 }
 
 .lib-apply-text {
@@ -175,7 +204,12 @@
   min-width: 0;
   flex: 1 1 220px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
+}
+
+/* a compact bar: secondary-height buttons (the hold button keeps its 64 px) */
+.lib-apply .btn-primary {
+  min-height: var(--target);
 }
 
 .lib-apply-actions {
@@ -186,46 +220,4 @@
 
 .lib-apply .banner {
   flex: 1 1 100%;
-}
-
-/* "In an emergency": topic rows in groups, two columns where there is room */
-.lib-sos-body {
-  gap: var(--space-4);
-}
-
-.lib-sos-body[hidden] {
-  display: none;
-}
-
-.lib-sos-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.lib-sos-group .label {
-  margin: 0;
-}
-
-.lib-sos-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-}
-
-.lib-sos-list .row-main {
-  min-width: 0;
-}
-
-.lib-sos-list .row-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lib-sos-list .row.is-loading {
-  opacity: 0.6;
-}
-
-.lib-sos-body > .help {
-  margin: 0;
 }

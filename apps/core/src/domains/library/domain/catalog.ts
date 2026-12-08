@@ -75,3 +75,11 @@ export const CATALOG: CatalogGroup[] = [
     ],
   },
 ];
+
+/** The starter set: first aid, medicines and water (about 2.4 GB), offered as one tick on "Choose books". */
+export const STARTER_SET = [
+  'wikipedia_en_medicine_maxi',
+  'irp.fas.org_en_military-medicine',
+  'nhs.uk_en_medicines',
+  'cd3wdproject.org_en_all',
+];

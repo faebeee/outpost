@@ -9,7 +9,7 @@ import type { CatalogGroup } from './catalogGroup';
 
 export interface LibraryCatalog {
   groups: CatalogGroup[];
-  /** keys of the emergency starter set (the books the emergency index needs) */
+  /** keys of the starter set (first aid, medicines, water), ticked in one go */
   starter: string[];
   /**
      * bytes free in KNOWLEDGE_CONTENT_DIR, null when unknown

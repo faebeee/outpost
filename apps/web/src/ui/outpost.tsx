@@ -111,12 +111,16 @@ export function HoldButton({
   return <button ref={ref} type="button" className={`btn hold ${className}`.trim()} disabled={disabled} />;
 }
 
-/** Segmented progress bar (.progress), ratio 0..1. */
-export function Progress({ ratio }: { ratio: number }) {
+/** Segmented progress bar (.progress), ratio 0..1; tone lights it in caution or critical. */
+export function Progress({ ratio, tone }: { ratio: number; tone?: "cau" | "crit" }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (ref.current) progress(ref.current, ratio);
-  }, [ratio]);
+    if (!ref.current) return;
+    progress(ref.current, ratio, undefined, tone);
+    // the package only sets a tone, never clears one
+    ref.current.classList.toggle("is-cau", tone === "cau");
+    ref.current.classList.toggle("is-crit", tone === "crit");
+  }, [ratio, tone]);
   return <div ref={ref} className="progress" />;
 }
 

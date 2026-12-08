@@ -2804,59 +2804,6 @@
         ]
       }
     },
-    "/api/library/emergency": {
-      "get": {
-        "operationId": "libraryEmergencyIndex",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmergencyIndex"
-                }
-              }
-            }
-          }
-        },
-        "summary": "The \"In an emergency\" topics, the language they are searched in and the starter set.",
-        "tags": [
-          "library"
-        ]
-      }
-    },
-    "/api/library/emergency/{topic}": {
-      "get": {
-        "operationId": "libraryEmergencyArticle",
-        "parameters": [
-          {
-            "name": "topic",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmergencyArticle"
-                }
-              }
-            }
-          }
-        },
-        "summary": "The best article for one emergency topic in the installed books (cached for a while).",
-        "tags": [
-          "library"
-        ]
-      }
-    },
     "/api/library/sync": {
       "get": {
         "operationId": "librarySync",
@@ -8323,163 +8270,6 @@
           "books"
         ]
       },
-      "EmergencyTopic": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "query": {
-            "type": "string",
-            "description": "the full-text search behind it"
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "query"
-        ]
-      },
-      "EmergencyGroup": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "topics": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EmergencyTopic"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "topics"
-        ]
-      },
-      "StarterBook": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "size": {
-            "type": "number",
-            "description": "approximate download size in bytes"
-          },
-          "installed": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "key",
-          "title",
-          "size",
-          "installed"
-        ]
-      },
-      "EmergencyIndex": {
-        "type": "object",
-        "properties": {
-          "language": {
-            "type": "string",
-            "nullable": true,
-            "description": "the language searched (ISO 639-3, English when there is an English book), null when no book has a full-text index"
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EmergencyGroup"
-            }
-          },
-          "starter": {
-            "description": "the emergency starter set and which of it is installed",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StarterBook"
-            }
-          }
-        },
-        "required": [
-          "language",
-          "groups",
-          "starter"
-        ]
-      },
-      "SearchHit": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string",
-            "description": "article URL under the passthrough"
-          },
-          "viewerUrl": {
-            "type": "string",
-            "description": "kiwix viewer URL for the article"
-          },
-          "snippet": {
-            "type": "string",
-            "description": "plain-text excerpt"
-          },
-          "book": {
-            "type": "string",
-            "description": "title of the book it is in"
-          },
-          "wordCount": {
-            "type": "number",
-            "nullable": true
-          }
-        },
-        "required": [
-          "title",
-          "url",
-          "viewerUrl",
-          "snippet",
-          "book",
-          "wordCount"
-        ]
-      },
-      "EmergencyArticle": {
-        "type": "object",
-        "properties": {
-          "topic": {
-            "type": "string"
-          },
-          "hit": {
-            "nullable": true,
-            "description": "the top hit, null when nothing matches",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SearchHit"
-              }
-            ]
-          },
-          "total": {
-            "type": "number",
-            "description": "all hits of the search"
-          }
-        },
-        "required": [
-          "topic",
-          "hit",
-          "total"
-        ]
-      },
       "LibrarySync": {
         "type": "object",
         "properties": {
@@ -8745,7 +8535,7 @@
             }
           },
           "starter": {
-            "description": "keys of the emergency starter set (the books the emergency index needs)",
+            "description": "keys of the starter set (first aid, medicines, water), ticked in one go",
             "type": "array",
             "items": {
               "type": "string"
@@ -8778,6 +8568,42 @@
         },
         "required": [
           "keys"
+        ]
+      },
+      "SearchHit": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "article URL under the passthrough"
+          },
+          "viewerUrl": {
+            "type": "string",
+            "description": "kiwix viewer URL for the article"
+          },
+          "snippet": {
+            "type": "string",
+            "description": "plain-text excerpt"
+          },
+          "book": {
+            "type": "string",
+            "description": "title of the book it is in"
+          },
+          "wordCount": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "viewerUrl",
+          "snippet",
+          "book",
+          "wordCount"
         ]
       },
       "SearchResponse": {
