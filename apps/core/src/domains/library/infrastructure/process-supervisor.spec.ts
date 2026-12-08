@@ -10,14 +10,15 @@ import { ProcessSupervisor, type SupervisorOptions } from './process-supervisor'
 const FAKE = join(mkdtempSync(join(tmpdir(), 'sup-')), 'fake-serve.js');
 writeFileSync(
   FAKE,
+  // the SIGTERM handler before "fake up": the tests signal as soon as they see it
   `const mode = process.argv[2];
-console.log('fake up ' + mode);
 if (mode === 'crash') setTimeout(() => process.exit(1), 30);
 else {
   if (mode === 'stubborn') process.on('SIGTERM', () => console.log('ignoring SIGTERM'));
   else process.on('SIGTERM', () => { console.log('bye'); process.exit(0); });
   setInterval(() => {}, 1000);
 }
+console.log('fake up ' + mode);
 `,
 );
 
