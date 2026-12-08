@@ -172,6 +172,12 @@ radio_configure() {
   `CORE_DATA_DIR/cli.token` (written by core at every start) as
   `Authorization: Bearer`, so the scripts need no login; a password in a
   request body goes through stdin, never on the command line.
+- `./manage.sh tui` runs the terminal app (`apps/tui`) next to core:
+  `podman exec -it` in core's container, or `.runtime`'s Node in process
+  mode. It talks HTTPS to `https://127.0.0.1:$PORT`, trusting only
+  `CORE_DATA_DIR/tls/ca.crt` (passed as `--ca`), and logs in with an
+  account like the browser (not with `cli.token`), so posts and messages
+  carry the person's name.
 - `./manage.sh users` and `users reset-password NAME` manage accounts
   through the same API (`ui_secret` for the password).
 - `./manage.sh backup [--files] [DEST]` (`lib/backup.sh`) asks core for a

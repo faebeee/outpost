@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+- Outpost in the terminal: `./manage.sh tui` (on the OS image `sudo outpost tui`) opens a text interface over SSH with Home, Board, Chat, Supplies, Missions and Modules. Log in with your account; you can do what it may do in the web app, and the screens update live. It talks to Outpost over HTTPS only, checked against this outpost's own certificate authority. Admins get an Admin screen there: accounts, activity log, network and Wi-Fi settings, sync with other outposts, updates and backups, diagnostics and logs. See Everyday commands.
+- The list of logins (Users) names the terminal app's sessions "Outpost TUI (terminal)".
+
 ### Changed
 - The Library screen is simpler: the search and your books, without the "Works offline" banner and the links to Kiwix's own views. The starter set on Choose books is still there.
 - Choose books is easier to use: a filter for the books on this box, the language by name instead of the Kiwix file name, a `WILL DOWNLOAD` badge on what you just ticked, the download's progress in the book's own row, and a count per topic. The apply bar only appears once you change something and shows how much of the free space the downloads take; the starter set hides once the box keeps it, and adding a book by its Kiwix name is behind a button.

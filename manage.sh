@@ -28,6 +28,9 @@ Usage: ./manage.sh <command> [args]
   status                      every module: installed, running, health
   start MODULE / stop MODULE  same as the dashboard's START / STOP
   logs [MODULE]               follow the logs (default: core)
+  tui                         Outpost in this terminal: status, modules, board, chat,
+                              supplies, missions, and for admins users, network,
+                              sync, backup, logs (log in with your account)
   autostart on|off|status     start Outpost when this machine boots (on by default)
   users                       the accounts that can log in, and their role
   users reset-password NAME   set a new password (e.g. the admin's, when forgotten)
@@ -121,6 +124,49 @@ cmd_users() {
   esac
 }
 
+# cmd_tui - the terminal app (apps/tui), run next to core so it reaches it on
+# loopback like the scripts' core_api, but over HTTPS, trusting only this
+# outpost's certificate authority (CORE_DATA_DIR/tls/ca.crt): with .runtime's
+# Node in process mode, inside core's container (its Node, its bundled copy)
+# otherwise. It logs in with an account and talks only to core's API.
+cmd_tui() {
+  local port url ca dir app="apps/tui/dist/tui.mjs"
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    log_error "The TUI needs a terminal (over SSH: ssh -t)."
+    exit 1
+  fi
+  if [[ "$(get_env TLS)" == false ]]; then
+    log_error "The TUI talks to core over HTTPS only, and HTTPS is switched off (TLS=false in .env)."
+    exit 1
+  fi
+  port="$(get_env PORT)"
+  url="https://127.0.0.1:${port:-8080}"
+  if is_process_mode; then
+    if ! runtime_running; then
+      log_error "Outpost is not running. Start it with ./start.sh"
+      exit 1
+    fi
+    if [[ ! -f "$ROOT_DIR/$app" || ! -x "$(runtime_node)" ]]; then
+      log_error "The TUI is not built yet. Run ./start.sh (it builds Outpost), then try again."
+      exit 1
+    fi
+    dir="$(get_env CORE_DATA_DIR)"
+    ca="$(runtime_abs "${dir:-./data/core}")/tls/ca.crt"
+    exec "$(runtime_node)" "$ROOT_DIR/$app" --url "$url" --ca "$ca"
+  fi
+  if [[ "$(podman inspect -f '{{.State.Running}}' outpost-core 2>/dev/null || true)" != true ]]; then
+    log_error "Core is not running. Start Outpost with ./start.sh"
+    exit 1
+  fi
+  if ! podman exec outpost-core test -f "/app/$app" 2>/dev/null; then
+    log_error "This version of core's image has no TUI. Update with ./update.sh (or ./start.sh --build)."
+    exit 1
+  fi
+  # CORE_DATA_DIR is core's /app/data
+  exec podman exec -it -e "TERM=${TERM:-xterm-256color}" -e COLORTERM -e LANG outpost-core \
+    node "/app/$app" --url "$url" --ca /app/data/tls/ca.crt
+}
+
 cmd_status() {
   local m state
   printf '%-12s %-10s %s\n' MODULE INSTALLED STATE
@@ -176,6 +222,7 @@ case "${1:-}" in
     podman logs -f "outpost-$target"
     ;;
   users) require_env; shift; cmd_users "$@" ;;
+  tui) require_env; cmd_tui ;;
   backup|restore)
     require_env
     cmd="$1"

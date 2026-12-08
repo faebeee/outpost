@@ -68,6 +68,7 @@ apps/notes/              # nested rich-text notes, served by core (domain notes;
 apps/missions/           # mission planning, served by core (domain missions)
 apps/web/                # the web app: every screen of every module
 apps/web/sw/sw.js        # its service worker (installed app, offline shell)
+apps/tui/                # the terminal app (Ink): ./manage.sh tui, logs in like the browser, core's API only
 apps/landing/            # the project's landing site (static, not on the Pi): index.html + docs.html (docs/)
 apps/assistant/          # questions to the host's Ollama, served by core (domain assistant)
 packages/ui/             # @outpost/ui: Outpost design system (DESIGN.md)
@@ -97,9 +98,13 @@ data/                    # gitignored default home of every *_DIR
 - A module or screen served by core (maps, knowledge, network, files, ...)
   is an `apps/<name>/` folder with only its `module.json` and README; npm
   and turbo ignore it (no `package.json`).
-- `@outpost/core` depends on `@outpost/web`, so `turbo prune
-  @outpost/core` and `turbo run build --filter=@outpost/core` include
-  the web app; core's image serves its `dist/`. The web app's packages are
+- `@outpost/core` depends on `@outpost/web` and `@outpost/tui`, so `turbo
+  prune @outpost/core` and `turbo run build --filter=@outpost/core`
+  include them; core's image serves the web app's `dist/` and carries the
+  TUI's one-file bundle (`apps/tui/dist/tui.mjs`, esbuild), which
+  `./manage.sh tui` runs next to core (HTTPS on loopback, trusting only
+  `CORE_DATA_DIR/tls/ca.crt`; an account's login; a client outside the
+  browser sets `configureApi` in `@outpost/api-client`). The web app's packages are
   all `devDependencies` (Vite bundles them), so core's runtime image doesn't
   install them.
 - **Images build with the repo root as context** (`compose.yml`:

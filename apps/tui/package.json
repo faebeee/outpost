@@ -1,0 +1,22 @@
+{
+  "name": "@outpost/tui",
+  "private": true,
+  "description": "Outpost in the terminal: status, modules, board, chat, supplies and missions over core's API (Ink), for SSH sessions on the Pi",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && node dist/tui.mjs --ca ../core/data/tls/ca.crt",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@outpost/api-client": "*",
+    "@tanstack/react-query": "^5.107.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.0.7",
+    "esbuild": "^0.28.2",
+    "ink": "^8.0.0",
+    "react": "^19.3.1",
+    "socket.io-client": "^4.8.4",
+    "typescript": "^6.0.3"
+  }
+}

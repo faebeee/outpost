@@ -5,6 +5,8 @@
  */
 export function deviceOf(ua: string | undefined): string {
   if (!ua) return 'Unknown device';
+  // the terminal app (apps/tui)
+  if (/^Outpost-TUI\b/.test(ua)) return 'Outpost TUI (terminal)';
   const os = /iPhone/.test(ua)
     ? 'iPhone'
     : /iPad/.test(ua)

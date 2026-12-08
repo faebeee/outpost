@@ -80,6 +80,8 @@ COPY --from=prune /manifests/apps/ apps/
 COPY --from=build /app/apps/core/dist apps/core/dist
 # the built web app (node_modules/@outpost/web links to apps/web)
 COPY --from=build /app/apps/web/dist apps/web/dist
+# the terminal app (./manage.sh tui runs it here with podman exec): one bundled file
+COPY --from=build /app/apps/tui/dist apps/tui/dist
 # the documentation (docs/*.md), read by the Info screen (domain "info")
 COPY --from=prune /repo/docs /app/docs
 # what every setting means (domain "settings"); the checkout's copy wins

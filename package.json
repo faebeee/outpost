@@ -17,6 +17,7 @@
     "typecheck": "turbo run typecheck",
     "dev:core": "turbo run dev --filter=@outpost/core",
     "dev:web": "turbo run dev --filter=@outpost/web",
+    "dev:tui": "npm run -w @outpost/tui dev --",
     "api:gen": "npm run -w @outpost/core build && npm run -w @outpost/core openapi && npm run -w @outpost/api-client generate",
     "test": "turbo run test"
   },

@@ -18,6 +18,7 @@ test('deviceOf names browser and system', () => {
   assert.equal(deviceOf(IPHONE), 'Safari on iPhone');
   assert.equal(deviceOf('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0'), 'Edge on Windows');
   assert.equal(deviceOf('curl/8.7.1'), 'curl');
+  assert.equal(deviceOf('Outpost-TUI'), 'Outpost TUI (terminal)');
   assert.equal(deviceOf(undefined), 'Unknown device');
 });
 

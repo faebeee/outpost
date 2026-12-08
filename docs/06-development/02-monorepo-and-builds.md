@@ -12,6 +12,7 @@ The root `package.json` declares the workspaces `apps/*` and `packages/*`.
 |---|---|---|
 | `@outpost/core` | `apps/core` | The API, the modules (Maps, Library, Network), passthrough and supervisor (NestJS) |
 | `@outpost/web` | `apps/web` | The web app (Vite, React, TanStack) |
+| `@outpost/tui` | `apps/tui` | The terminal app (Ink, TanStack Query), one bundled file |
 | `@outpost/ui` | `packages/ui` | Outpost design system (plain CSS and JS, no build) |
 | `@outpost/api-client` | `packages/api-client` | Client generated from core's OpenAPI |
 | `@outpost/maps-shared` | `packages/maps-shared` | Shared map types and limits (used by the web app) |
@@ -25,7 +26,8 @@ Rules:
 - Modules without a JS build (network: Python; knowledge: kiwix) live in
   `apps/` without a `package.json`.
   npm and Turborepo ignore them.
-- Core depends on the web app, so building core builds the web app first.
+- Core depends on the web app and the TUI, so building core builds them
+  first; core's image carries the TUI's bundle (`apps/tui/dist/tui.mjs`).
   The web app's packages are all `devDependencies` (Vite bundles them), so
   core's runtime image doesn't install them.
 

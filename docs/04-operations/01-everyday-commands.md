@@ -73,6 +73,7 @@ machine running (`podman machine stop` stops it too).
 | `./manage.sh start knowledge` | Switches the Library on, like the switch on the home page. |
 | `./manage.sh stop knowledge` | Switches the Library off (stops its `kiwix-serve`). It stays off after a reboot. Maps and Network are on while installed. |
 | `./manage.sh logs` | Follows core's log (Ctrl+C to quit). Maps, Library and Network log there too. |
+| `./manage.sh tui` | Outpost in this terminal: Home, Board, Chat, Supplies, Missions and Modules (see [below](#outpost-in-the-terminal)). |
 | `./manage.sh users` | Lists the accounts and their roles. |
 | `./manage.sh users reset-password <name>` | Sets a new password for an account (asked twice, not shown) and logs it out on every device. |
 | `./manage.sh users setup-code` | The code for creating the admin account, while none exists. |
@@ -158,3 +159,35 @@ web app.
 - [Troubleshooting](05-troubleshooting.md)
 - [Settings](../05-reference/01-settings.md)
 - [Logs](../03-modules/06-logs.md)
+
+## Outpost in the terminal
+
+```sh
+./manage.sh tui        # on the OS image: sudo outpost tui
+```
+
+Over SSH on the Pi (`ssh -t` if you pass the command along), the TUI shows
+Outpost without a browser: what needs a look, the board, the chat, the
+supplies, the missions and the modules. Log in with your account, the same
+as in the web app; you can do what your account may do there. Quitting
+(`q` or Ctrl+C) logs you out. It talks to Outpost over HTTPS only and
+checks Outpost's certificate against this outpost's own certificate
+authority, so it does not start while HTTPS is switched off (`TLS=false`
+in `.env`).
+
+Switch screens with `1` to `7` or Tab, move in lists with the arrow keys.
+The bottom line of each screen lists its keys, for example `n` for a new
+post, `+` and `-` for a supply's quantity, or Space to tick a mission's
+checklist item. Board, Chat, Supplies, Missions and Modules update live
+while you look at them.
+
+Admins also get an **Admin** screen with the admin's tasks: accounts
+(new, role, password, logging out devices), the activity log, the network
+(the hotspot, the Wi-Fi settings, blocking devices), sync with other
+outposts (pairing, sync now), updates and backups, diagnostics and the
+logs. Changing the Wi-Fi settings over SSH can drop your session if it runs
+over that Wi-Fi: the form says what will happen before it applies.
+
+Notes, Maps, the Library, Settings and a peer's sync profile are in the web
+app only.
+

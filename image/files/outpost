@@ -3,7 +3,7 @@
 # Outpost runs as (outpost, no login of its own). Installed by
 # image/chroot-setup.sh as /usr/local/bin/outpost; asks for sudo itself.
 #
-#   outpost status | logs | users ... | backup ... | <module> <cmd>   ./manage.sh
+#   outpost status | logs | tui | users ... | backup ... | <module> <cmd>   ./manage.sh
 #   outpost start | stop               ./start.sh, ./stop.sh (everything)
 #   outpost start MODULE | stop MODULE ./manage.sh (one module)
 #   outpost install [--advanced]       ./install.sh, then the host helpers

@@ -7,6 +7,7 @@
  * the payload classes, run `npm run api:gen`, then add them here.
  */
 import { io, type Socket } from "socket.io-client";
+import { apiTransport } from "./fetcher";
 import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantExecuted, AssistantFailed, AssistantProposal, AssistantState, AssistantTool, BoardChanged, ChatDeleted, ChatMessageEvent, ChatRead, Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SuppliesChanged, SystemInit, UpdateStatus } from "./generated/model";
 
 export interface ServerEvents {
@@ -111,7 +112,13 @@ export interface ClientEvents {
 export type Namespace = keyof ServerEvents;
 export type NamespaceSocket<N extends Namespace> = Socket<ServerEvents[N], ClientEvents[N]>;
 
-/** Connects to a namespace on core (same origin, /socket.io). */
+/** Connects to a namespace on core (same origin, /socket.io; outside the browser: configureApi's base URL and headers). */
 export function connect<N extends Namespace>(namespace: N): NamespaceSocket<N> {
-  return io(namespace, { path: "/socket.io", transports: ["websocket", "polling"] }) as NamespaceSocket<N>;
+  const { baseUrl, headers } = apiTransport();
+  const extraHeaders = headers();
+  return io(baseUrl + namespace, {
+    path: "/socket.io",
+    transports: ["websocket", "polling"],
+    ...(Object.keys(extraHeaders).length ? { extraHeaders } : {}),
+  }) as NamespaceSocket<N>;
 }
