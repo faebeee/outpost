@@ -11,6 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.15.0 (2026-12-08)
+
+SSH on from the OS image's first start, so a Pi without a screen can be reached over the network.
+
 ### Changed
 - The Outpost OS image turns SSH on at its first start, for the account set in Raspberry Pi Imager, so a Pi without a screen can be reached with `ssh <user>@<hostname>.local`, also when the install fails. `SSH=off` in `outpost.conf` leaves SSH as Imager set it. Admins switch it later on the Config screen. Give that account a strong password or an SSH key.
 
