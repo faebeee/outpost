@@ -11,6 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.14.0 (2026-12-08)
+
+The Outpost OS image is set up from a phone, without a screen: an open hotspot at first, no setup code, and a hotspot password chosen in the setup.
+
 ### Added
 - The Wi-Fi settings (the setup's Wi-Fi step and the Network screen, also in the TUI) can set the hotspot's password. The hotspot restarts with it, so devices on it have to join again with the new password.
 
