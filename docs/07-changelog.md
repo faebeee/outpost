@@ -11,6 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.12.0 (2026-12-08)
+
+Outpost in the terminal, SSH switched by admins in the app, and a simpler Library.
+
 ### Added
 - Outpost in the terminal: `./manage.sh tui` (on the OS image `sudo outpost tui`) opens a text interface over SSH with Home, Board, Chat, Supplies, Missions and Modules. Log in with your account; you can do what it may do in the web app, and the screens update live. It talks to Outpost over HTTPS only, checked against this outpost's own certificate authority. Admins get an Admin screen there: accounts, activity log, network and Wi-Fi settings, sync with other outposts, updates and backups, diagnostics and logs. See Everyday commands.
 - The list of logins (Users) names the terminal app's sessions "Outpost TUI (terminal)".
