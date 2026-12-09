@@ -245,15 +245,18 @@ runtime_build_stamp() {
   printf '%s\n' "$head"
 }
 
+# runtime_build_current - the build in the checkout is the checkout's.
+runtime_build_current() {
+  [[ -f "$ROOT_DIR/apps/core/dist/main.js" && -f "$ROOT_DIR/apps/web/dist/index.html" \
+    && "$(cat "$RUNTIME_DIR/build.stamp" 2>/dev/null)" == "$(runtime_build_stamp)" ]]
+}
+
 # runtime_build - npm ci and the build of core and the web app, with
 # .runtime's Node; skipped when the checkout hasn't changed since.
 runtime_build() {
   local stamp
   stamp="$(runtime_build_stamp)"
-  if [[ -f "$ROOT_DIR/apps/core/dist/main.js" && -f "$ROOT_DIR/apps/web/dist/index.html" \
-    && "$(cat "$RUNTIME_DIR/build.stamp" 2>/dev/null)" == "$stamp" ]]; then
-    return 0
-  fi
+  runtime_build_current && return 0
   runtime_offline "building Outpost (npm ci)" && return 1
   (
     export PATH="$RUNTIME_DIR/node/bin:$PATH" NODE_ENV=
@@ -271,7 +274,172 @@ runtime_prepare() {
   ui_run "Getting Node.js $(lock_get NODE_VERSION)" runtime_install_node || return 1
   ui_run "Getting the modules' tools" runtime_install_tools || return 1
   runtime_host_packages
+  if ! runtime_build_current && runtime_prebuilt_source; then
+    ui_run "Downloading Outpost $PREBUILT_VERSION, ready-made" runtime_fetch_prebuilt \
+      || log_warn "The ready-made build could not be used (above): building here instead."
+  fi
   ui_run "Building Outpost (a few minutes the first time)" runtime_build || return 1
+}
+
+# ------------------------------------------------- the ready-made build --
+# A release's build for process mode (scripts/runtime-bundle.sh, attached to
+# the GitHub Release by images.yml): node_modules without the build's
+# packages and every dist/, about 11 MB instead of npm ci and minutes of
+# building. Used only for a checkout that is exactly a release tag, with no
+# local changes, cloned from GitHub; checked against its SHA-256, CI's
+# cosign signature (OUTPOST_VERIFY_IMAGES, as for the images) and the
+# commit it names. Anything else builds here, as does OUTPOST_BUILD=true.
+
+PREBUILT_ISSUER="https://token.actions.githubusercontent.com"
+
+# runtime_prebuilt_source - true when this checkout has a ready-made build
+# to download: sets PREBUILT_VERSION, PREBUILT_URL (the release's download
+# folder), PREBUILT_NAME and PREBUILT_IDENTITY (the signer, a regexp).
+runtime_prebuilt_source() {
+  local version head tag url owner repo
+  [[ "${OUTPOST_OFFLINE_INSTALL:-}" == true ]] && return 1
+  [[ "${IMAGES_BUILD:-}" == true || "$(get_env OUTPOST_BUILD)" == true ]] && return 1
+  has_cmd git && has_cmd xz && has_cmd curl || return 1
+  [[ -z "$(git -C "$ROOT_DIR" status --porcelain --untracked-files=no 2>/dev/null)" ]] || return 1
+  version="$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' "$ROOT_DIR/package.json" | head -n 1)"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || return 1
+  head="$(git -C "$ROOT_DIR" rev-parse HEAD 2>/dev/null)" || return 1
+  tag="$(git -C "$ROOT_DIR" rev-parse -q --verify "refs/tags/v$version^{commit}" 2>/dev/null)" || return 1
+  [[ "$tag" == "$head" ]] || return 1
+  url="$(git -C "$ROOT_DIR" remote get-url origin 2>/dev/null)" || return 1
+  [[ "$url" =~ ^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$ ]] || return 1
+  owner="${BASH_REMATCH[2]}"
+  repo="${BASH_REMATCH[3]%.git}"
+  PREBUILT_VERSION="$version"
+  PREBUILT_NAME="outpost-runtime-$version.tar.xz"
+  PREBUILT_URL="https://github.com/$owner/$repo/releases/download/v$version"
+  # images.yml of a repository of the same owner (a renamed repository
+  # keeps its releases), for exactly this tag
+  PREBUILT_IDENTITY="^https://github\\.com/$owner/[^/]+/\\.github/workflows/images\\.yml@refs/tags/v${version//./\\.}\$"
+  # the release may have none (CI still running, a fork, an older release)
+  curl -fsIL --retry 2 --connect-timeout 10 -o /dev/null "$PREBUILT_URL/$PREBUILT_NAME.sha256" 2>/dev/null
+}
+
+# runtime_prebuilt_verify_on - check the cosign signature (OUTPOST_VERIFY_IMAGES:
+# auto = when cosign is installed, true = always, false = never). "true"
+# without cosign fails: the build here comes from the checked tag instead.
+runtime_prebuilt_verify_on() {
+  local mode
+  mode="$(get_env OUTPOST_VERIFY_IMAGES)"
+  case "${mode:-auto}" in
+    false) return 1 ;;
+    true)
+      if ! has_cmd cosign; then
+        log_error "OUTPOST_VERIFY_IMAGES=true, but cosign is not installed: not using the ready-made build."
+        return 2
+      fi
+      ;;
+    *) has_cmd cosign || return 1 ;;
+  esac
+  return 0
+}
+
+# runtime_fetch_prebuilt - download, check and put in place the ready-made
+# build runtime_prebuilt_source found; fails and leaves the checkout as it
+# was on any doubt (runtime_build then builds here).
+runtime_fetch_prebuilt() {
+  local tmp="$RUNTIME_DIR/prebuilt.tmp" stage want got rc=0 d
+  [[ -n "${PREBUILT_URL:-}" && -n "${PREBUILT_NAME:-}" ]] || return 1
+  rm -rf "$tmp"
+  mkdir -p "$tmp/stage"
+  stage="$tmp/stage"
+  if ! curl -fsSL --retry 3 --connect-timeout 20 -o "$tmp/$PREBUILT_NAME" "$PREBUILT_URL/$PREBUILT_NAME" \
+    || ! curl -fsSL --retry 3 --connect-timeout 20 -o "$tmp/sha256" "$PREBUILT_URL/$PREBUILT_NAME.sha256"; then
+    log_error "Could not download $PREBUILT_URL/$PREBUILT_NAME"
+    rm -rf "$tmp"
+    return 1
+  fi
+  want="$(awk '{print $1; exit}' "$tmp/sha256")"
+  got="$(sha256_of "$tmp/$PREBUILT_NAME")"
+  if [[ ! "$want" =~ ^[0-9a-f]{64}$ || "$got" != "$want" ]]; then
+    log_error "Checksum mismatch for $PREBUILT_NAME (got $got, expected $want): not used."
+    rm -rf "$tmp"
+    return 1
+  fi
+  runtime_prebuilt_verify_on || rc=$?
+  if [[ $rc -eq 2 ]]; then rm -rf "$tmp"; return 1; fi
+  if [[ $rc -eq 0 ]]; then
+    if ! curl -fsSL --retry 3 --connect-timeout 20 -o "$tmp/sigstore.json" "$PREBUILT_URL/$PREBUILT_NAME.sigstore.json" \
+      || ! cosign verify-blob --bundle "$tmp/sigstore.json" --certificate-identity-regexp "$PREBUILT_IDENTITY" \
+        --certificate-oidc-issuer "$PREBUILT_ISSUER" "$tmp/$PREBUILT_NAME"; then
+      log_error "$PREBUILT_NAME is not signed by this release's CI: not used."
+      rm -rf "$tmp"
+      return 1
+    fi
+    log_ok "Signature checked (cosign)"
+  fi
+  if ! xz -dc "$tmp/$PREBUILT_NAME" | tar -xf - -C "$stage" --no-same-owner --no-same-permissions; then
+    log_error "Could not unpack $PREBUILT_NAME."
+    rm -rf "$tmp"
+    return 1
+  fi
+  rm -f "$tmp/$PREBUILT_NAME"
+  if ! runtime_prebuilt_check "$stage"; then
+    rm -rf "$tmp"
+    return 1
+  fi
+  # in place: node_modules and every dist/ the bundle has
+  rm -rf "$ROOT_DIR/node_modules"
+  mv "$stage/node_modules" "$ROOT_DIR/node_modules"
+  for d in "$stage"/apps/*/dist "$stage"/packages/*/dist; do
+    [[ -d "$d" ]] || continue
+    d="${d#"$stage"/}"
+    rm -rf "${ROOT_DIR:?}/$d"
+    mv "$stage/$d" "$ROOT_DIR/$d"
+  done
+  mv "$stage/.outpost-runtime" "$RUNTIME_DIR/prebuilt.info"
+  rm -rf "$tmp"
+  runtime_build_stamp >"$RUNTIME_DIR/build.stamp"
+  log_ok "Outpost $PREBUILT_VERSION in place (ready-made build)"
+}
+
+# runtime_prebuilt_check STAGE - the unpacked bundle is what it should be:
+# made for this commit, only node_modules, apps/*/dist, packages/*/dist and
+# .outpost-runtime, only files, folders and links that stay inside it.
+runtime_prebuilt_check() {
+  local stage="$1" info commit
+  info="$stage/.outpost-runtime"
+  if [[ ! -f "$info" || -L "$info" ]]; then
+    log_error "The ready-made build has no .outpost-runtime: not used."
+    return 1
+  fi
+  commit="$(sed -n 's/^COMMIT=//p' "$info" | head -n 1)"
+  if [[ "$(sed -n 's/^FORMAT=//p' "$info" | head -n 1)" != 1 || "$commit" != "$(git -C "$ROOT_DIR" rev-parse HEAD)" ]]; then
+    log_error "The ready-made build is for another commit (${commit:0:7}) or format: not used."
+    return 1
+  fi
+  if [[ ! -f "$stage/apps/core/dist/main.js" || ! -f "$stage/apps/web/dist/index.html" || ! -d "$stage/node_modules" ]]; then
+    log_error "The ready-made build lacks core or the web app: not used."
+    return 1
+  fi
+  "$(runtime_node)" -e '
+    const fs = require("fs"), path = require("path");
+    const root = fs.realpathSync(process.argv[1]);
+    const allowed = (rel) => rel === ".outpost-runtime" || rel === "node_modules" || rel === "apps" || rel === "packages"
+      || rel.startsWith("node_modules/") || /^(apps|packages)\/[^/]+(\/dist(\/.*)?)?$/.test(rel);
+    const walk = (dir) => {
+      for (const name of fs.readdirSync(dir)) {
+        const full = path.join(dir, name), rel = path.relative(root, full).split(path.sep).join("/");
+        if (!allowed(rel)) throw new Error("unexpected " + rel);
+        const st = fs.lstatSync(full);
+        if (st.isSymbolicLink()) {
+          const target = fs.readlinkSync(full);
+          const to = path.resolve(path.dirname(full), target);
+          if (path.isAbsolute(target) || (to !== root && !to.startsWith(root + path.sep))) throw new Error("link out of the bundle: " + rel);
+        } else if (st.isDirectory()) {
+          walk(full);
+        } else if (!st.isFile()) {
+          throw new Error("not a file: " + rel);
+        }
+      }
+    };
+    try { walk(root); } catch (e) { console.error("The ready-made build is not what it should be (" + e.message + "): not used."); process.exit(1); }
+  ' "$stage"
 }
 
 # runtime_abs PATH - PATH relative to the checkout made absolute.

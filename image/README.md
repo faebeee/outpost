@@ -89,7 +89,10 @@ fonts). It is unpacked into `image/.work/`, its root partition grown by
 - `prepare-outpost.sh` as `outpost`: `.runtime/` with Node and **every**
   module's tools (`runtime_install_all_tools`: the modules are chosen on
   the device), then `npm ci` and the build (`runtime_build`, which writes
-  `build.stamp`).
+  `build.stamp`), then `npm prune --omit=dev --no-save`: only the packages
+  core runs with stay (about 100 MB instead of 400). The lockfile stays as
+  committed, so the build stamp still matches and the first start doesn't
+  build again; an update runs a full `npm ci` online.
 - The first start's script and service, the `outpost` command,
   `outpost.conf` on the boot partition, `/etc/outpost-image`.
 

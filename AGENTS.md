@@ -702,7 +702,14 @@ then sources `lib/common.sh` (and what else it needs).
   platform, the same file core's image build reads; never sourced) into
   `.runtime/` (gitignored), the checkout is built there (`npm ci`, turbo;
   skipped while `.runtime/build.stamp` matches the commit and local
-  changes), and `lib/run-core.sh` runs `apps/core/dist/main.js` with
+  changes) or, for a clean checkout of a release tag cloned from GitHub,
+  the release's ready-made build is used (`outpost-runtime-<version>.tar.xz`:
+  `scripts/runtime-bundle.sh`, job `runtime-bundle` of `images.yml`, cosign
+  signed; `runtime_fetch_prebuilt` checks its SHA-256, the signature per
+  `OUTPOST_VERIFY_IMAGES`, the commit in its `.outpost-runtime` and that it
+  holds only `node_modules`, `apps/*/dist`, `packages/*/dist` with no link
+  out; any doubt builds here, as does `OUTPOST_BUILD=true`). Its packages
+  are JavaScript only (the script refuses a native module), and `lib/run-core.sh` runs `apps/core/dist/main.js` with
   `.env` exported (`load_env export`), every `*_DIR` absolute, and the
   variables compose would set (`DATA_DIR`, `FILES_DIR`, `OUTPOST_DIR`,
   `HOST_ROOT=/`). The systemd user unit `outpost.service` runs it

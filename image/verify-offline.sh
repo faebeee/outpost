@@ -61,6 +61,12 @@ out="$(cd "$CHECKOUT" && runuser -u "$OUTPOST_USER" -- /usr/bin/env -i HOME="$HO
     "$RUNTIME_DIR/bin/pmtiles" version >/dev/null 2>&1 || "$RUNTIME_DIR/bin/pmtiles" --help >/dev/null 2>&1
     "$RUNTIME_DIR/bin/kiwix-manage" --version >/dev/null 2>&1 || "$RUNTIME_DIR/bin/kiwix-serve" --version >/dev/null 2>&1
     [[ -f apps/core/dist/main.js && -f apps/web/dist/index.html ]]
+    # only what core runs with (prepare-outpost.sh: npm prune --omit=dev)
+    (cd apps/core && "$(runtime_node)" -e "require(\"@nestjs/core\"); require.resolve(\"@outpost/web/package.json\")")
+    if [[ -e node_modules/typescript || -e node_modules/turbo ]]; then
+      echo "node_modules still has the build tools (typescript, turbo)." >&2
+      exit 1
+    fi
   ' 2>&1)" || { printf '%s\n' "$out" >&2; fail "The install would not run offline (above)."; }
 [[ $failed -eq 0 ]] && ok "Node $(tail -n 1 <<<"$out"), the tools and the build are in place: nothing to download"
 

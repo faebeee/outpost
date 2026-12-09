@@ -11,7 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- Outpost OS image: smaller download and less space on the card. The image now carries only the packages Outpost runs with, not the tools that build it (about 300 MB less unpacked).
+- Running without containers (the Outpost OS image, `./install.sh --processes`): installs and updates of a release download its ready-made build (about 11 MB, checked against its checksum and, with cosign installed, its signature) instead of downloading the build tools and building on the device for minutes. With local changes, on a fork or with `OUTPOST_BUILD=true` Outpost is built on the device as before.
+
+### Fixed
+- With cosign installed, the signature check of the downloaded images failed since the repository was renamed, so the images were built on the device instead (10 to 30 minutes on a Pi). They are checked and downloaded again.
 
 ## 0.17.2 (2026-12-09)
 

@@ -22,9 +22,10 @@ images_local_reason() {
 }
 
 # The images CI signs (cosign, keyless): this repository's images.yml on
-# main or a release tag, through GitHub's OIDC issuer.
+# main or a release tag, through GitHub's OIDC issuer (the repository was
+# renamed from offline-pi to outpost: both names).
 IMAGES_DEFAULT_REGISTRY="ghcr.io/faebeee"
-IMAGES_DEFAULT_IDENTITY='^https://github\.com/faebeee/offline-pi/\.github/workflows/images\.yml@refs/(heads/main|tags/v[0-9].*)$'
+IMAGES_DEFAULT_IDENTITY='^https://github\.com/faebeee/(offline-pi|outpost)/\.github/workflows/images\.yml@refs/(heads/main|tags/v[0-9].*)$'
 IMAGES_ISSUER="https://token.actions.githubusercontent.com"
 
 # images_verify_on - whether downloaded images are checked against CI's

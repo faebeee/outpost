@@ -74,7 +74,11 @@ Pushing the tag publishes the images as `<version>` and `latest`
 (`.github/workflows/images.yml`); every commit on `main` already has its
 `sha-<commit>` images, which is what a Pi downloads. Each image is signed
 with cosign (keyless; see [Updating](../04-operations/02-updating.md)), and
-the Release gets `get.sh` with its `get.sh.sha256`. Once the images are
+the Release gets `get.sh` with its `get.sh.sha256` and the ready-made
+build for running without containers, `outpost-runtime-<version>.tar.xz`
+with its `.sha256` and `.sigstore.json` (job `runtime-bundle`,
+`scripts/runtime-bundle.sh`: `node_modules` without the build's packages
+and every `dist/`, built with the Node of `tools.lock`). Once the images are
 published, the same workflow (job `release`) creates the **GitHub
 Release**: it checks that the tag matches `version` in `package.json`
 (otherwise the job fails) and uses the version's changelog section as the
