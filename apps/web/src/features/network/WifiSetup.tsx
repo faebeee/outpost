@@ -6,8 +6,7 @@ import {
   type WifiSetupState,
 } from "@outpost/api-client";
 import { toast } from "@outpost/ui/outpost.js";
-import { Fragment, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { AuthFrame, useMe } from "../../app/auth";
+import { Fragment, useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { useLocale, useT } from "../../app/i18n";
 import { Rich } from "../../app/Rich";
 import { Banner, Icon } from "../../ui/outpost";
@@ -18,34 +17,11 @@ import "./wifiSetup.css";
 type Mode = "hotspot" | "wifi";
 
 /**
- * The Wi-Fi step of the first setup (Outpost OS image): its first start
- * opened the hotspot whatever Wi-Fi the Pi has; once the admin account
- * exists, this asks whether the Pi keeps the hotspot or joins a Wi-Fi
- * network, until core (the host helper's report) says a choice applied.
- * While the hotspot is open (the image starts it without a password, so a
- * phone joins it without a screen), the step also makes the admin choose
- * its password.
- * Only admins, only with the Network module; anything else (no module, an
- * outpost installed with install.sh) goes straight to the app. Later the
- * same settings are on the Network screen (WifiCard).
+ * The Wi-Fi settings on the Network screen (admins: the whole module is
+ * theirs): hotspot or a Wi-Fi network, and the hotspot's password. The
+ * Outpost OS image starts with an open hotspot; Home's "First steps" lead
+ * here until a choice applied and the hotspot has a password.
  */
-export function WifiSetupGate({ children }: { children: ReactNode }) {
-  const t = useT(wifiSetupMessages);
-  const { isAdmin } = useMe();
-  const q = useNetworkWifiSetupState({ query: { enabled: isAdmin, retry: false, refetchOnWindowFocus: false } });
-  if (!isAdmin) return <>{children}</>;
-  if (q.isPending) return null;
-  if (q.data?.pending) {
-    return (
-      <AuthFrame title={t("title")}>
-        <WifiForm initial={q.data} setup />
-      </AuthFrame>
-    );
-  }
-  return <>{children}</>;
-}
-
-/** The Wi-Fi settings on the Network screen (admins: the whole module is theirs). */
 export function WifiCard() {
   const t = useT(wifiSetupMessages);
   const q = useNetworkWifiSetupState({ query: { retry: false, refetchOnWindowFocus: false } });
@@ -106,7 +82,7 @@ function initialChoice(s: WifiSetupState) {
  * few seconds later (the previous settings come back when the Wi-Fi can't
  * be joined); polls until it answered.
  */
-function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?: boolean }) {
+function WifiForm({ initial }: { initial: WifiSetupState }) {
   const t = useT(wifiSetupMessages);
   const locale = useLocale();
   const id = useId();
@@ -135,8 +111,8 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
   // what this device should do once it went out, worked out before (the link may be gone then)
   const [after, setAfter] = useState<string[]>([]);
 
-  // the host helper answered: an error brings the form back; success closes
-  // the first setup's step (the gate then shows the app) or the card's wait
+  // the host helper answered: an error brings the form back, success the
+  // form with the new settings (and ticks Home's Wi-Fi step)
   const answered = sent !== null && !s.applying && (s.appliedAt ?? 0) > sent;
   const answerError = s.error;
   const doneText = t("done");
@@ -274,14 +250,7 @@ function WifiForm({ initial, setup = false }: { initial: WifiSetupState; setup?:
 
   return (
     <form className="auth-form wifi-form" onSubmit={(e) => void submit(e)}>
-      {setup && (
-        <>
-          <h2 className="h2">{t("heading")}</h2>
-          <p className="body-sm fg2">{t("intro")}</p>
-        </>
-      )}
-
-      {!setup && s.interfaces.length > 0 && (
+      {s.interfaces.length > 0 && (
         <dl className="kv">
           {s.interfaces.map((i) => (
             <Fragment key={i.name}>

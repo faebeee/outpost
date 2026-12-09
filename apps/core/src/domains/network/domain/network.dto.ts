@@ -163,7 +163,7 @@ export class WifiNetwork {
 }
 
 /**
- * The Wi-Fi step of the first setup (Outpost OS image): which interface
+ * The Wi-Fi settings (the Network screen's Wi-Fi card; Home's first steps lead there on the Outpost OS image): which interface
  * runs the hotspot and which joins a Wi-Fi. From the host helper's report
  * (hotspot.json); passwords never leave the Pi's root files.
  */

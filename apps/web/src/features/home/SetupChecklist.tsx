@@ -12,6 +12,7 @@ type StepId = DashboardSetupStepId | "connect";
 type Step = { id: StepId; done: boolean; count: number };
 
 const STEP: Record<StepId, { icon: string; to: string }> = {
+  wifi: { icon: "signal", to: "/network" },
   accounts: { icon: "users", to: "/users" },
   connect: { icon: "qr", to: "/connect" },
   maps: { icon: "map", to: "/maps" },
@@ -29,8 +30,9 @@ function readHidden() {
 }
 
 /**
- * Home's "First steps" for admins after an install: accounts for the
- * team, phones on HTTPS, a map region, a book, the supplies, a backup.
+ * Home's "First steps" for admins after an install: the Wi-Fi and the
+ * hotspot's password (the Outpost OS image starts it open), accounts for
+ * the team, phones on HTTPS, a map region, a book, the supplies, a backup.
  * What is done comes from core (`/api/dashboard/setup`); "phones on
  * HTTPS" is this device's own connection. Gone once every step is done,
  * or when hidden on this device.
@@ -43,10 +45,11 @@ export function SetupChecklist() {
 
   const fromCore: Step[] = setup.data.steps;
   // after accounts: the phones need the certificate before most else works well on them
+  const after = fromCore.findIndex((s) => s.id === "accounts") + 1;
   const steps: Step[] = [
-    ...fromCore.slice(0, 1),
+    ...fromCore.slice(0, after),
     { id: "connect", done: window.location.protocol === "https:", count: 0 },
-    ...fromCore.slice(1),
+    ...fromCore.slice(after),
   ];
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;

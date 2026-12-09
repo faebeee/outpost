@@ -20,6 +20,7 @@ import type { Dashboard, DashboardBoard, DashboardMissions, DashboardSetup, Dash
 import { attention, type SystemFacts } from './attention';
 import { systemHealth } from './health';
 import { buildLog, LOG_MAX } from './log';
+import { NetworkService } from '../../network/application/network.service';
 import { setupSteps } from './setup';
 
 /** Posts, missions and supplies listed per part: a short view. */
@@ -61,6 +62,7 @@ export class DashboardService {
     private readonly users: UsersStore,
     private readonly regions: RegistryService,
     private readonly library: ContentDir,
+    private readonly network: NetworkService,
   ) {}
 
   /** Home's checklist after an install (admins only: the controller checks). */
@@ -71,12 +73,24 @@ export class DashboardService {
       installed('knowledge') ? this.library.zimFiles().then((f) => f.length) : null,
     ]);
     return setupSteps({
+      wifi: installed('network') ? this.wifiStep() : null,
       accounts: this.users.list().length,
       mapRegions: regions,
       books,
       supplyItems: installed('supplies') ? this.supplies.items().length : null,
       backupMade: this.activity.list({ area: 'system', limit: 500 }).entries.some((e) => e.action === 'system.backup'),
     });
+  }
+
+  /** The Wi-Fi step: only where the host helper and the hotspot fallback can apply it. */
+  private wifiStep(): { done: boolean } | null {
+    try {
+      const w = this.network.wifiSetup();
+      if (!w.helper || !w.hotspotMode) return null;
+      return { done: !w.pending && !w.hotspotOpen };
+    } catch {
+      return null;
+    }
   }
 
   get(user: SessionUser | undefined, now = Date.now()): Dashboard {

@@ -34,6 +34,12 @@ Admins see a checklist under the status bar after an install, with what
 is usually set up before Outpost is useful. Each step opens its screen
 and is ticked off by itself once it is done:
 
+- **Set up the Wi-Fi and the hotspot password** (with the Network module
+  and its Wi-Fi helper, e.g. on the Outpost OS image), first: opens the
+  Wi-Fi card on the [Network](10-network.md#wi-fi-hotspot-or-wi-fi-network)
+  screen. Done once its settings applied and the hotspot has a password.
+  The OS image starts the hotspot open, so anyone nearby can join it
+  until then.
 - **Add accounts for your team**: done once there is a second account
   ([Users](14-users.md)).
 - **Connect phones over HTTPS**: done when this browser uses Outpost over

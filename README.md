@@ -107,8 +107,8 @@ Every release also has an **Outpost OS image**
 (`outpost-os-<version>-<commit>-arm64.img.xz`): Raspberry Pi OS Lite with
 Outpost already on it. Write it with Raspberry Pi Imager, optionally edit
 `outpost.conf` on the card, and start the Pi. The first start installs
-Outpost **without internet** and opens a Wi-Fi hotspot, open until the
-setup in the browser makes you choose its password, so it needs no screen
+Outpost **without internet** and opens a Wi-Fi hotspot, open until you
+choose its password in the app (the first of Home's first steps), so it needs no screen
 (`outpost-setup.txt` on the card says how to connect). On the Pi, `sudo outpost <command>` runs
 the scripts below. See
 [Outpost OS image](docs/02-installation/05-os-image.md); to build one:

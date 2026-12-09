@@ -11,7 +11,8 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- The Wi-Fi setup no longer takes over the screen right after the admin account is created. It is the first item of Home's **First steps** instead: **Set up the Wi-Fi and the hotspot password** opens the Wi-Fi card on the Network screen. On the Outpost OS image, do it first: the hotspot stays open until it has a password.
 
 ## 0.15.1 (2026-12-08)
 

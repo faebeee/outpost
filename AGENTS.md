@@ -309,10 +309,11 @@ guide: `docs/03-modules/14-users.md`.
     interfaces, the country, the hotspot's password) are an admin's, like the whole Network module
     (`"admin": true`): core only writes the request, root's
     `outpost-network-hotspot.sh` checks every value again and puts the
-    previous settings back when the Wi-Fi can't be joined. The first setup
-    of the OS image shows them before anything else while root's
-    `/var/lib/outpost-network/setup.pending` exists (made by
-    `outpost-firstboot`, removed once a choice applied). The image's
+    previous settings back when the Wi-Fi can't be joined. On the OS image
+    Home's first steps list them first (step `wifi`, `/api/dashboard/setup`)
+    while root's `/var/lib/outpost-network/setup.pending` exists (made by
+    `outpost-firstboot`, removed once a choice applied) or the hotspot is
+    open; nothing blocks the app meanwhile. The image's
     hotspot starts open (`HOTSPOT_OPEN=yes` in `/etc/hotspot-fallback.env`,
     with the Network module and no `HOTSPOT_PASSWORD` in `outpost.conf`),
     so it is set up without a screen; while it is open (`hotspotOpen`) core

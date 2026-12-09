@@ -11809,10 +11809,11 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made",
+            "description": "wifi: the hotspot has a password and the Wi-Fi was set up (the Outpost OS\nimage starts with an open hotspot); accounts: more than the first admin;\nmaps: a region; library: a book; supplies: an item; backup: one made",
             "enum": [
               "supplies",
               "maps",
+              "wifi",
               "backup",
               "accounts",
               "library"

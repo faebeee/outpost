@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { AuthGate } from "../app/auth";
-import { WifiSetupGate } from "../features/network/WifiSetup";
 import { AlertWatcher } from "../features/home/alerts";
 import { Boot } from "../app/Boot";
 import { CommandMenuProvider } from "../app/CommandMenu";
@@ -36,14 +35,12 @@ function Root() {
   return (
     <div className="frame">
       <AuthGate>
-        <WifiSetupGate>
-          <StripProvider>
-            <CommandMenuProvider>
-              <Outlet />
-            </CommandMenuProvider>
-            <AlertWatcher />
-          </StripProvider>
-        </WifiSetupGate>
+        <StripProvider>
+          <CommandMenuProvider>
+            <Outlet />
+          </CommandMenuProvider>
+          <AlertWatcher />
+        </StripProvider>
       </AuthGate>
       <Boot />
     </div>

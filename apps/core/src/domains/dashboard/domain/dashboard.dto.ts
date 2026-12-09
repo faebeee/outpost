@@ -181,12 +181,16 @@ export class DashboardSupplies {
   urgent!: SupplyItem[];
 }
 
-export const SETUP_STEPS = ['accounts', 'maps', 'library', 'supplies', 'backup'] as const;
+export const SETUP_STEPS = ['wifi', 'accounts', 'maps', 'library', 'supplies', 'backup'] as const;
 export type SetupStepId = (typeof SETUP_STEPS)[number];
 
 /** One first step after an install. */
 export class DashboardSetupStep {
-  /** accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made */
+  /**
+   * wifi: the hotspot has a password and the Wi-Fi was set up (the Outpost OS
+   * image starts with an open hotspot); accounts: more than the first admin;
+   * maps: a region; library: a book; supplies: an item; backup: one made
+   */
   id!: SetupStepId;
   done!: boolean;
   /** how many there are (accounts, regions, books, items; backup 0 or 1) */

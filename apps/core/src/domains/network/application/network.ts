@@ -213,13 +213,13 @@ export class Network {
     return this.store.hotspotWifi();
   }
 
-  /** The Wi-Fi step of the first setup: interfaces, networks nearby, current settings. */
+  /** The Wi-Fi settings: interfaces, networks nearby, current settings, whether the first setup is due. */
   wifiSetup(): WifiSetupState {
     const port = Number(process.env.PORT) || 8080;
     return wifiSetupState(this.store.hotspotHelper(), this.store.hotspotRequest(), this.store.hotspotWifi()?.ssid ?? null, port);
   }
 
-  /** Sends the Wi-Fi step's choice to the host helper (only while the step is due). */
+  /** Sends the Wi-Fi settings to the host helper. */
   applyWifiSetup(body: WifiSetupRequest): WifiSetupState {
     const choice = checkWifiChoice(body, this.wifiSetup());
     this.store.requestWifiSetup(choice);

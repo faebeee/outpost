@@ -113,16 +113,16 @@ first start), `xz`.
 1. `outpost.conf` from the boot partition, read with an allow-list of
    keys and every value checked (never sourced).
 2. The Wi-Fi country (`raspi-config nonint`, when `outpost.conf` sets one;
-   otherwise the Wi-Fi step of the setup in the browser asks for it),
+   otherwise the Wi-Fi settings in the app ask for it),
    `rfkill unblock wifi` and NetworkManager's Wi-Fi switch on (`nmcli radio
    wifi on`: Raspberry Pi OS ships it off until a country is set).
 3. As root, from the checkout's `host/`, before the long install: the
    hotspot fallback (its `/etc/hotspot-fallback.env` from `outpost.conf`
    with `HOTSPOT_MODE=always`; without `HOTSPOT_PASSWORD` an **open**
-   hotspot (`HOTSPOT_OPEN=yes`) with the Network module, whose Wi-Fi step
-   then requires a password, else a random one; `WIFI_SSID` is kept there
+   hotspot (`HOTSPOT_OPEN=yes`) with the Network module, whose Wi-Fi
+   settings then require a password, else a random one; `WIFI_SSID` is kept there
    but not joined), the hotspot name and captive portal. With
-   the Network module it marks the Wi-Fi step of the setup as due
+   the Network module it marks the Wi-Fi as not set up yet
    (`/var/lib/outpost-network/setup.pending`) and notes the networks
    nearby while the radio still can (`/var/lib/outpost-network/networks`);
    then `hotspot-fallback.service` opens the hotspot, whatever Wi-Fi the
@@ -145,14 +145,15 @@ first start), `xz`.
    enables `outpost.service` and starts core. Core creates this device's
    accounts file, certificate authority and instance id. Then,
    as root, the Network guard, which reports the interfaces and networks
-   (`hotspot.json`). In the browser, after the admin account,
-   `WifiSetupGate` (`apps/web/src/features/network/WifiSetup.tsx`) asks
-   for the mode (hotspot or Wi-Fi network) and sends it to
-   `/api/network/wifi-setup` (later the Network screen's Wi-Fi card does);
-   core writes `wifi-setup.request` and `hotspot.request` ("wifi"), and
+   (`hotspot.json`). In the browser, after the admin account, Home's
+   first steps (`SetupChecklist`, step `wifi` from `/api/dashboard/setup`:
+   done once `setup.pending` is gone and the hotspot has a password) lead
+   to the Network screen's Wi-Fi card (`WifiCard`,
+   `apps/web/src/features/network/WifiSetup.tsx`), which sends the mode
+   and the hotspot password to `/api/network/wifi-setup`; core writes `wifi-setup.request` and `hotspot.request` ("wifi"), and
    root's `outpost-network-hotspot.sh` writes the fallback config, runs
-   `hotspot-fallback.sh --apply`, and either closes the step or puts the
-   previous config back.
+   `hotspot-fallback.sh --apply`, and either removes `setup.pending` or
+   puts the previous config back.
 8. The passwords are removed from `outpost.conf`; `outpost-setup.txt` (boot
    partition) and `/etc/issue.d/outpost.issue` (before the console login)
    say where to open Outpost and how to join the hotspot (open, or its

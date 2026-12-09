@@ -36,7 +36,7 @@ export function NetworkSection({ onBack }: { onBack: () => void }) {
   const { rows, columns } = useFrame();
   const status = useNetworkStatus({ query: { refetchInterval: 5_000 } });
   const clients = useNetworkClients({ query: { refetchInterval: 5_000 } });
-  const wifi = useNetworkWifiSetupState({ query: { refetchInterval: (q) => (q.state.data?.applying || q.state.data?.pending ? 2_000 : 15_000) } });
+  const wifi = useNetworkWifiSetupState({ query: { refetchInterval: (q) => (q.state.data?.applying ? 2_000 : 15_000) } });
   const { busy, run } = useAction("/api/network");
   const [at, setAt] = useState(0);
   const [mode, setMode] = useState<Mode>({ at: "list" });
@@ -111,7 +111,13 @@ export function NetworkSection({ onBack }: { onBack: () => void }) {
           {w.country ? ` · country ${w.country}` : ""}
         </Text>
       )}
-      {w?.applying || w?.pending ? <Text color="cyan">Applying the Wi-Fi settings…</Text> : null}
+      {w?.applying ? (
+        <Text color="cyan">Applying the Wi-Fi settings…</Text>
+      ) : w?.hotspotOpen || w?.pending ? (
+        <Text color="yellow">
+          {w.hotspotOpen ? "The hotspot is open (no password): " : "The Wi-Fi is not set up yet: "}press w to set it up.
+        </Text>
+      ) : null}
       {w?.error && <Text color="red">Wi-Fi settings: {w.error}</Text>}
       {h.error && <Text color="red">Hotspot: {h.error}</Text>}
       {!h.helper && <Text color="yellow">The network host helper is not installed: the Wi-Fi settings can't be applied (./install.sh offers it).</Text>}

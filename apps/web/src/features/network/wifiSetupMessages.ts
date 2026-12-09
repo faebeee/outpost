@@ -1,12 +1,8 @@
 import { defineMessages } from "../../app/i18n";
 
-/** The Wi-Fi settings: the first setup's step (Outpost OS image) and the Network screen's card. */
+/** The Wi-Fi settings: the Network screen's Wi-Fi card (Home's first steps lead there). */
 export const wifiSetupMessages = defineMessages({
   en: {
-    title: "Wi-Fi",
-    heading: "How should the Pi use its Wi-Fi?",
-    intro:
-      "Outpost opened its own hotspot for the setup. Keep it, or connect the Pi to your Wi-Fi network instead (for internet, or to reach Outpost on your network). You can change this later on the Network screen.",
     cardTitle: "Wi-Fi",
     mode: "Mode",
     modeHotspot: "Hotspot",
@@ -60,10 +56,6 @@ export const wifiSetupMessages = defineMessages({
     done: "Wi-Fi settings applied",
   },
   de: {
-    title: "WLAN",
-    heading: "Wie soll der Pi sein WLAN nutzen?",
-    intro:
-      "Outpost hat für die Einrichtung einen eigenen Hotspot geöffnet. Behalte ihn, oder verbinde den Pi stattdessen mit deinem WLAN (für Internet oder um Outpost in deinem Netz zu erreichen). Du kannst das später auf dem Netzwerk-Bildschirm ändern.",
     cardTitle: "WLAN",
     mode: "Modus",
     modeHotspot: "Hotspot",
@@ -117,10 +109,6 @@ export const wifiSetupMessages = defineMessages({
     done: "WLAN-Einstellungen übernommen",
   },
   fr: {
-    title: "Wi-Fi",
-    heading: "Comment le Pi doit-il utiliser son Wi-Fi ?",
-    intro:
-      "Outpost a ouvert son propre point d’accès pour la configuration. Gardez-le, ou connectez plutôt le Pi à votre réseau Wi-Fi (pour Internet, ou pour atteindre Outpost sur votre réseau). Vous pourrez le changer plus tard dans l’écran Réseau.",
     cardTitle: "Wi-Fi",
     mode: "Mode",
     modeHotspot: "Point d’accès",
@@ -174,10 +162,6 @@ export const wifiSetupMessages = defineMessages({
     done: "Réglages Wi-Fi appliqués",
   },
   it: {
-    title: "Wi-Fi",
-    heading: "Come deve usare il Wi-Fi il Pi?",
-    intro:
-      "Outpost ha aperto un proprio hotspot per la configurazione. Tienilo, oppure collega il Pi alla tua rete Wi-Fi (per internet, o per raggiungere Outpost nella tua rete). Potrai cambiarlo più tardi nella schermata Rete.",
     cardTitle: "Wi-Fi",
     mode: "Modalità",
     modeHotspot: "Hotspot",

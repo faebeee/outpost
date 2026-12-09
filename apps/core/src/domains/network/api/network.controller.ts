@@ -27,8 +27,8 @@ function assertLocal(user: SessionUser | undefined): void {
  * host helper host/network-guard enforces them in the firewall. The Wi-Fi
  * settings (hotspot or a Wi-Fi network, which interface, the country) go
  * through the same host helper, which checks every value again and puts the
- * previous settings back when the Wi-Fi can't be joined: the first setup's
- * Wi-Fi step (Outpost OS image) and the Network screen. The bare hotspot
+ * previous settings back when the Wi-Fi can't be joined: the Network
+ * screen's Wi-Fi card (Home's first steps lead there on the OS image). The bare hotspot
  * switch stays the scripts' (./manage.sh network hotspot on|off).
  */
 @ApiTags('network')
