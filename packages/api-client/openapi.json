@@ -1010,6 +1010,122 @@
         ]
       }
     },
+    "/api/system/storage": {
+      "get": {
+        "operationId": "storageState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where the data is, the USB drives plugged in, and the last move.",
+        "tags": [
+          "system"
+        ]
+      },
+      "put": {
+        "operationId": "storageChoose",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chooses where maps, books and shared files go. A drive is mounted (at\nevery boot too) and the data moved there; \"data\" keeps them in the data\nfolder, moving them back from a drive. A move restarts Outpost.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/storage/scan": {
+      "post": {
+        "operationId": "storageScan",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Looks for USB drives again (the helper reports within seconds; poll the state).",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/drive": {
+      "get": {
+        "operationId": "driveState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether the storage drive is missing (unplugged, not mounted).",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/maps/status": {
       "get": {
         "operationId": "mapsStatus",
@@ -6535,6 +6651,241 @@
           "on"
         ]
       },
+      "StorageDrive": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "the file system's UUID: what a choice names"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "the drive's name (its file system label)"
+          },
+          "fsType": {
+            "type": "string",
+            "nullable": true,
+            "description": "its file system: exfat, vfat, ntfs, ext4, ..."
+          },
+          "size": {
+            "type": "number",
+            "nullable": true,
+            "description": "bytes"
+          },
+          "mountPoint": {
+            "type": "string",
+            "nullable": true,
+            "description": "where it is mounted; null while it isn't"
+          },
+          "free": {
+            "type": "number",
+            "nullable": true,
+            "description": "free bytes, while mounted"
+          },
+          "supported": {
+            "type": "boolean",
+            "description": "Outpost can use its file system (exFAT, FAT32, NTFS, ext4, XFS, Btrfs)"
+          },
+          "inUse": {
+            "type": "boolean",
+            "description": "maps, books and files are on it"
+          }
+        },
+        "required": [
+          "uuid",
+          "label",
+          "fsType",
+          "size",
+          "mountPoint",
+          "free",
+          "supported",
+          "inUse"
+        ]
+      },
+      "StorageRun": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "done",
+              "running",
+              "failed",
+              "idle"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "nullable": true,
+            "description": "where it moved the data: \"data\" (back to the data folder) or a drive's UUID"
+          },
+          "startedAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "ms since epoch"
+          },
+          "finishedAt": {
+            "type": "number",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "why it failed"
+          }
+        },
+        "required": [
+          "state",
+          "target",
+          "startedAt",
+          "finishedAt",
+          "error"
+        ]
+      },
+      "StorageState": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "the host helper is installed (./manage.sh storage setup): a drive can be chosen here"
+          },
+          "location": {
+            "description": "where maps, books and shared files are: the data folder, or a drive",
+            "enum": [
+              "data",
+              "drive"
+            ],
+            "type": "string"
+          },
+          "largeDir": {
+            "type": "string",
+            "nullable": true,
+            "description": "the folder on the drive (on the Pi); null in the data folder"
+          },
+          "largePresent": {
+            "type": "boolean",
+            "description": "that folder is there (false: the drive is unplugged)"
+          },
+          "dataDir": {
+            "type": "string",
+            "nullable": true,
+            "description": "the data folder (on the Pi)"
+          },
+          "dataFree": {
+            "type": "number",
+            "nullable": true,
+            "description": "free bytes in the data folder"
+          },
+          "drives": {
+            "description": "the USB drives plugged in",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageDrive"
+            }
+          },
+          "run": {
+            "$ref": "#/components/schemas/StorageRun"
+          },
+          "requested": {
+            "type": "string",
+            "nullable": true,
+            "description": "a choice waiting for the helper: \"data\", a drive's UUID or \"scan\"; null when none"
+          },
+          "stuck": {
+            "type": "boolean",
+            "description": "the helper has not taken the waiting choice for a while (is outpost-storage.path running?)"
+          },
+          "chosen": {
+            "type": "boolean",
+            "description": "an admin chose where the data goes (a drive, or to keep it in the data folder)"
+          },
+          "reportedAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "when the helper last reported (ms since epoch)"
+          }
+        },
+        "required": [
+          "available",
+          "location",
+          "largeDir",
+          "largePresent",
+          "dataDir",
+          "dataFree",
+          "drives",
+          "run",
+          "requested",
+          "stuck",
+          "chosen",
+          "reportedAt"
+        ]
+      },
+      "StorageChoice": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "data: keep maps, books and files in the data folder (moves them back from a drive); drive: on the drive `uuid`",
+            "enum": [
+              "data",
+              "drive"
+            ]
+          },
+          "uuid": {
+            "type": "string",
+            "description": "the drive's file system UUID (target drive)",
+            "pattern": "^[A-Za-z0-9-]{1,40}$"
+          }
+        },
+        "required": [
+          "target"
+        ]
+      },
+      "DriveState": {
+        "type": "object",
+        "properties": {
+          "chosen": {
+            "type": "boolean",
+            "description": "a drive was chosen (else everything is in the data folder)"
+          },
+          "missing": {
+            "type": "boolean",
+            "description": "it is not there: unplugged, or not mounted (yet)"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "its name (the folder it is mounted on, e.g. \"Data\")"
+          },
+          "folder": {
+            "type": "string",
+            "nullable": true,
+            "description": "the folder on it (on the Pi)"
+          },
+          "restartsByItself": {
+            "type": "boolean",
+            "description": "core restarts by itself once it is back (else ./start.sh)"
+          },
+          "restarting": {
+            "type": "boolean",
+            "description": "it is back and core is restarting to use it"
+          },
+          "needsStart": {
+            "type": "boolean",
+            "description": "it is back, but core can't restart itself: run ./start.sh on the Pi"
+          }
+        },
+        "required": [
+          "chosen",
+          "missing",
+          "name",
+          "folder",
+          "restartsByItself",
+          "restarting",
+          "needsStart"
+        ]
+      },
       "PmtilesStatus": {
         "type": "object",
         "properties": {
@@ -9768,9 +10119,9 @@
             "type": "string",
             "enum": [
               "host",
+              "storage",
               "modules",
-              "setup",
-              "storage"
+              "setup"
             ]
           },
           "title": {
@@ -12162,11 +12513,12 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made",
+            "description": "accounts: more than the first admin; storage: where maps, books and files go was chosen; maps: a region; library: a book; supplies: an item; backup: one made",
             "enum": [
               "supplies",
               "maps",
               "backup",
+              "storage",
               "accounts",
               "library"
             ]

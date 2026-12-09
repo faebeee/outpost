@@ -321,6 +321,12 @@ host_helpers() {
   else
     log "WARNING: the SSH switch was not installed."
   fi
+  # the storage choice of the web app (maps, books and files on a USB drive)
+  if "$ROOT_DIR/host/storage/install-storage.sh" --data-dir "$(core_dir)" --user "$OUTPOST_USER" >/dev/null; then
+    log "Storage helper installed"
+  else
+    log "WARNING: the storage helper was not installed."
+  fi
   if module_installed network; then
     net_dir="$(abs_dir "$(env_get NETWORK_DATA_DIR)")"
     if [[ -d "$net_dir" ]]; then

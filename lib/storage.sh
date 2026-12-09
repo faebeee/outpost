@@ -58,6 +58,8 @@ resync_dir() {
     log_warn "Skipped moving $label; it stays at '$old' until you move it yourself."
     return
   fi
+  enough_space "$old" "$new" "$label" || exit 1
+  storage_stop_core
 
   if ! ui_run "Copying $label to '$new'" copy_dir "$old" "$new"; then
     log_error "Failed to copy $label to '$new'. Both copies were kept and .env is unchanged; fix the issue and re-run ./install.sh."
@@ -65,6 +67,37 @@ resync_dir() {
   fi
   rm -rf "$old"
   log_ok "$label moved to '$new'"
+}
+
+# enough_space FROM TO LABEL - TO's drive has room for FROM's contents
+# (with 100 MB to spare); says so and fails when not, before anything is
+# copied (a full SD card would take the Pi down with it).
+enough_space() {
+  local need have
+  need="$(du -sk "$1" 2>/dev/null | cut -f1)"
+  have="$(df -Pk "$2" 2>/dev/null | awk 'NR == 2 { print $4 }')"
+  [[ "$need" =~ ^[0-9]+$ && "$have" =~ ^[0-9]+$ ]] || return 0
+  if (( need + 102400 > have )); then
+    log_error "Not enough space for the $3 in '$2': it needs $(( need / 1024 )) MB, $(( have / 1024 )) MB are free. Nothing was moved."
+    return 1
+  fi
+}
+
+# storage_stop_core - stop core (once) before data moves under it: it keeps
+# its files open. start.sh (the end of install.sh) starts it again.
+storage_stop_core() {
+  [[ "${STORAGE_CORE_STOPPED:-}" == true ]] && return 0
+  STORAGE_CORE_STOPPED=true
+  if is_process_mode; then
+    if runtime_running; then
+      log_info "Stopping Outpost while its data moves"
+      runtime_stop
+    fi
+  elif has_cmd podman && [[ "$(podman inspect -f '{{.State.Running}}' outpost-core 2>/dev/null || true)" == true ]]; then
+    log_info "Stopping Outpost while its data moves"
+    podman stop outpost-core >/dev/null 2>&1 || true
+  fi
+  return 0
 }
 
 # copy_dir FROM TO - copy FROM's contents into TO. No perms/owner/group:
@@ -120,10 +153,78 @@ guess_data_root() {
   echo "${root:-./data}"
 }
 
+# large_dir_vars - the *_DIRs that grow (maps, books, shared files:
+# "largeData": true in their module.json), one per line. They live in
+# OUTPOST_LARGE_DATA_DIR when that is set (a drive an admin chose in the
+# web app, host/storage), else in OUTPOST_DATA_DIR like the rest.
+large_dir_vars() {
+  local f
+  for f in "$ROOT_DIR"/apps/*/module.json; do
+    if [[ "$(manifest_field "$f" largeData)" == true ]]; then manifest_list "$f" dirs; fi
+  done
+  return 0
+}
+
+# large_root - the folder for large_dir_vars, absolute; empty: the data
+# folder. INSTALL_LARGE_DATA_DIR (install.sh --large-data-dir=DIR|none)
+# sets it; otherwise the current one is kept (and asked for again, if
+# there is one, unless --yes).
+large_root() {
+  local cur="$1" answer
+  case "${INSTALL_LARGE_DATA_DIR:-}" in
+    none) return 0 ;;
+    "") ;;
+    *)
+      if ! answer="$(dir_usable "$INSTALL_LARGE_DATA_DIR")"; then
+        log_error "$answer"
+        exit 1
+      fi
+      (cd "$INSTALL_LARGE_DATA_DIR" && pwd)
+      return 0
+      ;;
+  esac
+  [[ -n "$cur" ]] || return 0
+  prompt_dir "Where should maps, books and shared files go?" "$cur"
+}
+
+# drive_markers LARGE_ROOT " VARS " - a marker file in each large folder on
+# the drive (LARGE_ROOT): core checks for it before it starts its modules
+# (apps/core/src/platform/storage/drive.ts), so an unplugged drive (an empty
+# mount point, or a folder made on the SD card since) is told apart from
+# the drive. Without a drive the markers go.
+DRIVE_MARKER=.outpost-drive
+# drive_present LARGE_ROOT " VARS " - every large folder in LARGE_ROOT has its marker
+drive_present() {
+  local root="$1" var dir
+  for var in $2; do
+    dir="$(get_env "$var")"
+    [[ -n "$dir" ]] || continue
+    dir="$(abs_path "$dir")"
+    [[ "$dir" == "$root"/* ]] || continue
+    [[ -f "$dir/$DRIVE_MARKER" ]] || return 1
+  done
+  return 0
+}
+
+drive_markers() {
+  local root="$1" vars="$2" var dir
+  for var in $vars; do
+    dir="$(get_env "$var")"
+    [[ -n "$dir" && -d "$dir" ]] || continue
+    dir="$(abs_path "$dir")"
+    if [[ -n "$root" && "$dir" == "$root"/* ]]; then
+      [[ -f "$dir/$DRIVE_MARKER" ]] || printf 'Outpost: this folder is on the storage drive (do not delete).\n' >"$dir/$DRIVE_MARKER"
+    else
+      rm -f "$dir/$DRIVE_MARKER"
+    fi
+  done
+  return 0
+}
+
 # storage_configure - the data folders of everything installed: one question
 # (or one per folder with INSTALL_ADVANCED=true), moving existing data.
 storage_configure() {
-  local old_root new_root var cur expected new
+  local old_root new_root old_large new_large var cur expected new large old_base new_base
   local -a vars=()
   read_lines vars active_dir_vars
 
@@ -142,11 +243,27 @@ storage_configure() {
   ui_note "Maps and books can take hundreds of GB: an SSD is a good place, e.g. /mnt/ssd/outpost."
   new_root="$(prompt_dir "Where should Outpost keep its data?" "$old_root")"
   set_env OUTPOST_DATA_DIR "$new_root"
+  old_large="$(get_env OUTPOST_LARGE_DATA_DIR)"
+  [[ -n "$old_large" ]] && old_large="$(abs_path "$old_large")"
+  large=" $(large_dir_vars | tr '\n' ' ') "
+  # the drive must be there: neither a folder made in its place on the SD
+  # card nor a move away from it that leaves its data behind
+  if [[ -n "$old_large" ]] && ! drive_present "$old_large" "$large"; then
+    log_error "The storage drive ($old_large) is not plugged in or not mounted. Plug it in and run this again."
+    exit 1
+  fi
+  new_large="$(large_root "$old_large")"
+  [[ "$new_large" == "$new_root" ]] && new_large=""
+  [[ -n "$new_large" ]] && ui_note "Maps, books and shared files: $new_large"
 
   for var in ${vars[@]+"${vars[@]}"}; do
-    expected="$old_root/$(dir_default_name "$var")"
+    old_base="$old_root" new_base="$new_root"
+    if [[ "$large" == *" $var "* ]]; then
+      old_base="${old_large:-$old_root}" new_base="${new_large:-$new_root}"
+    fi
+    expected="$old_base/$(dir_default_name "$var")"
     cur="$(get_env "$var")"; cur="$(abs_path "${cur:-$expected}")"
-    new="$new_root/$(dir_default_name "$var")"
+    new="$new_base/$(dir_default_name "$var")"
     if [[ "$cur" != "$expected" && "$cur" != "$(abs_path "./data/$(dir_default_name "$var")")" ]]; then
       # chosen by hand (--advanced or .env): left alone
       ui_note "$var stays at $cur (change it with ./install.sh --advanced)."
@@ -162,5 +279,9 @@ storage_configure() {
     # an empty folder left at the old place (nothing to move)
     [[ "$cur" != "$new" ]] && rmdir "$cur" 2>/dev/null || true
   done
+  # last: a move that failed above leaves the previous folder in .env
+  set_env OUTPOST_LARGE_DATA_DIR "$new_large"
+  drive_markers "$new_large" "$large"
   [[ "$old_root" != "$new_root" ]] && rmdir "$old_root" 2>/dev/null || true
+  [[ -n "$old_large" && "$old_large" != "$new_large" ]] && rmdir "$old_large" 2>/dev/null || true
 }

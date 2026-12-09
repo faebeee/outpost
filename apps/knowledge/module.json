@@ -11,6 +11,7 @@
   "stripPrefix": false,
   "health": "/",
   "dirs": ["KNOWLEDGE_CONTENT_DIR"],
+  "largeData": true,
   "optional": true,
   "requires": [],
   "dependsOn": []

@@ -7,7 +7,7 @@
  */
 
 /**
- * accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made
+ * accounts: more than the first admin; storage: where maps, books and files go was chosen; maps: a region; library: a book; supplies: an item; backup: one made
  */
 export type DashboardSetupStepId = typeof DashboardSetupStepId[keyof typeof DashboardSetupStepId];
 
@@ -16,6 +16,7 @@ export const DashboardSetupStepId = {
   supplies: 'supplies',
   maps: 'maps',
   backup: 'backup',
+  storage: 'storage',
   accounts: 'accounts',
   library: 'library',
 } as const;

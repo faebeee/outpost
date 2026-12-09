@@ -21,6 +21,8 @@ source "$ROOT_DIR/lib/runtime.sh"
 source "$ROOT_DIR/lib/ssh.sh"
 # shellcheck source=lib/backup.sh
 source "$ROOT_DIR/lib/backup.sh"
+# shellcheck source=lib/drive.sh
+source "$ROOT_DIR/lib/drive.sh"
 load_module_hooks
 
 usage() {
@@ -36,6 +38,8 @@ Usage: ./manage.sh <command> [args]
   autostart on|off|status     start Outpost when this machine boots (on by default)
   ssh on|off|status           log in to this machine from another computer (sudo)
   ssh setup                   let admins switch SSH in the web app and the TUI (sudo)
+  storage status              where maps, books and shared files are
+  storage setup               let admins put them on a USB drive in the web app (sudo)
   users                       the accounts that can log in, and their role
   users reset-password NAME   set a new password (e.g. the admin's, when forgotten)
   backup [--files] [DEST]     back up accounts, notes, missions, ... (and the shared
@@ -243,6 +247,13 @@ case "${1:-}" in
       off) ssh_disable ;;
       setup) require_env; ssh_setup ;;
       status) ssh_status ;;
+      *) usage; exit 1 ;;
+    esac
+    ;;
+  storage)
+    case "${2:-status}" in
+      setup) require_env; drive_setup ;;
+      status) require_env; drive_status ;;
       *) usage; exit 1 ;;
     esac
     ;;

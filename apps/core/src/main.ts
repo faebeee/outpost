@@ -22,6 +22,7 @@ import { TlsService } from './platform/tls/tls.service';
 import { serveWeb } from './platform/web/web';
 import { CaptivePortalService } from './domains/connect/application/captive-portal.service';
 import { applyPendingRestore } from './domains/system/application/backup';
+import { driveMissingAtStart } from './platform/storage/drive';
 import { outpostVersion } from './domains/system/application/backup.service';
 import { FILES_ROOT } from './domains/files/infrastructure/shared-folder';
 import { onRestartRequest } from './platform/runtime/restart';
@@ -31,6 +32,8 @@ async function bootstrap() {
   // a restore uploaded before the last restart (Backup screen, ./manage.sh
   // restore): applied now, before any store reads its file
   await applyPendingRestore({ core: CORE_DATA_DIR, files: FILES_ROOT, version: await outpostVersion() });
+  // before any module starts: a missing storage drive keeps its modules off (platform/storage/drive.ts)
+  driveMissingAtStart();
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     // Nest's console logger that also keeps the lines for the logs screen

@@ -58,6 +58,9 @@ hotspot open Outpost at `http://outpost.local`, and shows them the
 welcome page as soon as they join (captive portal).
 [`host/usb-storage`](host/usb-storage) mounts a USB stick or SSD at every
 boot and whenever it is plugged in, for the maps and library data.
+[`host/storage`](host/storage/README.md) lets admins choose such a drive in
+the web app (right after the first admin is made, and on the Backup screen):
+it mounts the drive and moves maps, books and shared files onto it.
 
 ## Quick start
 
@@ -153,6 +156,7 @@ The data stays where it was.
 ./manage.sh logs                # follow core's log (every module logs there)
 ./manage.sh autostart off       # don't start at boot (on|off|status)
 ./manage.sh ssh on              # log in to the Pi from another computer (on|off|status|setup)
+./manage.sh storage setup       # let admins put maps, books and files on a USB drive in the web app
 ./manage.sh tui                 # Outpost in this terminal (board, chat, supplies, ...)
 ./manage.sh users               # the accounts and their roles
 ./manage.sh users reset-password admin  # forgotten password: set a new one
@@ -186,6 +190,7 @@ documents every variable. The main ones:
 | Variable | Default | Description |
 |---|---|---|
 | `OUTPOST_DATA_DIR` | `./data` | The one data folder (asked by `install.sh`); every `*_DIR` below is a subfolder of it. Point at the SSD. |
+| `OUTPOST_LARGE_DATA_DIR` | empty | Maps, map fonts, books and shared files on a drive instead (chosen in the web app, Backup > Storage, or `install.sh --large-data-dir=DIR`); empty: in `OUTPOST_DATA_DIR`. |
 | `PORT` | `8080` | The one port on the LAN: dashboard and all modules. |
 | `BIND_ADDRESS` | `0.0.0.0` | `0.0.0.0` for LAN/hotspot, `127.0.0.1` for this Pi only. |
 | `MODULES` | `maps,knowledge` | Installed modules (set by `install.sh`). |

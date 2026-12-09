@@ -29,12 +29,15 @@ import type {
   BackupStatus,
   ConsoleRequest,
   ConsoleSettings,
+  DriveState,
   History,
   InstallPackageStatus,
   Liveness,
   Snapshot,
   SshRequest,
   SshState,
+  StorageChoice,
+  StorageState,
   UpdateStatus,
   Vitals
 } from '../model';
@@ -1627,3 +1630,351 @@ export const useSshSet = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getSshSetMutationOptions(options), queryClient);
     }
+    export const getStorageStateUrl = () => {
+
+
+
+
+  return `/api/system/storage`
+}
+
+/**
+ * @summary Where the data is, the USB drives plugged in, and the last move.
+ */
+export const storageState = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StorageState> => {
+
+  return apiFetch<StorageState>(getStorageStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStorageStateQueryKey = () => {
+    return [
+    `/api/system/storage`
+    ] as const;
+    }
+
+
+export const getStorageStateQueryOptions = <TData = Awaited<ReturnType<typeof storageState>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof storageState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStorageStateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof storageState>>> = ({ signal }) => storageState({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof storageState>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type StorageStateQueryResult = NonNullable<Awaited<ReturnType<typeof storageState>>>
+export type StorageStateQueryError = ErrorType<unknown>
+
+
+/** @summary Where the data is, the USB drives plugged in, and the last move. */
+export function useStorageState<TData = Awaited<ReturnType<typeof storageState>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof storageState>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof storageState>>,
+          TError,
+          Awaited<ReturnType<typeof storageState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Where the data is, the USB drives plugged in, and the last move. */
+export function useStorageState<TData = Awaited<ReturnType<typeof storageState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof storageState>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof storageState>>,
+          TError,
+          Awaited<ReturnType<typeof storageState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Where the data is, the USB drives plugged in, and the last move. */
+export function useStorageState<TData = Awaited<ReturnType<typeof storageState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof storageState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Where the data is, the USB drives plugged in, and the last move. */
+export function useStorageState<TData = Awaited<ReturnType<typeof storageState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof storageState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getStorageStateQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getStorageChooseUrl = () => {
+
+
+
+
+  return `/api/system/storage`
+}
+
+/**
+ * @summary Chooses where maps, books and shared files go. A drive is mounted (at
+every boot too) and the data moved there; "data" keeps them in the data
+folder, moving them back from a drive. A move restarts Outpost.
+ */
+export const storageChoose = async (storageChoice: StorageChoice, options?: Parameters<typeof apiFetch>[1]): Promise<StorageState> => {
+
+  return apiFetch<StorageState>(getStorageChooseUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(storageChoice)
+  }
+);}
+
+
+
+
+
+export const getStorageChooseMutationKey = () => ['storageChoose'] as const;
+
+export const getStorageChooseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof storageChoose>>, TError,StorageChooseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof storageChoose>>, TError,StorageChooseMutationVariables, TContext> => {
+
+const mutationKey = getStorageChooseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof storageChoose>>, StorageChooseMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  storageChoose(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StorageChooseMutationResult = NonNullable<Awaited<ReturnType<typeof storageChoose>>>
+    export type StorageChooseMutationBody = StorageChoice
+    export type StorageChooseMutationError = ErrorType<unknown>
+    export type StorageChooseMutationVariables = {data: StorageChoice}
+
+    /**
+ * @summary Chooses where maps, books and shared files go. A drive is mounted (at
+every boot too) and the data moved there; "data" keeps them in the data
+folder, moving them back from a drive. A move restarts Outpost.
+ */
+export const useStorageChoose = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof storageChoose>>, TError,StorageChooseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof storageChoose>>,
+        TError,
+        StorageChooseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStorageChooseMutationOptions(options), queryClient);
+    }
+    export const getStorageScanUrl = () => {
+
+
+
+
+  return `/api/system/storage/scan`
+}
+
+/**
+ * @summary Looks for USB drives again (the helper reports within seconds; poll the state).
+ */
+export const storageScan = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StorageState> => {
+
+  return apiFetch<StorageState>(getStorageScanUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStorageScanMutationKey = () => ['storageScan'] as const;
+
+export const getStorageScanMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof storageScan>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof storageScan>>, TError,void, TContext> => {
+
+const mutationKey = getStorageScanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof storageScan>>, void> = () => {
+
+
+          return  storageScan(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StorageScanMutationResult = NonNullable<Awaited<ReturnType<typeof storageScan>>>
+
+    export type StorageScanMutationError = ErrorType<unknown>
+
+
+    /** @summary Looks for USB drives again (the helper reports within seconds; poll the state). */
+export const useStorageScan = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof storageScan>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof storageScan>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getStorageScanMutationOptions(options), queryClient);
+    }
+    export const getDriveStateUrl = () => {
+
+
+
+
+  return `/api/system/drive`
+}
+
+/**
+ * @summary Whether the storage drive is missing (unplugged, not mounted).
+ */
+export const driveState = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DriveState> => {
+
+  return apiFetch<DriveState>(getDriveStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDriveStateQueryKey = () => {
+    return [
+    `/api/system/drive`
+    ] as const;
+    }
+
+
+export const getDriveStateQueryOptions = <TData = Awaited<ReturnType<typeof driveState>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof driveState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDriveStateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof driveState>>> = ({ signal }) => driveState({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof driveState>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DriveStateQueryResult = NonNullable<Awaited<ReturnType<typeof driveState>>>
+export type DriveStateQueryError = ErrorType<unknown>
+
+
+/** @summary Whether the storage drive is missing (unplugged, not mounted). */
+export function useDriveState<TData = Awaited<ReturnType<typeof driveState>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof driveState>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof driveState>>,
+          TError,
+          Awaited<ReturnType<typeof driveState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the storage drive is missing (unplugged, not mounted). */
+export function useDriveState<TData = Awaited<ReturnType<typeof driveState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof driveState>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof driveState>>,
+          TError,
+          Awaited<ReturnType<typeof driveState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the storage drive is missing (unplugged, not mounted). */
+export function useDriveState<TData = Awaited<ReturnType<typeof driveState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof driveState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the storage drive is missing (unplugged, not mounted). */
+export function useDriveState<TData = Awaited<ReturnType<typeof driveState>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof driveState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDriveStateQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

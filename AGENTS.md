@@ -34,6 +34,7 @@ lib/storage.sh           # the data folder(s): storage_configure, prompt_dir, re
 lib/images.sh            # get_images: download the commit's images or build them
 lib/autostart.sh         # outpost.service: start at boot (systemd user unit)
 lib/ssh.sh               # SSH on/off through host/ssh (install.sh --ssh, manage.sh ssh)
+lib/drive.sh             # maps, books, files on a USB drive through host/storage (manage.sh storage)
 lib/runtime.sh           # process mode: Node, tools, build in .runtime/; start/stop core without Podman
 lib/run-core.sh          # process mode: runs core with .env's settings (outpost.service's ExecStart)
 lib/app-update.sh        # updates from the web app: outpost-update.path/.service (systemd user units)
@@ -83,6 +84,7 @@ host/hotspot-name/       # host-level: <name>.local and the captive portal on th
 host/usb-storage/        # host-level: automount a USB drive (fstab + udev)
 host/power-save/         # host-level: Bluetooth, unused services, LEDs, screen, disk spin-down (root)
 host/ssh/                # host-level: switches SSH for core (CORE_DATA_DIR/ssh/ssh.request, root)
+host/storage/            # host-level: mounts a USB drive and moves the large data there (CORE_DATA_DIR/storage/storage.request, root)
 image/                   # the Outpost OS image: Raspberry Pi OS + Outpost, installed offline at first start
 .github/workflows/os-image.yml # CI: builds the image (arm64) per release only (image/build-local.sh to test)
 docs/                    # the documentation (Markdown chapters), shown by Info
@@ -206,6 +208,39 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   in `host_helpers` and turns SSH on at its first start (`enable_ssh`,
   `SSH=on` in `outpost.conf` by default); `uninstall.sh` leaves SSH and the
   helper alone.
+- **Storage** (the question after the first admin is made,
+  `StorageWelcome` in `AuthGate`; Backup > Storage, `StorageCard`; Home's
+  first step `storage`; `StorageController` in domain system,
+  `/api/system/storage`, admins): where the data that grows lives (the
+  `*_DIR`s of manifests with `"largeData": true`: maps, map assets, books,
+  files). Core writes `scan`, `sd` or `use <UUID>` to
+  `CORE_DATA_DIR/storage/storage.request` (`StorageStore`, which also keeps
+  `chosen.json`); root's `host/storage` (`outpost-storage.sh`, a path unit,
+  `KillMode=process`) checks the UUID is a USB drive plugged in now, mounts
+  it with root's own copy of `host/usb-storage` (never the checkout's
+  scripts as root), then runs `./install.sh --yes
+  --large-data-dir=<mount>/outpost` (or `=none`) **as Outpost's account**;
+  it reads the request and writes `storage.json` as that account too, so a
+  symlink there can't make root touch another file. `install.sh`
+  (`storage_configure`, `lib/storage.sh`) puts those `*_DIR`s under
+  `OUTPOST_LARGE_DATA_DIR`, checks the free space (`enough_space`) and
+  stops core before the first copy (`storage_stop_core`); start.sh starts
+  it again. Core's own data (accounts, keys) and Network's never move
+  there. `install.sh` writes a marker (`.outpost-drive`) into each large
+  folder on the drive (`drive_markers`) and refuses to run while one is
+  missing (`drive_present`). Core checks the markers before any module
+  starts (`platform/storage/drive.ts`, `driveMissingAtStart()` in
+  `main.ts`): with the drive missing, `largeData` modules count as not
+  installed (`ModulesService.installedModule`), `DriveService` (domain
+  system) watches for it and restarts core once it is back, and
+  `GET /api/system/drive` (`ANY_ACCOUNT`) lets the web app's `DriveGate`
+  (inside `AuthGate`) block every screen meanwhile. Container mode:
+  `start.sh` still refuses to start without the folders. `storage/` is
+  local to the device (not in backups). `install.sh`
+  offers the helper on a first run (`install_drive`, `lib/drive.sh`),
+  `./manage.sh storage setup|status`, the OS image installs it in
+  `host_helpers`; `uninstall.sh` leaves it alone
+  (`host/storage/uninstall-storage.sh`).
 
 ## Core: domains
 
@@ -497,7 +532,7 @@ small.
      (`apps/web/src/app/AdminOnly.tsx`), and core refuses `/api/<id>/...`
      and the Socket.IO namespace `/<id>` to non-admins (`authMiddleware`,
      `AuthIoAdapter`). Exceptions for every account go in `ANY_ACCOUNT` in
-     `auth.middleware.ts` (`/api/system/vitals`, the status strip).
+     `auth.middleware.ts` (`/api/system/vitals`, the status strip; `/api/system/drive`, the missing-drive screen).
    - `switchable`: optional, only with `"optional": false`; `true` makes
      the screen a **feature** an admin may turn off and on (the Config
      screen, `/config`: Board, Supplies, Chat, Missions, Notes, Files), through the
@@ -527,6 +562,9 @@ small.
      modules started with it.
    - `dirs`: its `*_DIR` vars (checked by `start.sh`, set by
      `storage_configure`).
+   - `largeData`: optional, `true` when its `dirs` grow (downloads,
+     uploads: Maps, Library, Files): they go to the drive an admin chose
+     (`OUTPOST_LARGE_DATA_DIR`, see "Storage") instead of the data folder.
    - core picks up the manifest at the next build (its Dockerfile copies
      every `apps/*/module.json` into the image; in development it reads them
      from the checkout): home tile, nav entry, start/stop, the upstream URL
@@ -767,7 +805,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `chat.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `routes.json`, `console.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `storage/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `routes.json`, `console.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
   `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds

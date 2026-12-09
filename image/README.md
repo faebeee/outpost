@@ -143,7 +143,9 @@ first start), `xz`.
    writes `.env`, makes the data folders, copies the map fonts, writes and
    enables `outpost.service` and starts core. Core creates this device's
    accounts file, certificate authority and instance id. Then,
-   as root, the Network guard, which reports the interfaces and networks
+   as root, the storage helper (`host/storage`: admins put maps, books and
+   files on a USB drive from the web app; the question comes right after
+   the first admin is made), the Network guard, which reports the interfaces and networks
    (`hotspot.json`). The Wi-Fi is not part of the first setup: while
    the hotspot is open, Home's attention list warns admins
    (`network.hotspotOpen`) and links to the Network screen's Wi-Fi card (`WifiCard`,

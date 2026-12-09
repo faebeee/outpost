@@ -1,0 +1,19 @@
+[Unit]
+Description=Outpost: put maps, books and files on a USB drive (an admin's choice in the app)
+After=local-fs.target
+
+# outpost-storage.path starts it when core changes storage.request; enabled,
+# it also runs once at boot, to report the drives (storage.json).
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/outpost-storage.sh
+# moving hundreds of GB takes a while
+TimeoutStartSec=12h
+# what install.sh starts must outlive this run (the containers' conmon,
+# podman): only the helper itself is stopped with the unit
+KillMode=process
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

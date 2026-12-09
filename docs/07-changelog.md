@@ -11,6 +11,29 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+
+- Storage: right after the first admin account is made, Outpost asks where
+  maps, books and shared files should go: the Pi's SD card or a USB drive
+  (an SSD is best). Later the same choice is on the Backup screen's new
+  Storage card, and Home's first steps remind admins until it is made.
+  Outpost mounts the drive (at every boot too), checks the space, moves the
+  data and restarts by itself; accounts and settings stay on the Pi. It
+  needs a small root helper: the OS image installs it, otherwise
+  `./install.sh` offers it on a first install or run `./manage.sh storage
+  setup` once. Without a screen: `./install.sh --large-data-dir=DIR`. See
+  Storage and SSD under Installation.
+- When the storage drive is missing (unplugged, or not mounted at start),
+  every screen shows a banner and stays blocked until it is plugged in
+  again; Maps, Library and Files stay off meanwhile, so nothing lands on
+  the SD card in their place. Outpost restarts by itself once the drive is
+  back.
+
+### Changed
+
+- `./install.sh` now stops Outpost while it moves data to another folder,
+  and refuses a move that wouldn't fit before copying anything.
+
 ### Fixed
 
 - Network: the Wi-Fi settings (hotspot or joining a Wi-Fi) could not be

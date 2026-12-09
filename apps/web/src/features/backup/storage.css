@@ -1,0 +1,31 @@
+/* Storage (Backup screen, the first run's question): layout only, tokens only. */
+
+.storage-picker {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.storage-option {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line2);
+  border-radius: var(--radius);
+}
+
+.storage-option:has(input:checked) {
+  border-color: var(--acc);
+}
+
+.storage-option.is-off {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.storage-welcome .btn-ghost:not(.btn-block) {
+  align-self: flex-start;
+}

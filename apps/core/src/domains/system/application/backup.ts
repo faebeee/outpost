@@ -36,11 +36,11 @@ const KEEP_ASIDE = 2;
 /** Top-level names in CORE_DATA_DIR that are not data (or rebuilt by core). */
 function coreLocal(top: string): boolean {
   return (
-    top === 'backup' || top === 'restore' || top === 'package' || ASIDE.test(top) || top === 'cli.token' || top === 'setup.code' || top === 'console.json' || top === 'ssh' || top === 'update-run'
+    top === 'backup' || top === 'restore' || top === 'package' || ASIDE.test(top) || top === 'cli.token' || top === 'setup.code' || top === 'console.json' || top === 'ssh' || top === 'storage' || top === 'update-run'
   );
 }
 /** Never inside: half-written and broken files (Files' .upload-*), OS litter. */
-const LITTER = /(^|\/)(\.DS_Store|Thumbs\.db|\.upload-[^/]*)$|\.(part|tmp)$|\.broken-[^/]*$/;
+const LITTER = /(^|\/)(\.DS_Store|Thumbs\.db|\.upload-[^/]*|\.outpost-drive)$|\.(part|tmp)$|\.broken-[^/]*$/;
 
 export type BackupManifest = {
   format: number;

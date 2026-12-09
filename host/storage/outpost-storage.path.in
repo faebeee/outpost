@@ -1,0 +1,10 @@
+[Unit]
+Description=Outpost: watch for a storage choice in the app
+
+[Path]
+# written by install-storage.sh: <CORE_DATA_DIR>/storage/storage.request
+PathChanged=@REQUEST@
+Unit=outpost-storage.service
+
+[Install]
+WantedBy=multi-user.target

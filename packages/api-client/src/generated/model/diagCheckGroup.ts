@@ -11,7 +11,7 @@ export type DiagCheckGroup = typeof DiagCheckGroup[keyof typeof DiagCheckGroup];
 
 export const DiagCheckGroup = {
   host: 'host',
+  storage: 'storage',
   modules: 'modules',
   setup: 'setup',
-  storage: 'storage',
 } as const;

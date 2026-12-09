@@ -24,7 +24,11 @@ large regions or many books, or to share many files.
 
 All data lives in one folder, `OUTPOST_DATA_DIR` (`./data` in the project
 folder by default), with one subfolder per directory above: `core`,
-`files`, `maps`, `maps-assets`, `knowledge`, `network`.
+`files`, `maps`, `maps-assets`, `knowledge`, `network`. When a drive was
+chosen for the data that grows (`OUTPOST_LARGE_DATA_DIR`, see
+[Choosing a drive in the web app](#choosing-a-drive-in-the-web-app)),
+`files`, `maps`, `maps-assets` and `knowledge` are in that folder instead.
+`./install.sh` keeps that choice and asks for it as well.
 
 Do not edit the `*_DIR` lines in `.env` by hand. Re-run `./install.sh`
 instead. It asks "Where should Outpost keep its data?" with the current
@@ -63,6 +67,62 @@ To keep, say, the books on the SSD but everything else on the SD card, run
 `./install.sh --advanced`: it asks for every directory on its own, with the
 same checks and moves. A directory set this way is left where it is by
 later runs without `--advanced`.
+
+## Choosing a drive in the web app
+
+The data that grows (maps, map fonts, books and the shared files) can go on
+a USB drive while the rest stays in the data folder. Admins choose that in
+the web app: right after the first admin account is made, Outpost asks
+*Where should Outpost keep maps, books and files?*, and later the
+**Storage** card on the [Backup](../03-modules/22-backup.md) screen does
+the same. The choice lists the Pi's SD card and every USB drive plugged in
+(name, size, file system, free space); LOOK AGAIN finds a drive plugged in
+since. *Decide later* leaves it on the SD card, and Home's first steps keep
+reminding admins until it is chosen.
+
+When you choose a drive, Outpost:
+
+1. mounts it at `/media/<label>` at every boot and whenever it is plugged
+   in (the same fstab entry and udev rule as `host/usb-storage`, below),
+2. checks that the data fits, stops, copies `maps`, `maps-assets`,
+   `knowledge` and `files` to `<mount point>/outpost/` and removes the old
+   copies,
+3. writes `OUTPOST_LARGE_DATA_DIR` and the new `*_DIR` paths to `.env` and
+   starts again. The page follows by itself.
+
+Choosing the SD card again moves the data back the same way; the drive
+stays mounted. If a copy fails (not enough space, a name the drive's file
+system refuses), both copies are kept, `.env` is unchanged and Outpost
+starts again as it was; the card shows why.
+
+Accounts, settings, keys, the activity log and the Network module's data
+always stay in the data folder: Outpost still starts and you can log in
+without the drive.
+
+**When the drive is missing** (unplugged, or not mounted when the Pi
+started), every screen is blocked by a red banner: *The storage drive is
+not there*, with the drive's name. Maps, Library and Files are switched
+off meanwhile, so nothing is written to the SD card in their place. Plug
+the drive in: Outpost notices within seconds, restarts by itself and the
+screens come back. Where nothing would start Outpost again (run by hand),
+the banner asks to run `./start.sh`. Outpost tells the drive from an empty
+folder by a marker file, `.outpost-drive`, in each of its folders: leave
+it there. `./install.sh` refuses to run while the drive is missing. exFAT, FAT32, NTFS, ext4, XFS and Btrfs drives can be
+used; format another one first. Only one drive is mounted this way: a new
+choice replaces the previous drive's entry.
+
+This needs a small root helper (`host/storage`), because Outpost itself
+can't mount drives. The Outpost OS image installs it; on another install
+`./install.sh` offers it on the first run, or run once:
+
+```sh
+./manage.sh storage setup     # asks for the sudo password
+./manage.sh storage status    # where maps, books and files are
+```
+
+Without a screen, the same move is
+`./install.sh --large-data-dir=/media/Data/outpost` (and
+`--large-data-dir=none` to bring the data back).
 
 ## Mount the drive automatically
 

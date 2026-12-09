@@ -5,7 +5,7 @@
 # data (e.g. to an SSD). Runs on a Raspberry Pi / Linux and on macOS.
 #
 #   ./install.sh [--advanced] [--yes] [--build] [--no-cache] [--plain] [--verbose]
-#                [--processes|--containers] [--ssh]
+#                [--processes|--containers] [--ssh] [--large-data-dir=DIR|none]
 #     --advanced  also ask for the port, who may connect and a folder per
 #                 module (accounts are made in the web app)
 #     --processes run without containers: no Podman, core as a plain
@@ -13,6 +13,9 @@
 #     --containers back to containers (the default)
 #     --ssh       turn on SSH (OpenSSH's server, at boot too; admins can
 #                 switch it in the app) without asking; else asked on a first run
+#     --large-data-dir=DIR  maps, books and shared files in DIR (e.g. a
+#                 drive), the rest in the data folder; none: all back in it.
+#                 What the web app's Storage card runs (host/storage)
 #     --yes       don't ask: keep the current answers (defaults on a first run)
 #     --build     build the images here instead of downloading them
 #     --no-cache  build them from scratch (implies --build)
@@ -39,7 +42,8 @@ for arg in "$@"; do
     --processes) RUNTIME_CHOICE=processes ;;
     --containers) RUNTIME_CHOICE=containers ;;
     --ssh) export INSTALL_SSH=true ;;
-    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --large-data-dir=?*) export INSTALL_LARGE_DATA_DIR="${arg#--large-data-dir=}" ;;
+    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see ./install.sh --help)" >&2; exit 1 ;;
   esac
 done
@@ -65,6 +69,8 @@ source "$ROOT_DIR/lib/runtime.sh"
 source "$ROOT_DIR/lib/app-update.sh"
 # shellcheck source=lib/ssh.sh
 source "$ROOT_DIR/lib/ssh.sh"
+# shellcheck source=lib/drive.sh
+source "$ROOT_DIR/lib/drive.sh"
 # shellcheck source=lib/install.sh
 source "$ROOT_DIR/lib/install.sh"
 load_module_hooks
@@ -111,6 +117,7 @@ for m in ${MODS[@]+"${MODS[@]}"}; do
   run_hook "$m" configure || [[ $? -eq 127 ]] || exit 1
 done
 install_ssh "$fresh"
+install_drive "$fresh"
 
 # ------------------------------------------------------------ 4. install --
 ui_step 4 "$STEPS" "Download and start"

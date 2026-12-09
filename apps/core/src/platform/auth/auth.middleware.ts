@@ -35,7 +35,7 @@ const PROTECTED = /^\/(api|svc)(\/|$)/;
 const ADMIN_PATHS = ['/api/docs', '/api/openapi.json'];
 
 /** Open to every account although their module is admin only: the status strip's values. */
-const ANY_ACCOUNT = new Set(['/api/system/vitals']);
+const ANY_ACCOUNT = new Set(['/api/system/vitals', '/api/system/drive']);
 
 /**
  * Whether a path belongs to an admin-only screen: /api/<id> and below for

@@ -22,6 +22,7 @@ import { systemHealth } from './health';
 import { buildLog, LOG_MAX } from './log';
 import { NetworkService } from '../../network/application/network.service';
 import { setupSteps } from './setup';
+import { StorageStore } from '../../system/infrastructure/storage.store';
 
 /** Posts, missions and supplies listed per part: a short view. */
 export const POSTS_MAX = 4;
@@ -63,6 +64,7 @@ export class DashboardService {
     private readonly regions: RegistryService,
     private readonly library: ContentDir,
     private readonly network: NetworkService,
+    private readonly storage: StorageStore,
   ) {}
 
   /** Home's checklist after an install (admins only: the controller checks). */
@@ -74,11 +76,18 @@ export class DashboardService {
     ]);
     return setupSteps({
       accounts: this.users.list().length,
+      storageChosen: this.storageChosen(),
       mapRegions: regions,
       books,
       supplyItems: installed('supplies') ? this.supplies.items().length : null,
       backupMade: this.activity.list({ area: 'system', limit: 500 }).entries.some((e) => e.action === 'system.backup'),
     });
+  }
+
+  /** The storage choice was made; null where it can't be made here (no host helper). */
+  private storageChosen(): boolean | null {
+    const s = this.storage.state();
+    return s.available ? s.chosen : null;
   }
 
   /** The hotspot runs without a password (only where its host helper reports it). */

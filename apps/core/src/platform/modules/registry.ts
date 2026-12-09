@@ -40,6 +40,8 @@ export interface Module {
   health?: string;
   /** *_DIR env vars it bind-mounts */
   dirs: string[];
+  /** its dirs grow (manifest "largeData": true): they may be on the drive an admin chose (platform/storage/drive.ts) */
+  largeData: boolean;
   /** false = always installed and running (core itself) */
   optional: boolean;
   /**
@@ -99,6 +101,7 @@ function parseManifest(raw: string): Module {
     stripPrefix: json.stripPrefix,
     health: json.health,
     dirs: json.dirs ?? [],
+    largeData: (json as { largeData?: boolean }).largeData === true,
     optional: json.optional ?? true,
     switchable: json.optional === false && (json as { switchable?: boolean }).switchable === true,
     adminOnly: (json as { admin?: boolean }).admin === true,

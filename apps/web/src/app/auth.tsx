@@ -9,18 +9,41 @@ import {
   type Account,
   type AuthState,
 } from "@outpost/api-client";
+import { StorageWelcome } from "../features/backup/Storage";
 import { alertsSupported, setAlerts, useAlertsOn } from "../features/home/alerts";
 import { toast } from "@outpost/ui/outpost.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Banner, Icon, ThemeToggle } from "../ui/outpost";
 import { Dialog } from "./Dialog";
+import { DriveGate } from "./DriveGate";
 import { clearOfflineData } from "./pwa";
 import "./auth.css";
 import { useT } from "./i18n";
 import { LanguageSelect } from "./LanguageSelect";
 import { frameMessages } from "./messages";
+import { storageMessages } from "../features/backup/storageMessages";
+
+/** Set when this device made the first admin: the storage question comes next (survives a reload). */
+const ASK_STORAGE_KEY = "outpost-ask-storage";
+
+function readAskStorage() {
+  try {
+    return sessionStorage.getItem(ASK_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeAskStorage(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(ASK_STORAGE_KEY, "1");
+    else sessionStorage.removeItem(ASK_STORAGE_KEY);
+  } catch {
+    // private mode: only this page knows
+  }
+}
 
 type Me = { user: Account; isAdmin: boolean };
 
@@ -35,13 +58,20 @@ export function useMe(): Me {
 
 /**
  * The whole app is behind the login: until someone is logged in, this shows
- * the first-run setup (no account yet: create the admin) or the login, and
- * nothing else talks to core. Any 401 later (session ended) brings the
- * login back (main.tsx refetches the state).
+ * the first-run setup (no account yet: create the admin, then where maps,
+ * books and files go) or the login, and nothing else talks to core. Any
+ * 401 later (session ended) brings the login back (main.tsx refetches the
+ * state).
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const t = useT(frameMessages);
+  const tStorage = useT(storageMessages);
   const state = useAuthState({ query: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: true } });
+  const [askStorage, setAskStorage] = useState(readAskStorage);
+  const storageDone = useCallback(() => {
+    writeAskStorage(false);
+    setAskStorage(false);
+  }, []);
   if (state.isPending) return null;
   if (state.error && !state.data) {
     return (
@@ -62,9 +92,28 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
   const s = state.data!;
-  if (s.setup) return <SetupScreen />;
+  if (s.setup)
+    return (
+      <SetupScreen
+        onCreated={() => {
+          writeAskStorage(true);
+          setAskStorage(true);
+        }}
+      />
+    );
   if (!s.user) return <LoginScreen />;
-  return <MeContext.Provider value={{ user: s.user, isAdmin: s.user.role === "admin" }}>{children}</MeContext.Provider>;
+  if (askStorage && s.user.role === "admin") {
+    return (
+      <AuthFrame title={tStorage("storageTitle")}>
+        <StorageWelcome onDone={storageDone} />
+      </AuthFrame>
+    );
+  }
+  return (
+    <MeContext.Provider value={{ user: s.user, isAdmin: s.user.role === "admin" }}>
+      <DriveGate>{children}</DriveGate>
+    </MeContext.Provider>
+  );
 }
 
 /** The frame of the login, setup and welcome screens: header with the theme, a centred card. */
@@ -106,7 +155,7 @@ const message = (err: unknown) => (err instanceof ApiError || err instanceof Err
  * code, so an Outpost is set up without a screen: from a phone on its
  * hotspot).
  */
-function SetupScreen() {
+function SetupScreen({ onCreated }: { onCreated: () => void }) {
   const t = useT(frameMessages);
   const signedIn = useSignedIn();
   const [username, setUsername] = useState("admin");
@@ -123,7 +172,9 @@ function SetupScreen() {
     setBusy(true);
     setError(null);
     try {
-      signedIn(await authSetup({ username, password }));
+      const state = await authSetup({ username, password });
+      onCreated();
+      signedIn(state);
       toast(t("adminCreated"));
     } catch (err) {
       setError(message(err));

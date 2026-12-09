@@ -7,6 +7,7 @@
   "service": "core",
   "path": "/files/",
   "dirs": ["FILES_DATA_DIR"],
+  "largeData": true,
   "optional": false,
   "switchable": true,
   "nav": "apps"

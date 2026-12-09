@@ -24,6 +24,7 @@ for the user is in [Everyday commands](../04-operations/01-everyday-commands.md)
 | `lib/autostart.sh` | `outpost.service`, the start at boot |
 | `lib/app-update.sh`, `lib/run-update.sh` | Updates from the web app: the systemd user units and their runner (`./update.sh --yes`, reports in `CORE_DATA_DIR/update-run/`) |
 | `lib/ssh.sh` | SSH on and off through the root helper `host/ssh` (`install.sh --ssh`, `./manage.sh ssh`) |
+| `lib/drive.sh` | Maps, books and files on a USB drive: the root helper `host/storage` (`./manage.sh storage`, offered by `install.sh`) |
 | `lib/storage.sh` | `prompt_dir` and `resync_dir` (relocatable data) |
 | `lib/modules.sh` | Module registry from the manifests, hooks, `core_api` |
 | `lib/install.sh`, `lib/update.sh`, `lib/migrate.sh` | Steps of `install.sh` and `update.sh`, old layout and old name (offline-pi) migration |

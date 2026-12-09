@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { PodmanService } from './podman.service';
 import { ModuleStatus } from './module-status.dto';
 import { loadModules, Module } from './registry';
+import { driveMissingAtStart } from '../storage/drive';
 import { RuntimeService } from '../runtime/runtime.service';
 
 const DATA_DIR = process.env.DATA_DIR ?? join(process.cwd(), 'data');
@@ -68,7 +69,7 @@ export class ModulesService implements OnModuleInit {
   attach(id: string, handler: InCoreModule): void {
     this.inCore.set(id, handler);
     const m = this.get(id);
-    if (m && this.installed.has(id) && this.modules.length) void this.apply(m).catch((err) => this.logger.warn(`${id}: ${(err as Error).message}`));
+    if (m && this.installedModule(m) && this.modules.length) void this.apply(m).catch((err) => this.logger.warn(`${id}: ${(err as Error).message}`));
   }
 
   /** The /svc/<path> of an installed module core serves itself without a process behind it (Maps): its domain answers. */
@@ -81,7 +82,7 @@ export class ModulesService implements OnModuleInit {
   /** Module whose passthrough path (/svc/<path>) owns this request (installed and proxied, core excluded). */
   forPath(path: string): Module | undefined {
     return this.modules.find(
-      (m) => this.installed.has(m.id) && m.upstream && (path === m.svcPath.slice(0, -1) || path.startsWith(m.svcPath)),
+      (m) => this.installedModule(m) && m.upstream && (path === m.svcPath.slice(0, -1) || path.startsWith(m.svcPath)),
     );
   }
 
@@ -97,6 +98,11 @@ export class ModulesService implements OnModuleInit {
   isInstalled(id: string): boolean {
     const m = this.get(id);
     return !!m && this.installedModule(m) && !this.turnedOff(m);
+  }
+
+  /** Its data is on the drive an admin chose, which was missing when core started: as if not installed, so nothing writes to the SD card in its place. */
+  private offDrive(m: Module): boolean {
+    return m.largeData && driveMissingAtStart();
   }
 
   /** A switchable screen an admin turned off. */
@@ -115,6 +121,7 @@ export class ModulesService implements OnModuleInit {
    * (e.g. the Assistant without ASSISTANT_OLLAMA_URL): then it is hidden.
    */
   private installedModule(m: Module): boolean {
+    if (this.offDrive(m)) return false;
     return m.optional ? this.installed.has(m.id) : this.missing(m).length === 0;
   }
 
@@ -186,6 +193,7 @@ export class ModulesService implements OnModuleInit {
     if (!m) throw new Error(`unknown module "${id}"`);
     if (m.switchable) return this.switchFeature(m, action === 'start');
     if (!m.optional) throw new Error(`${m.label} is always on`);
+    if (this.offDrive(m)) throw new Error(`${m.label} keeps its data on the storage drive, which is not plugged in`);
     if (!this.installed.has(m.id)) throw new Error(`${m.label} is not installed: run ./install.sh`);
     const handler = this.inCore.get(m.id);
     if (m.inCore && !handler?.[action]) throw new Error(`${m.label} is part of core and always on`);
@@ -236,7 +244,7 @@ export class ModulesService implements OnModuleInit {
     await this.podman.ready;
     const order = this.dependencyOrder();
     for (const m of order) {
-      if (!this.installed.has(m.id)) continue;
+      if (!this.installedModule(m)) continue;
       try {
         await this.apply(m);
       } catch (err) {

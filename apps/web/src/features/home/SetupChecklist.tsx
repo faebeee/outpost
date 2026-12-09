@@ -11,8 +11,9 @@ const HIDDEN_KEY = "outpost-home-setup-hidden";
 type StepId = DashboardSetupStepId | "connect";
 type Step = { id: StepId; done: boolean; count: number };
 
-const STEP: Record<StepId, { icon: string; to: string }> = {
+const STEP: Record<StepId, { icon: string; to: string; hash?: string }> = {
   accounts: { icon: "users", to: "/users" },
+  storage: { icon: "storage", to: "/backup", hash: "storage" },
   connect: { icon: "qr", to: "/connect" },
   maps: { icon: "map", to: "/maps" },
   library: { icon: "library", to: "/library/catalog" },
@@ -29,7 +30,7 @@ function readHidden() {
 }
 
 /**
- * Home's "First steps" for admins after an install: accounts for the team, phones on HTTPS, a map region, a book, the supplies, a backup.
+ * Home's "First steps" for admins after an install: accounts for the team, phones on HTTPS, where maps, books and files go, a map region, a book, the supplies, a backup.
  * What is done comes from core (`/api/dashboard/setup`); "phones on
  * HTTPS" is this device's own connection. Gone once every step is done,
  * or when hidden on this device.
@@ -76,7 +77,7 @@ export function SetupChecklist() {
       <ul className="list">
         {steps.map((s) => (
           <li key={s.id} className={s.done ? "is-done" : undefined}>
-            <Link className="row" to={STEP[s.id].to}>
+            <Link className="row" to={STEP[s.id].to} hash={STEP[s.id].hash}>
               <Icon name={s.done ? "ok" : STEP[s.id].icon} className={s.done ? "i-ok" : undefined} />
               <span className="row-main">
                 <span className="row-title">{t(`setup.${s.id}`)}</span>

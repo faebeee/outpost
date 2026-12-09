@@ -8,7 +8,7 @@
 import type { DashboardSetupStepId } from './dashboardSetupStepId';
 
 export interface DashboardSetupStep {
-  /** accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made */
+  /** accounts: more than the first admin; storage: where maps, books and files go was chosen; maps: a region; library: a book; supplies: an item; backup: one made */
   id: DashboardSetupStepId;
   done: boolean;
   /** how many there are (accounts, regions, books, items; backup 0 or 1) */
