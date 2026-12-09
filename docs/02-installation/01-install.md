@@ -50,18 +50,27 @@ cd ~/outpost
 
 On a first install there are only a few questions:
 
-1. **Which modules?** A checkbox list: Maps, Library, Network. If
+1. **An external drive?** Whether maps, books and shared files should go
+   on a USB drive (an SSD is best) instead of the SD card. If yes, it lists
+   the USB drives plugged in (name, size, file system; *Look again* after
+   plugging one in) and you pick one. The installer then mounts it, at
+   every boot and whenever it is plugged in (asks for your sudo password),
+   and keeps those folders in `outpost` on it; accounts and settings stay
+   in the data folder. exFAT, FAT32, NTFS, ext4, XFS and Btrfs work; the
+   disk the Pi starts from is not offered. Linux only; see
+   [Storage and SSD](02-storage.md#a-drive-at-install).
+2. **Which modules?** A checkbox list: Maps, Library, Network. If
    [Ollama](../03-modules/18-assistant.md) is installed on the Pi, it
    also asks whether to use it for the Assistant.
    Files, Board, Supplies, Notes and Missions are always included, like
    System, Logs, Info, Settings, Config, Backup, Diagnostics, Users and Sync.
-2. **Where should Outpost keep its data?** One folder for everything,
+3. **Where should Outpost keep its data?** One folder for everything,
    `~/outpost/data` by default. Maps and books can take hundreds of GB: if
    you have an SSD, answer with a folder on it, for example
    `/mnt/ssd/outpost`. See [Storage and SSD](02-storage.md).
-3. **Module questions**, only for the modules that need them: for Network,
+4. **Module questions**, only for the modules that need them: for Network,
    whether to install its small host helper.
-4. **SSH** (first install only): whether to turn on SSH, so you can log in
+5. **SSH** (first install only): whether to turn on SSH, so you can log in
    to the Pi from another computer (see [SSH](#ssh)).
 
 Everything else uses defaults: port `8080`, every device on the network
@@ -69,14 +78,15 @@ may open Outpost. `./install.sh --advanced` asks for those too (see [Options](#o
 
 ## What it does
 
-The installer runs four steps and shows each with a progress line:
+The installer runs five steps and shows each with a progress line:
 
 1. **System check.** Offers to install Podman and the compose backend if
    they are missing, creates `.env`, and detects the Pi's firmware device
    (for voltage readings) and Podman's API socket, and offers SSH.
-2. **Modules.** Your choice from above.
-3. **Data and settings.** The data folder and the module questions.
-4. **Download and start.** Downloads the ready-made container images for
+2. **Storage.** The external drive from above, mounted.
+3. **Modules.** Your choice from above.
+4. **Data and settings.** The data folder and the module questions.
+5. **Download and start.** Downloads the ready-made container images for
    this version (a few minutes), runs one-off setup (Maps fetches its
    fonts and sprites), makes Outpost **start by itself when the Pi boots**,
    and starts it.

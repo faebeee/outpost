@@ -68,6 +68,19 @@ To keep, say, the books on the SSD but everything else on the SD card, run
 same checks and moves. A directory set this way is left where it is by
 later runs without `--advanced`.
 
+## A drive at install
+
+A first `./install.sh` (Linux) asks right after the system check whether
+maps, books and shared files should go on an external USB drive. Answer
+yes and pick the drive from the list: the installer mounts it with the
+same helper as [below](#mount-the-drive-automatically) (an `/etc/fstab`
+entry by UUID with `nofail`, and a udev rule that mounts it when plugged
+in later; it asks for your sudo password), then puts those folders in
+`<mount point>/outpost`. `./install.sh --advanced` asks again on a later
+run. To leave the drive, choose the SD card in the web app or run
+`./install.sh --large-data-dir=none`; `sudo host/usb-storage/uninstall-usb-storage.sh`
+removes the mount.
+
 ## Choosing a drive in the web app
 
 The data that grows (maps, map fonts, books and the shared files) can go on

@@ -15,7 +15,10 @@
 #                 switch it in the app) without asking; else asked on a first run
 #     --large-data-dir=DIR  maps, books and shared files in DIR (e.g. a
 #                 drive), the rest in the data folder; none: all back in it.
-#                 What the web app's Storage card runs (host/storage)
+#                 What the web app's Storage card runs (host/storage).
+#                 Without it a first install asks whether they go on a USB
+#                 drive, mounts the one chosen (at every boot too) and uses
+#                 <mount point>/outpost
 #     --yes       don't ask: keep the current answers (defaults on a first run)
 #     --build     build the images here instead of downloading them
 #     --no-cache  build them from scratch (implies --build)
@@ -43,7 +46,7 @@ for arg in "$@"; do
     --containers) RUNTIME_CHOICE=containers ;;
     --ssh) export INSTALL_SSH=true ;;
     --large-data-dir=?*) export INSTALL_LARGE_DATA_DIR="${arg#--large-data-dir=}" ;;
-    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see ./install.sh --help)" >&2; exit 1 ;;
   esac
 done
@@ -75,7 +78,7 @@ source "$ROOT_DIR/lib/drive.sh"
 source "$ROOT_DIR/lib/install.sh"
 load_module_hooks
 
-STEPS=4
+STEPS=5
 ui_banner "Outpost" "installer $UI_DOT $(platform_label)"
 
 # ---------------------------------------------------------- 1. the system --
@@ -101,16 +104,22 @@ else
 fi
 install_host_check
 
-# ------------------------------------------------------------ 2. modules --
-ui_step 2 "$STEPS" "Modules"
+# ------------------------------------------------------------ 2. storage --
+# first: an external drive for maps, books and files (mounted now, and at
+# every boot); storage_configure puts their folders on it (lib/drive.sh)
+ui_step 2 "$STEPS" "Storage"
+install_choose_drive "$fresh"
+
+# ------------------------------------------------------------ 3. modules --
+ui_step 3 "$STEPS" "Modules"
 install_choose_modules
 read_lines MODS installed_modules
 # the ones with a container of their own (Maps, Library and Network are part of core)
 read_lines CMODS container_modules
 install_assistant
 
-# ----------------------------------------------------------- 3. settings --
-ui_step 3 "$STEPS" "Data and settings"
+# ----------------------------------------------------------- 4. settings --
+ui_step 4 "$STEPS" "Data and settings"
 storage_configure
 [[ "${INSTALL_ADVANCED:-}" == true ]] && install_basics
 for m in ${MODS[@]+"${MODS[@]}"}; do
@@ -119,8 +128,8 @@ done
 install_ssh "$fresh"
 install_drive "$fresh"
 
-# ------------------------------------------------------------ 4. install --
-ui_step 4 "$STEPS" "Download and start"
+# ------------------------------------------------------------ 5. install --
+ui_step 5 "$STEPS" "Download and start"
 install_summary
 if [[ "${INSTALL_ADVANCED:-}" == true ]] && ! ui_confirm "Install and start Outpost now?" y; then
   log_info "Settings saved in .env. Run ./install.sh again to install and start."

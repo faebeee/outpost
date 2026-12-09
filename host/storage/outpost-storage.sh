@@ -3,7 +3,7 @@
 # outpost-storage.sh
 #
 # Puts Outpost's maps, books and shared files on a USB drive an admin chose
-# in the web app (the first run's storage question, Backup > Storage), or
+# in the web app (the first run's storage question, Config > Storage), or
 # back on the SD card. Core runs without root and can't mount a drive, so it
 # writes a request to <CORE_DATA_DIR>/storage/storage.request and this
 # script, run as root by outpost-storage.service whenever that file changes

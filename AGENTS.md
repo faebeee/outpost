@@ -649,16 +649,22 @@ then sources `lib/common.sh` (and what else it needs).
   with `/dev/tty` as stdin. All in `main()`, so a cut-off download runs
   nothing.
 - **`install.sh`** `[--advanced] [--yes] [--build] [--no-cache] [--plain]
-  [--verbose] [--ssh]`: idempotent, four steps, **as few questions as possible**.
+  [--verbose] [--ssh]`: idempotent, five steps, **as few questions as possible**.
   1. System check: offers to install podman and a compose backend
   (`ensure_podman`: apt/dnf, Homebrew on macOS plus the Podman machine);
   creates `.env` from `.env.example`; adopts old `apps/*` installs
   (`migrate_old_apps`); detects the vcio device, Podman's storage root and
-  socket (enables `podman.socket`). 2. Which modules to install
-  (checkboxes, current choice as default). 3. One data folder
+  socket (enables `podman.socket`). 2. Storage: on a first run (or
+  `--advanced`, never with `--yes`, `--large-data-dir`, on the OS image or
+  with the data on a drive already) whether maps, books and files go on a
+  USB drive; the one chosen (`install_choose_drive`, `drive_list` in
+  `lib/drive.sh`: USB only, never the system's disk) is mounted with sudo
+  by `host/usb-storage/install-usb-storage.sh` (fstab by UUID + udev rule)
+  and becomes `INSTALL_LARGE_DATA_DIR` (`<mount point>/outpost`). 3. Which
+  modules to install (checkboxes, current choice as default). 4. One data folder
   (`OUTPOST_DATA_DIR`; `storage_configure` puts every `*_DIR` in it under
   its default name and moves existing data), then each module's configure
-  hook. 4. A summary, `get_images`, post-build hooks, `ensure_linger`,
+  hook. 5. A summary, `get_images`, post-build hooks, `ensure_linger`,
   `autostart_enable`, `exec start.sh`. `--advanced` adds the port,
   `BIND_ADDRESS`, a folder per `*_DIR` and a confirmation before
   installing; the defaults (8080, every device) are otherwise used without
