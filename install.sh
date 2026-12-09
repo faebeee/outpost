@@ -102,6 +102,7 @@ if [[ "$fresh" == true ]]; then
 else
   migrate_old_apps
 fi
+install_preflight "$fresh"
 install_host_check
 
 # ------------------------------------------------------------ 2. storage --
@@ -127,6 +128,9 @@ for m in ${MODS[@]+"${MODS[@]}"}; do
 done
 install_ssh "$fresh"
 install_drive "$fresh"
+install_linger
+# everything that needs root, after one confirmation (lib/install.sh)
+install_root_tasks
 
 # ------------------------------------------------------------ 5. install --
 ui_step 5 "$STEPS" "Download and start"
@@ -152,7 +156,6 @@ for m in ${MODS[@]+"${MODS[@]}"}; do
   fi
 done
 
-ensure_linger
 autostart_enable
 app_update_enable
 

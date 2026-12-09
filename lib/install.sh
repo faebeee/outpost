@@ -11,6 +11,129 @@ valid_port() {
   fi
 }
 
+# ----------------------------------------------------------- root tasks --
+# What needs root (host helpers, a group, lingering) is collected while
+# install.sh asks its questions and done in one go at the end of step 4,
+# after one confirmation and at most one sudo password (sudo_begin keeps it
+# for the rest of the run). Each task is a function without arguments (what
+# it needs it reads then: .env, or a global set when it was queued), with a
+# label for the list and the command to do it later. With --yes only what was
+# asked for explicitly is queued (--ssh), and run without asking.
+
+ROOT_TASKS=()
+ROOT_TASK_LABELS=()
+ROOT_TASK_LATER=()
+
+# root_task FUNCTION LABEL LATER - queue FUNCTION (once).
+root_task() {
+  root_task_queued "$1" && return 0
+  ROOT_TASKS+=("$1")
+  ROOT_TASK_LABELS+=("$2")
+  ROOT_TASK_LATER+=("$3")
+}
+
+# root_task_queued FUNCTION - whether FUNCTION is queued.
+root_task_queued() {
+  local f
+  for f in ${ROOT_TASKS[@]+"${ROOT_TASKS[@]}"}; do
+    [[ "$f" == "$1" ]] && return 0
+  done
+  return 1
+}
+
+# root_tasks_later - how to do each queued task by hand.
+root_tasks_later() {
+  local i
+  for ((i = 0; i < ${#ROOT_TASKS[@]}; i++)); do
+    log_warn "Later: ${ROOT_TASK_LATER[$i]}"
+  done
+}
+
+# install_root_tasks - show what needs root, confirm once, run it all.
+install_root_tasks() {
+  local i question="Set these up now?"
+  [[ ${#ROOT_TASKS[@]} -gt 0 ]] || return 0
+  if [[ "${UI_ASSUME_YES:-}" != true ]]; then
+    printf '\n' >&2
+    ui_note "These need administrator rights (sudo):"
+    for ((i = 0; i < ${#ROOT_TASKS[@]}; i++)); do
+      ui_note "  $UI_DOT ${ROOT_TASK_LABELS[$i]}"
+    done
+    sudo_ready || question="Set these up now? (asks for your sudo password once)"
+    if ! ui_confirm "$question" y; then
+      root_tasks_later
+      return 0
+    fi
+  fi
+  if ! sudo_begin; then
+    log_warn "sudo is missing or was refused: nothing of the above was set up."
+    root_tasks_later
+    return 0
+  fi
+  for ((i = 0; i < ${#ROOT_TASKS[@]}; i++)); do
+    if ! "${ROOT_TASKS[$i]}"; then
+      log_warn "${ROOT_TASK_LABELS[$i]}: did not work (above). Later: ${ROOT_TASK_LATER[$i]}"
+    fi
+  done
+}
+
+# vcio_join_group - the account into the firmware device's group (queued by
+# install_host_check); applies from the next login, i.e. after a restart.
+VCIO_GROUP=""
+vcio_join_group() {
+  sudo usermod -aG "$VCIO_GROUP" "$USER" || return 1
+  log_ok "$USER is in the group $VCIO_GROUP: voltage and throttle readings after the next restart"
+}
+
+# install_linger - lingering (ensure_linger) without sudo when the system
+# allows it, else queued.
+install_linger() {
+  if is_macos; then
+    ensure_linger
+    return 0
+  fi
+  has_cmd loginctl || return 0
+  [[ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" == yes ]] && return 0
+  loginctl enable-linger "$USER" 2>/dev/null && { log_ok "Enabled lingering for $USER"; return 0; }
+  root_task ensure_linger "Start at boot: let $USER's services run without a login (lingering)" \
+    "sudo loginctl enable-linger $USER"
+}
+
+# ------------------------------------------------------------- preflight --
+
+# install_preflight FRESH - on a first install, what would make it fail
+# after all the questions: too little space, a 32-bit system, no way to
+# get the images.
+install_preflight() {
+  local fresh="${1:-false}" where kb code
+  [[ "$fresh" == true ]] || return 0
+  if ! is_macos && ! runtime_arch >/dev/null; then
+    log_error "Outpost needs a 64-bit system (this is $(uname -m)). On a Raspberry Pi: Raspberry Pi OS (64-bit)."
+    exit 1
+  fi
+  where="$ROOT_DIR"
+  if ! is_process_mode && ! is_macos; then
+    where="$(podman info --format '{{.Store.GraphRoot}}' 2>/dev/null || true)"
+    [[ -d "$where" ]] || where="$HOME"
+  fi
+  kb="$(df -Pk "$where" 2>/dev/null | awk 'NR == 2 { print $4 }')"
+  if [[ "$kb" =~ ^[0-9]+$ ]] && (( kb < 2 * 1024 * 1024 )); then
+    log_warn "Only $(( kb / 1024 )) MB free at $where: Outpost needs about 2 GB to install."
+    ui_confirm "Install anyway?" n || exit 1
+  fi
+  # the images come from ghcr.io (or an install package); process mode
+  # checks its own downloads
+  is_process_mode && return 0
+  [[ -n "$(package_value OUTPOST_TAG)" ]] && return 0
+  has_cmd curl || return 0
+  code="$(curl -sS -m 8 -o /dev/null -w '%{http_code}' https://ghcr.io/v2/ 2>/dev/null || true)"
+  if [[ -z "$code" || "$code" == 000 ]]; then
+    log_warn "ghcr.io can't be reached: Outpost's images can't be downloaded."
+    ui_note "Connect this machine to the internet, or use an install package made on another outpost (Backup screen)."
+    ui_confirm "Go on anyway (the images are then built here, which also needs the internet)?" n || exit 1
+  fi
+}
+
 # ------------------------------------------------------------ host check --
 
 # install_host_check - Raspberry Pi firmware device, Podman's state DB and
@@ -56,8 +179,14 @@ install_host_check() {
     log_ok "Raspberry Pi firmware interface ($vcio)"
     if [[ ! -r "$vcio" || ! -w "$vcio" ]]; then
       group="$(file_group "$vcio")"
-      log_warn "$USER cannot access $vcio, so voltage/throttle readings will be missing."
-      log_warn "Fix with: sudo usermod -aG $group $USER  (then log out and back in, and re-run ./install.sh)"
+      if [[ "${UI_ASSUME_YES:-}" != true && -n "$group" && "$group" != root ]]; then
+        VCIO_GROUP="$group"
+        root_task vcio_join_group "Voltage and throttle readings: add $USER to the group $group" \
+          "sudo usermod -aG $group $USER (then restart the Pi)"
+      else
+        log_warn "$USER cannot access $vcio, so voltage/throttle readings will be missing."
+        log_warn "Fix with: sudo usermod -aG $group $USER  (then log out and back in, and re-run ./install.sh)"
+      fi
     fi
   else
     set_env VCIO_DEVICE /dev/null
@@ -96,22 +225,22 @@ install_host_check() {
 # another computer, switched by admins in the web app and the TUI through a
 # root helper (host/ssh). --ssh switches it on without asking; otherwise
 # asked on a first run (FRESH=true) and with --advanced, never unattended
-# (--yes; the OS image installs the helper itself). After the data folder
-# is set: the helper watches CORE_DATA_DIR/ssh/.
+# (--yes; the OS image installs the helper itself). What needs root is
+# queued (root_task), done at the end of step 4.
 install_ssh() {
   local fresh="${1:-false}"
   ssh_supported || return 0
   if [[ "${INSTALL_SSH:-}" == true ]]; then
     ssh_enabled && ssh_helper_installed && { log_ok "SSH is on ($(ssh_hint))"; return 0; }
-    ssh_enable || log_warn "SSH stays as it was; try again with ./manage.sh ssh on."
+    root_task ssh_enable "SSH: turn it on, now and at boot" "./manage.sh ssh on"
     return 0
   fi
   if ssh_helper_installed; then
     if ! cmp -s "$ROOT_DIR/host/ssh/outpost-ssh.sh" "$SSH_HELPER_BIN"; then
       if [[ "${OUTPOST_HOST_HELPERS:-}" == external ]]; then
         :
-      elif [[ "${UI_ASSUME_YES:-}" != true ]] && ui_confirm "SSH: update the switch to this version (asks for your sudo password)?" y; then
-        ssh_setup || true
+      elif [[ "${UI_ASSUME_YES:-}" != true ]]; then
+        root_task ssh_setup "SSH: update the switch to this version" "./manage.sh ssh setup"
       else
         log_warn "SSH: the switch is from an older version; update it with ./manage.sh ssh setup."
       fi
@@ -119,21 +248,23 @@ install_ssh() {
     if ssh_enabled; then log_ok "SSH is on ($(ssh_hint))"; else log_ok "SSH is off; admins can switch it on the Config screen"; fi
     return 0
   fi
-  if ssh_enabled; then
-    log_ok "SSH is on ($(ssh_hint)); ./manage.sh ssh setup lets admins switch it in the app"
-    return 0
-  fi
   if [[ "${UI_ASSUME_YES:-}" == true || "${OUTPOST_HOST_HELPERS:-}" == external ]] \
     || [[ "$fresh" != true && "${INSTALL_ADVANCED:-}" != true ]]; then
     return 0
   fi
-  ui_select "SSH: log in to this machine from another computer?" switch \
-    "switch|Off for now|admins can turn it on in the web app or the TUI (sudo)" \
-    "on|On now|and admins can switch it in the web app or the TUI (sudo)" \
+  if ssh_enabled; then
+    # on already (likely how this install is run): only the switch for the app
+    log_ok "SSH is on ($(ssh_hint))"
+    root_task ssh_setup "SSH: let admins switch it in the web app and the TUI" "./manage.sh ssh setup"
+    return 0
+  fi
+  ui_select "SSH: log in to this machine from another computer? (Enter: off for now)" switch \
+    "switch|Off for now|admins can turn it on in the web app or the TUI" \
+    "on|On now|and admins can switch it in the web app or the TUI" \
     "none|Off|not switchable in the app either; ./manage.sh ssh on later"
   case "$UI_REPLY" in
-    on) ssh_enable || log_warn "SSH stays off; try again with ./manage.sh ssh on." ;;
-    switch) ssh_setup || log_warn "Set it up later with ./manage.sh ssh setup." ;;
+    on) root_task ssh_enable "SSH: turn it on, now and at boot" "./manage.sh ssh on" ;;
+    switch) root_task ssh_setup "SSH: let admins switch it in the web app and the TUI" "./manage.sh ssh setup" ;;
     *) ui_note "SSH stays off; ./manage.sh ssh on turns it on later." ;;
   esac
 }

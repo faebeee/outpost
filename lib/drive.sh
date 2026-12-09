@@ -54,10 +54,11 @@ drive_status() {
   fi
 }
 
-# install_drive FRESH - install.sh: offer the helper on a first run (and
-# with --advanced), never unattended (--yes; the OS image installs it
-# itself); update it when it is from another version. After the data
-# folder is set: the helper watches CORE_DATA_DIR/storage/.
+# install_drive FRESH - install.sh: the helper on a first run (and with
+# --advanced), queued without a question (root_task; the batch's one
+# confirmation covers it), never unattended (--yes; the OS image installs it
+# itself); updated when it is from another version. After the data folder
+# is set: the helper watches CORE_DATA_DIR/storage/.
 install_drive() {
   local fresh="${1:-false}"
   drive_supported || return 0
@@ -65,8 +66,8 @@ install_drive() {
     if ! cmp -s "$ROOT_DIR/host/storage/outpost-storage.sh" "$DRIVE_HELPER_BIN"; then
       if [[ "${OUTPOST_HOST_HELPERS:-}" == external ]]; then
         :
-      elif [[ "${UI_ASSUME_YES:-}" != true ]] && ui_confirm "Storage: update the drive helper to this version (asks for your sudo password)?" y; then
-        drive_setup || true
+      elif [[ "${UI_ASSUME_YES:-}" != true ]]; then
+        root_task drive_setup "Storage: update the drive helper to this version" "./manage.sh storage setup"
       else
         log_warn "Storage: the drive helper is from an older version; update it with ./manage.sh storage setup."
       fi
@@ -77,11 +78,8 @@ install_drive() {
     || [[ "$fresh" != true && "${INSTALL_ADVANCED:-}" != true ]]; then
     return 0
   fi
-  if ui_confirm "Storage: let admins put maps, books and files on a USB drive from the web app (sudo)?" y; then
-    drive_setup || log_warn "Set it up later with ./manage.sh storage setup."
-  else
-    ui_note "Later: ./manage.sh storage setup."
-  fi
+  root_task drive_setup "Storage: let admins move maps, books and files to a USB drive in the web app" \
+    "./manage.sh storage setup"
 }
 
 # ------------------------------------------- an external drive at install --
@@ -137,11 +135,26 @@ drive_list() {
   return 0
 }
 
+# install_usable_drives - the choices of DRIVES (read by
+# install_choose_drive) into ITEMS; says why a drive can't be used.
+install_usable_drives() {
+  local line dev uuid fs label size mp
+  items=()
+  for line in ${drives[@]+"${drives[@]}"}; do
+    IFS='|' read -r dev uuid fs label size mp <<<"$line"
+    if [[ "$DRIVE_FILESYSTEMS" != *" $fs "* ]]; then
+      ui_note "$dev (${label:-unnamed}, $fs) can't be used: format it as exFAT or ext4 first."
+      continue
+    fi
+    items+=("$uuid|${label:-Unnamed drive} ($size, $fs)|$dev${mp:+, now at $mp}")
+  done
+}
+
 # install_choose_drive FRESH - ask, choose, mount; sets INSTALL_LARGE_DATA_DIR.
 # Not asked with --yes, --large-data-dir, on the OS image (its admins choose
 # in the web app) or when the data is on a drive already.
 install_choose_drive() {
-  local fresh="${1:-false}" line dev uuid fs label size mp default out chosen=""
+  local fresh="${1:-false}" line dev uuid fs label size mp out chosen=""
   local -a drives=() items=()
   drive_supported && has_cmd sudo && has_cmd findmnt || return 0
   [[ -z "${INSTALL_LARGE_DATA_DIR:-}" ]] || return 0
@@ -149,27 +162,26 @@ install_choose_drive() {
   [[ -z "$(get_env OUTPOST_LARGE_DATA_DIR)" ]] || return 0
   [[ "$fresh" == true || "${INSTALL_ADVANCED:-}" == true ]] || return 0
 
-  ui_note "Maps and books can take hundreds of GB: on a USB drive (an SSD is best) they spare the SD card. Accounts and settings stay in the data folder."
-  ui_confirm "Keep maps, books and shared files on an external USB drive?" n || return 0
+  # asked only when there is a drive to choose: a first install without one
+  # goes on (an admin can move the data later, Config > Storage)
+  read_lines drives drive_list
+  install_usable_drives
+  if [[ ${#items[@]} -eq 0 ]]; then
+    ui_note "No USB drive plugged in: maps, books and files go into the data folder (an admin can move them to a drive later: Config > Storage)."
+    return 0
+  fi
   while true; do
-    read_lines drives drive_list
-    items=()
-    default=""
-    for line in ${drives[@]+"${drives[@]}"}; do
-      IFS='|' read -r dev uuid fs label size mp <<<"$line"
-      if [[ "$DRIVE_FILESYSTEMS" != *" $fs "* ]]; then
-        ui_note "$dev (${label:-unnamed}, $fs) can't be used: format it as exFAT or ext4 first."
-        continue
-      fi
-      items+=("$uuid|${label:-Unnamed drive} ($size, $fs)|$dev${mp:+, now at $mp}")
-      [[ -n "$default" ]] || default="$uuid"
-    done
-    [[ ${#items[@]} -gt 0 ]] || ui_note "No usable USB drive found: plug one in, then choose Look again."
-    items+=("rescan|Look again|after plugging a drive in" "none|No drive|keep everything in the data folder")
-    ui_select "Which drive?" "${default:-rescan}" "${items[@]}"
+    items+=("none|No, keep them in the data folder|everything on this machine's own disk" \
+      "rescan|Look again|after plugging in another drive")
+    ui_note "Maps and books can take hundreds of GB: on a USB drive (an SSD is best) they spare the SD card. Accounts and settings stay in the data folder."
+    ui_select "Keep maps, books and shared files on a USB drive? (Enter: no)" none "${items[@]}"
     case "$UI_REPLY" in
-      rescan) continue ;;
       none) return 0 ;;
+      rescan)
+        read_lines drives drive_list
+        install_usable_drives
+        continue
+        ;;
     esac
     chosen="$UI_REPLY"
     break
@@ -180,7 +192,11 @@ install_choose_drive() {
   done
   [[ "$uuid" == "$chosen" ]] || return 0
 
-  log_info "Mounting ${label:-the drive} at every boot and when plugged in (asks for your sudo password) ..."
+  if ! sudo_begin "Mounting ${label:-the drive} needs your sudo password (asked once for the whole install)."; then
+    log_warn "No sudo: everything stays in the data folder (an admin can move it later: Config > Storage)."
+    return 0
+  fi
+  log_info "Mounting ${label:-the drive} at every boot and when plugged in ..."
   if ! out="$(sudo "$ROOT_DIR/host/usb-storage/install-usb-storage.sh" --device "$dev" --user "$(id -un)" --yes </dev/null 2>&1)"; then
     printf '%s\n' "$out" >>"$UI_LOG"
     log_error "Could not mount the drive: $(printf '%s\n' "$out" | sed -n 's/^ERROR: //p' | tail -n 1)"

@@ -202,8 +202,8 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   (`outpost-ssh.sh`, a path unit) applies it, removes the request and
   reports in `ssh.json`. The helper accepts only those two words, never
   follows a symlink and never installs a package. `ssh/` is local to the
-  device (not in backups). `install.sh` offers the helper on a first run
-  (`install_ssh` after the data folder, `lib/ssh.sh`; `--ssh` also turns
+  device (not in backups). `install.sh` queues the helper on a first run
+  (`install_ssh` after the data folder, `lib/ssh.sh`, a `root_task`; `--ssh` also turns
   SSH on), `./manage.sh ssh setup|on|off|status`, the OS image installs it
   in `host_helpers` and turns SSH on at its first start (`enable_ssh`,
   `SSH=on` in `outpost.conf` by default); `uninstall.sh` leaves SSH and the
@@ -237,7 +237,8 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   (inside `AuthGate`) block every screen meanwhile. Container mode:
   `start.sh` still refuses to start without the folders. `storage/` is
   local to the device (not in backups). `install.sh`
-  offers the helper on a first run (`install_drive`, `lib/drive.sh`),
+  queues the helper on a first run without a question (`install_drive`,
+  `lib/drive.sh`, a `root_task`),
   `./manage.sh storage setup|status`, the OS image installs it in
   `host_helpers`; `uninstall.sh` leaves it alone
   (`host/storage/uninstall-storage.sh`).
@@ -588,8 +589,8 @@ small.
 5. Optional `lib/modules/<name>.sh` with hooks (dashes in the name become
    underscores, e.g. `field_radio_configure`):
    - `<name>_configure`: install.sh, every run while installed: prompts
-     that are really needed (Network: whether to install its host
-     helper), device checks. Not the data folders: `storage_configure` (`lib/storage.sh`)
+     that are really needed, device checks; what needs root is queued with
+     `root_task` (Network: its host helpers), never `sudo` on the spot. Not the data folders: `storage_configure` (`lib/storage.sh`)
      sets every `*_DIR` listed in `dirs`, before the hooks run. Ask
      anything optional only with `INSTALL_ADVANCED=true` (`--advanced`).
    - `<name>_post_start`: install.sh, last of all, after start.sh: what
@@ -654,21 +655,33 @@ then sources `lib/common.sh` (and what else it needs).
   (`ensure_podman`: apt/dnf, Homebrew on macOS plus the Podman machine);
   creates `.env` from `.env.example`; adopts old `apps/*` installs
   (`migrate_old_apps`); detects the vcio device, Podman's storage root and
-  socket (enables `podman.socket`). 2. Storage: on a first run (or
-  `--advanced`, never with `--yes`, `--large-data-dir`, on the OS image or
-  with the data on a drive already) whether maps, books and files go on a
-  USB drive; the one chosen (`install_choose_drive`, `drive_list` in
+  socket (enables `podman.socket`); a first run checks before any question
+  what would fail later (`install_preflight`: 64-bit, about 2 GB free,
+  `ghcr.io` reachable). 2. Storage: on a first run (or `--advanced`, never
+  with `--yes`, `--large-data-dir`, on the OS image or with the data on a
+  drive already), and only while a usable USB drive is plugged in, whether
+  maps, books and files go on one; the one chosen (`install_choose_drive`, `drive_list` in
   `lib/drive.sh`: USB only, never the system's disk) is mounted with sudo
   by `host/usb-storage/install-usb-storage.sh` (fstab by UUID + udev rule)
   and becomes `INSTALL_LARGE_DATA_DIR` (`<mount point>/outpost`). 3. Which
   modules to install (checkboxes, current choice as default). 4. One data folder
-  (`OUTPOST_DATA_DIR`; `storage_configure` puts every `*_DIR` in it under
-  its default name and moves existing data), then each module's configure
-  hook. 5. A summary, `get_images`, post-build hooks, `ensure_linger`,
+  (`OUTPOST_DATA_DIR`, the default without a question on a first run;
+  `storage_configure` puts every `*_DIR` in it under its default name and
+  moves existing data), then each module's configure hook, SSH, then
+  `install_root_tasks`. 5. A summary, `get_images`, post-build hooks, `ensure_linger`,
   `autostart_enable`, `exec start.sh`. `--advanced` adds the port,
   `BIND_ADDRESS`, a folder per `*_DIR` and a confirmation before
   installing; the defaults (8080, every device) are otherwise used without
-  asking. Accounts are not asked: the first visit to the web app creates
+  asking. **Root work is batched**: a step that needs root never runs
+  `sudo` on the spot but queues a function with `root_task FUNCTION LABEL
+  LATER` (`lib/install.sh`; it reads its inputs when it runs: `.env` or a
+  global set when queued); `install_root_tasks` at the end of step 4 lists
+  them, confirms once and runs them after `sudo_begin` (`lib/common.sh`:
+  asks for the password once and keeps sudo's timestamp fresh until the
+  script ends; Podman's install and a drive's mount, which can't wait, call
+  it first). Declined, it prints each LATER command. With `--yes` only what
+  was asked for explicitly is queued (`--ssh`, lingering), run without a
+  question. Accounts are not asked: the first visit to the web app creates
   the admin (`start.sh` prints a reminder while none exists).
 - **Images** (`lib/images.sh`): compose names them
   `$OUTPOST_REGISTRY/outpost-<service>:$OUTPOST_TAG`, the tag being

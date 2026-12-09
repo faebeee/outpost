@@ -79,7 +79,6 @@ compose() {
   fi
 }
 
-
 # offer_install LABEL PACKAGE - install a missing requirement with the
 # host's package manager after asking, or explain and exit.
 offer_install() {
@@ -94,10 +93,47 @@ offer_install() {
     log_error "$label is required. Install it and re-run ./install.sh"
     exit 1
   fi
+  # the password before the spinner (it would draw over the prompt), and
+  # kept for the rest of the install
+  [[ "$pm" == brew ]] || sudo_begin "Installing $label needs your sudo password."
   if ! ui_run "Installing $label" pkg_install "$package"; then
     log_error "Installing $label failed. Install it yourself and re-run ./install.sh"
     exit 1
   fi
+}
+
+# sudo_begin [WHY] - ask for the sudo password (once, only if sudo wants
+# one) and keep it valid while this script runs, so the later steps that
+# need root don't ask again. False when sudo is missing or refused.
+SUDO_KEEPALIVE_PID=""
+sudo_begin() {
+  local parent=$$
+  [[ -z "$SUDO_KEEPALIVE_PID" ]] || return 0
+  [[ "$(id -u)" -ne 0 ]] || return 0
+  has_cmd sudo || return 1
+  if ! sudo -n true 2>/dev/null; then
+    [[ -z "${1:-}" ]] || log_info "$1"
+    sudo -v || return 1
+  fi
+  # refreshes sudo's timestamp until this script ends
+  (
+    while kill -0 "$parent" 2>/dev/null; do
+      sudo -n -v 2>/dev/null || exit 0
+      sleep 50
+    done
+  ) </dev/null >/dev/null 2>&1 &
+  SUDO_KEEPALIVE_PID=$!
+  trap sudo_end EXIT
+}
+
+sudo_end() {
+  [[ -z "$SUDO_KEEPALIVE_PID" ]] || kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+  SUDO_KEEPALIVE_PID=""
+}
+
+# sudo_ready - sudo works without asking now (begun, or no password needed).
+sudo_ready() {
+  [[ "$(id -u)" -eq 0 ]] || { has_cmd sudo && sudo -n true 2>/dev/null; }
 }
 
 # ensure_podman - podman, a compose backend and, on macOS, a running Podman

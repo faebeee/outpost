@@ -4,10 +4,11 @@
 # Core (rootless, domain network; no container of its own) lists the
 # devices and keeps the block list; the host helper host/network-guard
 # (root, systemd) enforces it with nftables and switches the hotspot on and
-# off when install.sh or ./manage.sh network hotspot asks (never the web
-# app: core takes that request only with the scripts' local token).
-# The configure hook offers to install or re-point that helper, because it
-# needs the absolute NETWORK_DATA_DIR and sudo.
+# off when install.sh or ./manage.sh network hotspot asks (the bare switch:
+# core takes that request only with the scripts' local token); admins choose
+# hotspot or Wi-Fi network in the web app (the Network screen's Wi-Fi card).
+# The configure hook queues installing or re-pointing that helper (it needs
+# the absolute NETWORK_DATA_DIR and root: root_task, lib/install.sh).
 
 NETWORK_GUARD_ENV="/etc/outpost-network-guard.env"
 
@@ -61,17 +62,22 @@ network_ensure_guard() {
     ui_note "Network: the helper on the host is from an older version of Outpost."
   elif [[ -n "$guard_dir" ]]; then
     ui_note "Network: the blocking helper still watches $guard_dir."
-  else
-    ui_note "Network: blocking devices and switching the hotspot need a small helper on the host (root, systemd, nftables)."
   fi
   # unattended (--yes, e.g. update.sh): no sudo password prompt
-  if [[ "${UI_ASSUME_YES:-}" != true ]] && ui_confirm "Network: install it now (asks for your sudo password)?" y; then
-    if sudo "$ROOT_DIR/host/network-guard/install-network-guard.sh" --data-dir "$new"; then
-      return 0
-    fi
-    log_warn "Network: the helper was not installed; blocking stays without effect."
+  if [[ "${UI_ASSUME_YES:-}" == true ]]; then
+    log_warn "Install it later: ./manage.sh network install-guard"
+    return 0
   fi
-  log_warn "Install it later: sudo $ROOT_DIR/host/network-guard/install-network-guard.sh"
+  root_task network_install_guard "Network: the helper that blocks devices and switches the hotspot" \
+    "./manage.sh network install-guard"
+}
+
+# network_install_guard - root_task: the helper, watching NETWORK_DATA_DIR.
+network_install_guard() {
+  if ! sudo "$ROOT_DIR/host/network-guard/install-network-guard.sh" --data-dir "$(get_env NETWORK_DATA_DIR)"; then
+    log_warn "Network: the helper was not installed; blocking stays without effect."
+    return 1
+  fi
 }
 
 # The hotspot name (host/hotspot-name, root): devices on the hotspot open
@@ -107,8 +113,6 @@ network_ensure_hotspot_name() {
       && [[ "$(hotspot_setting PORT)" == "$port" ]] && current=true
     [[ "$current" == true && "${INSTALL_ADVANCED:-}" != true ]] && return 0
     [[ "$current" == true ]] || ui_note "Network: the hotspot name ($name.local) on the host is from an older version of Outpost or for another port."
-  else
-    ui_note "Network: devices on the hotspot can open Outpost by name (http://outpost.local) and see it as soon as they join (captive portal), with a small helper on the host (root, avahi, nftables)."
   fi
   # an older helper had no portal: it comes with this version
   portal="${portal:-popup}"
@@ -129,13 +133,21 @@ network_ensure_hotspot_name() {
     # nothing changed and up to date: no sudo
     [[ "$current" == true && "$name" == "$(hotspot_name)" && "$portal" == "$(hotspot_setting PORTAL)" ]] && return 0
   fi
-  if ui_confirm "Network: set up $name.local now (asks for your sudo password)?" y; then
-    if sudo "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" --name "$name" --portal "$portal" --port "$port"; then
-      return 0
-    fi
+  NETWORK_NAME_CHOICE="$name" NETWORK_PORTAL_CHOICE="$portal"
+  root_task network_install_hotspot_name "Network: $name.local and the captive portal on the hotspot" \
+    "./manage.sh network hotspot-name $name"
+}
+
+# network_install_hotspot_name - root_task: the name and portal chosen above.
+NETWORK_NAME_CHOICE="" NETWORK_PORTAL_CHOICE=""
+network_install_hotspot_name() {
+  local port
+  port="$(get_env PORT)"
+  if ! sudo "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" --name "$NETWORK_NAME_CHOICE" \
+    --portal "$NETWORK_PORTAL_CHOICE" --port "${port:-8080}"; then
     log_warn "Network: the hotspot name was not set up."
+    return 1
   fi
-  log_warn "Set it up later: sudo $ROOT_DIR/host/hotspot-name/install-hotspot-name.sh"
 }
 
 # The hotspot is switched here and with ./manage.sh network hotspot on|off,
@@ -191,7 +203,24 @@ network_ap_iface() {
 network_ask_hotspot() {
   local dir="$1" now="off" ap iface entry name state def
   local -a ifaces=() items=()
-  if [[ ! -f "$NETWORK_HOTSPOT_UNIT" ]]; then
+  # asked with --advanced only: admins choose hotspot or Wi-Fi network in the
+  # web app (Network > Wi-Fi). Here only the interface the screen watches.
+  if [[ "${INSTALL_ADVANCED:-}" != true ]]; then
+    ap="$(network_ap_iface)"
+    if [[ -z "$(get_env NETWORK_IFACE)" ]]; then
+      read_lines ifaces network_wifi_ifaces
+      if [[ -n "$ap" ]]; then
+        set_env NETWORK_IFACE "$ap"
+      elif [[ ${#ifaces[@]} -eq 1 ]]; then
+        set_env NETWORK_IFACE "${ifaces[0]%%|*}"
+      fi
+    fi
+    if [[ -z "$ap" && "${UI_ASSUME_YES:-}" != true ]]; then
+      ui_note "Network: switch the Wi-Fi hotspot on in the web app (Network > Wi-Fi), or with ./manage.sh network hotspot on."
+    fi
+    return 0
+  fi
+  if [[ ! -f "$NETWORK_HOTSPOT_UNIT" ]] && ! root_task_queued network_install_guard; then
     ui_note "Network: switching the hotspot needs the helper above; without it the hotspot stays as it is."
     return 0
   fi

@@ -145,7 +145,8 @@ one is missing. The Outpost OS image has both.
 
 On the Pi, without the browser:
 
-- `./install.sh` asks `Network: Wi-Fi hotspot`: **Leave it as it is** (the
+- `./install.sh --advanced` asks `Network: Wi-Fi hotspot` (a plain
+  `./install.sh` leaves the hotspot as it is): **Leave it as it is** (the
   default, also with `--yes` and during `./update.sh`), **On** or **Off**,
   and for **On** the hotspot's Wi-Fi interface. The choice is applied at
   the very end of the install, since switching drops every device on the

@@ -31,7 +31,8 @@ chosen for the data that grows (`OUTPOST_LARGE_DATA_DIR`, see
 `./install.sh` keeps that choice and asks for it as well.
 
 Do not edit the `*_DIR` lines in `.env` by hand. Re-run `./install.sh`
-instead. It asks "Where should Outpost keep its data?" with the current
+instead. A first install puts the data in `~/outpost/data` without asking;
+every later run asks "Where should Outpost keep its data?" with the current
 folder as the default. For the answer it:
 
 1. turns the path into an absolute path,
@@ -70,9 +71,10 @@ later runs without `--advanced`.
 
 ## A drive at install
 
-A first `./install.sh` (Linux) asks right after the system check whether
-maps, books and shared files should go on an external USB drive. Answer
-yes and pick the drive from the list: the installer mounts it with the
+When a USB drive is plugged in, a first `./install.sh` (Linux) asks right
+after the system check whether maps, books and shared files should go on
+it (without one, it doesn't ask). Pick the drive from the list: the
+installer mounts it with the
 same helper as [below](#mount-the-drive-automatically) (an `/etc/fstab`
 entry by UUID with `nofail`, and a udev rule that mounts it when plugged
 in later; it asks for your sudo password), then puts those folders in

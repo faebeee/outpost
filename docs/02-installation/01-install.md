@@ -13,8 +13,9 @@ install for you. No internet at the Pi? Use the
 [Without containers](#without-containers).
 
 Run everything as your normal user, not as root. Outpost uses rootless
-Podman and asks for `sudo` only when it needs it (installing packages,
-enabling lingering).
+Podman and needs `sudo` only for what has to run as root (installing
+packages, mounting a drive, the small host helpers, lingering). It asks for
+your sudo password at most once per run.
 
 ## One command
 
@@ -50,31 +51,40 @@ cd ~/outpost
 
 On a first install there are only a few questions:
 
-1. **An external drive?** Whether maps, books and shared files should go
-   on a USB drive (an SSD is best) instead of the SD card. If yes, it lists
-   the USB drives plugged in (name, size, file system; *Look again* after
-   plugging one in) and you pick one. The installer then mounts it, at
-   every boot and whenever it is plugged in (asks for your sudo password),
-   and keeps those folders in `outpost` on it; accounts and settings stay
-   in the data folder. exFAT, FAT32, NTFS, ext4, XFS and Btrfs work; the
-   disk the Pi starts from is not offered. Linux only; see
+1. **An external drive?** Only asked when a USB drive is plugged in:
+   whether maps, books and shared files should go on it (an SSD is best)
+   instead of the SD card. Pick one of the drives listed (name, size, file
+   system; *Look again* after plugging in another), or *No* (the default).
+   The installer then mounts it, at every boot and whenever it is plugged
+   in, and keeps those folders in `outpost` on it; accounts and settings
+   stay in the data folder. exFAT, FAT32, NTFS, ext4, XFS and Btrfs work;
+   the disk the Pi starts from is not offered. Without a drive plugged in
+   there is no question: an admin can move the data to a drive later in
+   the web app. Linux only; see
    [Storage and SSD](02-storage.md#a-drive-at-install).
 2. **Which modules?** A checkbox list: Maps, Library, Network. If
    [Ollama](../03-modules/18-assistant.md) is installed on the Pi, it
    also asks whether to use it for the Assistant.
    Files, Board, Supplies, Notes and Missions are always included, like
    System, Logs, Info, Settings, Config, Backup, Diagnostics, Users and Sync.
-3. **Where should Outpost keep its data?** One folder for everything,
-   `~/outpost/data` by default. Maps and books can take hundreds of GB: if
-   you have an SSD, answer with a folder on it, for example
-   `/mnt/ssd/outpost`. See [Storage and SSD](02-storage.md).
-4. **Module questions**, only for the modules that need them: for Network,
-   whether to install its small host helper.
-5. **SSH** (first install only): whether to turn on SSH, so you can log in
-   to the Pi from another computer (see [SSH](#ssh)).
+3. **SSH** (first install only, when SSH is off): whether to turn it on,
+   so you can log in to the Pi from another computer (see [SSH](#ssh)).
+4. **One confirmation for what needs root.** The installer lists what it
+   would set up as root, for example the Network module's helpers, the
+   SSH switch, the drive choice in the web app and the start at boot, and
+   asks once. Answer yes and it asks for your sudo password once (or not
+   at all, if sudo already has it) and sets up all of them. Answer no and
+   it prints the command for each one, to run later.
 
-Everything else uses defaults: port `8080`, every device on the network
-may open Outpost. `./install.sh --advanced` asks for those too (see [Options](#options)).
+Everything else uses defaults: the data folder (`~/outpost/data`; run
+`./install.sh` again to move it, see [Storage and SSD](02-storage.md)),
+port `8080`, every device on the network may open Outpost, and the
+hotspot stays as it is (admins switch it in the web app, Network > Wi-Fi).
+`./install.sh --advanced` asks for those too (see [Options](#options)).
+
+Before the first question, a first install checks what would make it fail
+later: a 32-bit system (Outpost needs a 64-bit OS), less than about 2 GB
+free, or no connection to the server the images come from (`ghcr.io`).
 
 ## What it does
 
@@ -85,7 +95,8 @@ The installer runs five steps and shows each with a progress line:
    (for voltage readings) and Podman's API socket, and offers SSH.
 2. **Storage.** The external drive from above, mounted.
 3. **Modules.** Your choice from above.
-4. **Data and settings.** The data folder and the module questions.
+4. **Data and settings.** The data folder, the module settings, SSH, and
+   then everything that needs root, after one confirmation.
 5. **Download and start.** Downloads the ready-made container images for
    this version (a few minutes), runs one-off setup (Maps fetches its
    fonts and sprites), makes Outpost **start by itself when the Pi boots**,
@@ -136,9 +147,11 @@ On a first install (and with `--advanced`) the installer asks:
 | On now | Sets up the switch and turns SSH on, now and at every boot. |
 | Off | Nothing. `./manage.sh ssh setup` or `./manage.sh ssh on` later. |
 
-`--ssh` turns it on without asking; `--yes` never asks. Setting up the
-switch installs the OpenSSH server if it is missing (that needs internet
-once) and asks for your sudo password. From the Pi's terminal:
+When SSH is on already (you are probably installing over it), there is no
+question: the installer sets up the switch. `--ssh` turns it on without
+asking; `--yes` never asks. Setting up the switch installs the OpenSSH
+server if it is missing (that needs internet once); it is part of the one
+confirmation for what needs root. From the Pi's terminal:
 
 ```sh
 ./manage.sh ssh status   # on or off, how to log in, switchable in the app?

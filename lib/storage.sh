@@ -224,7 +224,7 @@ drive_markers() {
 # storage_configure - the data folders of everything installed: one question
 # (or one per folder with INSTALL_ADVANCED=true), moving existing data.
 storage_configure() {
-  local old_root new_root old_large new_large var cur expected new large old_base new_base
+  local old_root new_root old_large new_large var cur expected new large old_base new_base err
   local -a vars=()
   read_lines vars active_dir_vars
 
@@ -239,9 +239,21 @@ storage_configure() {
   fi
 
   old_root="$(get_env OUTPOST_DATA_DIR)"
-  old_root="$(abs_path "${old_root:-$(guess_data_root ${vars[@]+"${vars[@]}"})}")"
-  ui_note "Maps and books can take hundreds of GB: an SSD is a good place, e.g. /mnt/ssd/outpost."
-  new_root="$(prompt_dir "Where should Outpost keep its data?" "$old_root")"
+  if [[ -z "$old_root" ]]; then
+    # a first run: the default, without a question (a re-run asks, and is
+    # how the data moves; a USB drive was offered in the step before)
+    old_root="$(abs_path "$(guess_data_root ${vars[@]+"${vars[@]}"})")"
+    if ! err="$(dir_usable "$old_root")"; then
+      log_error "$err"
+      exit 1
+    fi
+    new_root="$(cd "$old_root" && pwd)"
+    log_ok "Data folder: $new_root (run ./install.sh again to move it)"
+  else
+    old_root="$(abs_path "$old_root")"
+    ui_note "Maps and books can take hundreds of GB: an SSD is a good place, e.g. /mnt/ssd/outpost."
+    new_root="$(prompt_dir "Where should Outpost keep its data?" "$old_root")"
+  fi
   set_env OUTPOST_DATA_DIR "$new_root"
   old_large="$(get_env OUTPOST_LARGE_DATA_DIR)"
   [[ -n "$old_large" ]] && old_large="$(abs_path "$old_large")"

@@ -5,8 +5,8 @@ two settings and on the network the Pi is connected to.
 
 ## Settings
 
-`install.sh` asks for these in step 2 on the first run. Later runs show the
-current values and ask whether you want to change them.
+Without asking, `install.sh` uses the defaults below; `./install.sh
+--advanced` asks for both, with the current values as defaults.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -128,7 +128,7 @@ The script creates two NetworkManager connection profiles,
 `preferred-wifi` and `pi-hotspot`. It runs once per boot: if your Wi-Fi
 comes into range later, the Pi stays on the hotspot until the next boot or
 until you start the service again. The
-`./install.sh` (with the Network module) asks whether the hotspot should be
+`./install.sh --advanced` (with the Network module) asks whether the hotspot should be
 on or off, and on which Wi-Fi interface, and `./manage.sh network hotspot on|off` switches it any time. In the web app, admins switch the
 Pi between the hotspot and your Wi-Fi network on the Network screen, which
 writes these settings; see
@@ -157,8 +157,8 @@ Outpost at:
 http://outpost.local:8080
 ```
 
-`./install.sh` offers this with the Network module (it asks for your sudo
-password); `./start.sh` then also prints a `Hotspot:` line with the
+`./install.sh` sets this up with the Network module (in its one
+confirmation for what needs root); `./start.sh` then also prints a `Hotspot:` line with the
 address. To set it up yourself, or to pick another name:
 
 ```sh

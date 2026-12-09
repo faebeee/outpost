@@ -87,7 +87,7 @@ core returns.
   profile from `/etc/hotspot-fallback.env` if needed), or brings up an
   existing profile when that is not installed. Off takes the profile
   down; NetworkManager then joins the preferred Wi-Fi by itself if it is
-  in range. The request may name the interface, `on wlan1` (install.sh
+  in range. The request may name the interface, `on wlan1` (`install.sh --advanced`
   asks for it): the helper accepts only a Wi-Fi device NetworkManager
   knows, starts the hotspot there (`hotspot-fallback.sh --hotspot --iface`,
   moving it from another interface) and saves it as `WIFI_IFACE` in
@@ -119,8 +119,10 @@ with the dnsmasq lease files.
 | `NETWORK_IFACE` | empty | Hotspot interface. Empty: the first Wi-Fi interface in access-point mode. |
 | `NETWORK_LEASES_PATH` | `/var/lib/NetworkManager` | Folder with the DHCP lease files, mounted read-only. |
 
-`./install.sh` asks for the data folder and offers to install the host
-helper (sudo). Moving the data folder re-points it.
+`./install.sh` sets up the host helpers (blocking and the hotspot switch,
+the hotspot name) in its one confirmation for what needs root (sudo).
+Moving the data folder re-points them. It asks about the hotspot itself
+only with `--advanced`; otherwise admins choose in the web app.
 
 ## Commands
 

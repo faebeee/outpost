@@ -11,7 +11,11 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- The installer asks for your sudo password at most once. What needs root (the Network helpers, the SSH switch, the drive choice in the web app, the start at boot) is listed at the end of the questions and set up after one confirmation; answer no and it prints the command for each to run later.
+- Fewer questions on a first install: the drive question only appears when a USB drive is plugged in (and is one question instead of two), the data folder takes its default (re-run `./install.sh` to move it), the drive helper is set up without asking, and the Wi-Fi hotspot is left as it is (switch it in the web app, Network > Wi-Fi, or ask with `./install.sh --advanced`).
+- A first install checks before its questions whether it can finish: a 64-bit system, about 2 GB free, and a connection to the server the images come from.
+- On a Raspberry Pi, the installer adds your account to the group of the firmware device itself (after the confirmation), so voltage and throttle readings work after the next restart.
 
 ## 0.19.0 (2026-12-09)
 
