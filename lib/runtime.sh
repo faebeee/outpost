@@ -95,7 +95,8 @@ fetch_verified() {
   fi
   runtime_offline "downloading $url" && return 1
   rm -f "$file.part"
-  if ! curl -fsSL --retry 3 --connect-timeout 20 -o "$file.part" "$url"; then
+  # (with pauses: download servers rate limit, 429)
+  if ! curl -fsSL --retry 5 --retry-delay 10 --connect-timeout 20 -o "$file.part" "$url"; then
     rm -f "$file.part"
     log_error "Could not download $url"
     return 1

@@ -117,6 +117,15 @@ if [[ -z "$REPO" ]]; then
   [[ "$REPO" == https://* ]] || REPO="$DEFAULT_REPO"
 fi
 VERSION="$(src_git show "$COMMIT:package.json" | sed -n 's/^  "version": "\([^"]*\)".*/\1/p' | head -n 1)"
+# the image's own release tag goes into its clone: it must be the signed
+# (annotated) tag, as published. A lightweight copy (actions/checkout makes
+# one for the tag a run is for) breaks the device's first update: its fetch
+# refuses to replace the tag, and update.sh can't check the signature.
+if [[ -n "$VERSION" && "$(src_git rev-parse -q --verify "refs/tags/v$VERSION^{commit}" 2>/dev/null)" == "$COMMIT" \
+  && "$(src_git cat-file -t "refs/tags/v$VERSION")" != tag ]]; then
+  log_error "Tag v$VERSION is lightweight here, not the signed tag: git fetch --force --tags origin, then build again."
+  exit 1
+fi
 NAME="outpost-os-${VERSION:-dev}-${COMMIT:0:7}-arm64"
 log_info "Building $NAME (commit ${COMMIT:0:7}, updates from $REPO)"
 
@@ -131,7 +140,7 @@ fetch_cached() {
   fi
   log_info "Downloading $url"
   rm -f "$file.part"
-  curl -fL --retry 3 --connect-timeout 20 -o "$file.part" "$url"
+  curl -fL --retry 5 --retry-delay 10 --connect-timeout 20 -o "$file.part" "$url"
   if [[ "$(sha256_file "$file.part")" != "$want" ]]; then
     rm -f "$file.part"
     log_error "Checksum mismatch for $url: not used."

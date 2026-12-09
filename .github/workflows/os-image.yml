@@ -44,6 +44,22 @@ jobs:
           persist-credentials: false
           # the whole history and the tags: the image's clone runs update.sh
           fetch-depth: 0
+      - name: Release tags as published
+        run: |
+          # checkout fetches the tag a run is for as a lightweight tag (no
+          # signature): fetch every tag again as the repository has it, or
+          # the image's clone keeps that copy and its first update's fetch
+          # refuses to replace it
+          git fetch --quiet --force --tags origin
+      # the base image, the map fonts, Node and the tools, kept between
+      # builds (each checked against image.lock / tools.lock when used):
+      # a release's build doesn't depend on download.kiwix.org and the
+      # other servers answering (they rate limit: 429)
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: image/.cache
+          # no restore-keys: a new lock starts a new cache, without the old files
+          key: os-image-cache-${{ hashFiles('image/image.lock', 'tools.lock') }}
       - name: Tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fdisk e2fsprogs xz-utils udev
       - name: Build the image

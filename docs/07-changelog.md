@@ -11,7 +11,9 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+- Action needed: on a Pi set up from an Outpost OS image up to 0.18.1, updating stopped with "Could not reach the git remote (no internet?)" although the Pi was online: the image carried its own version's release tag without its signature, and the update refused to replace it. Run `sudo -u outpost git -C /home/outpost/outpost fetch --tags --force` on the Pi once, then `sudo outpost update`. Newer versions take the repository's tags by themselves, say what git answered when a fetch fails, and newer images carry the signed tag.
+- The Outpost OS image is built again: 0.18.1's image build stopped when the download server of the Library's tools refused too many requests. The image build keeps its downloads between releases now, and downloads wait longer between attempts.
 
 ## 0.18.1 (2026-12-09)
 

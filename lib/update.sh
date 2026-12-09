@@ -44,9 +44,15 @@ latest_release() {
 # set TARGET (the newest release tag, empty without one) and BEHIND / AHEAD
 # (commits of the release we don't have, and ours it doesn't have).
 fetch_upstream() {
+  local out
   log_info "Checking for a new release..."
-  if ! git -C "$ROOT_DIR" fetch --quiet --tags; then
-    log_error "Could not reach the git remote (no internet?)."
+  # --force: the remote's tags win over a local one of the same name (an
+  # Outpost OS image up to 0.18.1 carries its own version's tag without
+  # its signature, which a plain fetch refuses to replace). Safe: a release
+  # is only installed after verify_release checked the fetched tag.
+  if ! out="$(git -C "$ROOT_DIR" fetch --quiet --tags --force 2>&1)"; then
+    log_error "Could not fetch the releases from the git remote:"
+    printf '%s\n' "$out" | tail -n 5 | sed 's/^/  /' >&2
     return 1
   fi
   TARGET="$(latest_release)"

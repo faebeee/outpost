@@ -142,6 +142,22 @@ hotspot-fallback.service`. A Pi set up from an older image needs
 `host/hotspot-pi/hotspot-fallback.env.example` there and fill it in (see
 [Network and hotspot](../02-installation/03-network-and-hotspot.md)).
 
+## An update says "Could not reach the git remote"
+
+On a Pi set up from an Outpost OS image up to 0.18.1, `sudo outpost update`
+(and the update from the web app) can stop with *Could not reach the git
+remote (no internet?)* although the Pi is online. The image carries its
+own version's release tag without its signature, and the fetch refuses to
+replace it. Bring the tags in line with the repository once, on the Pi:
+
+```bash
+sudo -u outpost git -C /home/outpost/outpost fetch --tags --force
+sudo outpost update
+```
+
+Newer versions do this by themselves (and say what git answered when a
+fetch really fails), and newer images carry the signed tag.
+
 ## The installer builds the images instead of downloading them
 
 **Cause:** there are no ready-made images for this exact version: the
