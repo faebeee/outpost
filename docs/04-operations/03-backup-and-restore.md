@@ -11,6 +11,7 @@ to make one, how to restore it, and how to copy the data by hand.
 |---|---|---|
 | Settings | `.env` in the project folder | Partly: `install.sh` asks again, but ports and module settings are lost. Small, always back it up. |
 | Places on the map | `CORE_DATA_DIR` (`places.json`) | **No.** Places you saved yourself. (Before this version: `MAPS_DATA_DIR/offline-maps.db`, moved by core at its first start and kept as `offline-maps.db.migrated`.) |
+| Planned routes | `CORE_DATA_DIR` (`routes.json`) | **No.** Routes drawn on the map. |
 | Shared files | `FILES_DATA_DIR` | **No.** Whatever people uploaded. Plain files and folders: copy them as they are. |
 | Accounts | `CORE_DATA_DIR` (`users.json`) | **No.** User names, roles and password hashes. Without it Outpost asks for a new admin account, and everyone else needs a new account. |
 | Logins | `CORE_DATA_DIR` (`sessions.json`, `cli.token`) | Not needed: without them everyone logs in again; core writes a new `cli.token` at every start. |

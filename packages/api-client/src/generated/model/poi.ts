@@ -5,12 +5,15 @@
  * The API of Outpost: one domain per feature, under /api/<domain>/.
  * OpenAPI spec version: 1
  */
+import type { PoiKind } from './poiKind';
 
 export interface Poi {
   id: string;
   name: string;
-  /** a single emoji, rendered as the map marker */
+  /** a single emoji (kept for older outposts; the web app shows the kind's icon) */
   emoji: string;
+  /** what the place is: its marker's icon */
+  kind: PoiKind;
   lat: number;
   lon: number;
   createdAt: string;

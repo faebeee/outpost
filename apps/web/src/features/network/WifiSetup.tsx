@@ -19,8 +19,8 @@ type Mode = "hotspot" | "wifi";
 /**
  * The Wi-Fi settings on the Network screen (admins: the whole module is
  * theirs): hotspot or a Wi-Fi network, and the hotspot's password. The
- * Outpost OS image starts with an open hotspot; Home's "First steps" lead
- * here until a choice applied and the hotspot has a password.
+ * Outpost OS image starts with an open hotspot; Home's "Needs a look" warns
+ * admins and links here until it has a password.
  */
 export function WifiCard() {
   const t = useT(wifiSetupMessages);
@@ -46,6 +46,11 @@ export function WifiCard() {
           <Rich text={t("noFallbackBody")} />
         </Banner>
       )}
+      {s?.helper && s.hotspotMode && s.hotspotOpen && (
+        <Banner tone="cau" title={t("openTitle")}>
+          {t("openBody", { ssid: s.hotspotSsid ?? "Outpost" })}
+        </Banner>
+      )}
       {s?.helper && s.hotspotMode && <WifiForm initial={s} />}
     </article>
   );
@@ -63,7 +68,7 @@ function initialChoice(s: WifiSetupState) {
   const first = names[0] ?? "";
   // the first that can run a hotspot (a USB stick often can't)
   const firstAp = s.interfaces.find((i) => i.ap !== false)?.name ?? first;
-  const mode: Mode = s.hotspotMode === "fallback" && !!s.joinSsid && !s.pending ? "wifi" : "hotspot";
+  const mode: Mode = s.hotspotMode === "fallback" && !!s.joinSsid ? "wifi" : "hotspot";
   const hotspotIface = (mode === "hotspot" ? s.hotspotInterface : null) ?? hotspotNow ?? firstAp;
   const other = names.find((n) => n !== hotspotIface) ?? "";
   return {

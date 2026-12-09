@@ -52,6 +52,10 @@ class Outpost {
         NODE_ENV: 'production',
         CORE_UPDATE_CHECK: 'false',
         SYNC_DISCOVERY: 'false',
+        // Maps installed, for the places and routes that travel with it (no regions needed)
+        MODULES: 'maps',
+        MAPS_PATH: join(this.dir, 'maps'),
+        MAPS_ASSETS_PATH: join(this.dir, 'maps-assets'),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -142,8 +146,27 @@ describe('two outposts sync over pinned HTTPS', { timeout: 120_000 }, () => {
     const titles = async (o: Outpost) => JSON.stringify(await o.api('GET', '/api/board/posts'));
     assert.match(await titles(b), /Water at the bridge is safe/);
 
-    // the other way: A pins B's certificate before its first request
+    // a planned route (and a place) travel with the maps dataset
+    const route = await a.api<{ id: string }>('POST', '/api/maps/routes', { name: 'To the well', travel: 'foot', points: [[7.44, 46.95], [7.45, 46.96], [7.46, 46.95]] });
+    await a.api('POST', '/api/maps/pois', { name: 'Well', emoji: '📍', kind: 'water', lat: 46.95, lon: 7.46 });
+    const both = (send: boolean, receive: boolean) => ({ profile: { board: { send, receive, items: null }, maps: { send, receive, items: null } } });
+    await a.api('PUT', `/api/sync/peers/${peerB.id}/profile`, both(true, true));
+    await b.api('PUT', `/api/sync/peers/${peerA.id}/profile`, both(true, true));
+    const maps = await syncNow(b, peerA.id);
+    assert.ok(maps.ok, maps.error ?? '');
+    type RouteView = { id: string; name: string; points: number[][]; createdBy: string | null; originName: string | null };
+    const onB = (await b.api<{ routes: RouteView[] }>('GET', '/api/maps/routes')).routes;
+    assert.deepEqual(onB.map((r) => [r.id, r.name, r.points.length, r.createdBy]), [[route.id, 'To the well', 3, null]]);
+    assert.ok(onB[0].originName, 'B knows the route comes from A');
+    assert.match(JSON.stringify(await b.api('GET', '/api/maps/pois')), /"kind":"water"/);
+    // B renames it, A gets the change (and pins B's certificate before its first request)
     assert.equal(a.pinnedCa(peerB.id), undefined);
+    await b.api('PATCH', `/api/maps/routes/${route.id}`, { name: 'To the north well' });
+    const routeBack = await syncNow(a, peerB.id);
+    assert.ok(routeBack.ok, routeBack.error ?? '');
+    assert.equal((await a.api<{ routes: RouteView[] }>('GET', '/api/maps/routes')).routes[0].name, 'To the north well');
+
+    // a board post the other way
     await b.api('POST', '/api/board/posts', { kind: 'need', title: 'Need batteries' });
     const back = await syncNow(a, peerB.id);
     assert.ok(back.ok, back.error ?? '');

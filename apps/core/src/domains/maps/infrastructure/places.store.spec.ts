@@ -110,3 +110,32 @@ test(`at most ${MAX_PLACES} places: a sync beyond it is skipped, a new one refus
   const saved = JSON.parse(readFileSync(join(process.env.DATA_DIR!, 'places.json'), 'utf8')) as { places: unknown[] };
   assert.equal(saved.places.length, MAX_PLACES);
 });
+
+test('kinds: default place, checked, synced; an older outpost without kinds keeps ours, an unknown one becomes place', async () => {
+  const a = store(A, 'A');
+  const b = store(B, 'B');
+  const plain = await a.create({ name: 'Plain', emoji: '📍', lat: 1, lon: 1 });
+  assert.equal(plain.kind, 'place');
+  const p = await a.create({ name: 'Clinic', emoji: '📍', kind: 'medical', lat: 2, lon: 2 });
+  assert.equal(p.kind, 'medical');
+  await assert.rejects(a.create({ name: 'x', emoji: '📍', kind: 'castle' as never, lat: 0, lon: 0 }), /kind must be one of/);
+  assert.equal((await a.update(plain.id, { kind: 'danger' })).kind, 'danger');
+  assert.equal((await a.update(plain.id, { name: 'Rockfall' })).kind, 'danger');
+
+  const c = a.changes(0, null);
+  await b.applyRemote(c.pois, c.tombstones);
+  assert.equal(b.get(p.id)?.kind, 'medical');
+
+  // an older outpost renames it and sends no kind: the kind stays
+  await b.update(p.id, { name: 'Field hospital' });
+  const old = b.changes(0, null).pois.map(({ kind: _kind, ...rest }) => rest);
+  assert.equal((await a.applyRemote(old, [])).updated, 1);
+  assert.equal(a.get(p.id)?.name, 'Field hospital');
+  assert.equal(a.get(p.id)?.kind, 'medical');
+
+  // a newer outpost's kind this version doesn't know
+  await b.update(p.id, { name: 'Clinic 2' });
+  const newer = b.changes(0, null).pois.map((x) => ({ ...x, kind: 'volcano' }));
+  await a.applyRemote(newer, []);
+  assert.equal(a.get(p.id)?.kind, 'place');
+});

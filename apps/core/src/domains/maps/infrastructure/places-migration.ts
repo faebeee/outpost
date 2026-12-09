@@ -50,6 +50,7 @@ export async function migrateLegacyPlaces(dbPath: string, target: JsonFile<Parti
     id: str(r.id),
     name: str(r.name),
     emoji: str(r.emoji),
+    kind: 'place',
     lat: Number(r.lat),
     lon: Number(r.lon),
     createdAt: sqliteTime(r.created_at),

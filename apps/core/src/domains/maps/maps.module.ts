@@ -14,12 +14,13 @@ import { PartialStore } from './infrastructure/partial.store';
 import { PlacesStore } from './infrastructure/places.store';
 import { PmtilesService } from './infrastructure/pmtiles.service';
 import { RegistryService } from './infrastructure/registry.service';
+import { RoutesStore } from './infrastructure/routes.store';
 import { MapsEvents } from './maps.events';
 
 /**
  * Domain "maps": offline vector maps, served by core itself (no container):
  * regions in MAPS_DATA_DIR, fonts and sprites in MAPS_ASSETS_DIR, the places
- * on the map in CORE_DATA_DIR/places.json, downloads with the pmtiles tool
+ * on the map in CORE_DATA_DIR/places.json, planned routes in routes.json, downloads with the pmtiles tool
  * from core's image. SystemModule: the internet check (the first setup).
  * Domain sync uses the registry, the places and the imports.
  */
@@ -33,6 +34,7 @@ import { MapsEvents } from './maps.events';
     PmtilesService,
     PartialStore,
     PlacesStore,
+    RoutesStore,
     JobsService,
     RegionSearchService,
     PlanetBuildService,
@@ -42,6 +44,6 @@ import { MapsEvents } from './maps.events';
     StyleService,
     MapsEvents,
   ],
-  exports: [RegistryService, PlacesStore, ImportService, JobsService],
+  exports: [RegistryService, PlacesStore, RoutesStore, ImportService, JobsService],
 })
 export class MapsModule {}

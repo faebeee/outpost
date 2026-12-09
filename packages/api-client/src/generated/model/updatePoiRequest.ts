@@ -5,6 +5,7 @@
  * The API of Outpost: one domain per feature, under /api/<domain>/.
  * OpenAPI spec version: 1
  */
+import type { UpdatePoiRequestKind } from './updatePoiRequestKind';
 
 export interface UpdatePoiRequest {
   /**
@@ -17,6 +18,7 @@ export interface UpdatePoiRequest {
      * @maxLength 8
      */
   emoji?: string;
+  kind?: UpdatePoiRequestKind;
   lat?: number;
   lon?: number;
 }

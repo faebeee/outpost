@@ -122,8 +122,7 @@ first start), `xz`.
    hotspot (`HOTSPOT_OPEN=yes`) with the Network module, whose Wi-Fi
    settings then require a password, else a random one; `WIFI_SSID` is kept there
    but not joined), the hotspot name and captive portal. With
-   the Network module it marks the Wi-Fi as not set up yet
-   (`/var/lib/outpost-network/setup.pending`) and notes the networks
+   the Network module it notes the networks
    nearby while the radio still can (`/var/lib/outpost-network/networks`);
    then `hotspot-fallback.service` opens the hotspot, whatever Wi-Fi the
    Pi knows. So the hotspot is there while the install runs, and also when
@@ -145,15 +144,13 @@ first start), `xz`.
    enables `outpost.service` and starts core. Core creates this device's
    accounts file, certificate authority and instance id. Then,
    as root, the Network guard, which reports the interfaces and networks
-   (`hotspot.json`). In the browser, after the admin account, Home's
-   first steps (`SetupChecklist`, step `wifi` from `/api/dashboard/setup`:
-   done once `setup.pending` is gone and the hotspot has a password) lead
-   to the Network screen's Wi-Fi card (`WifiCard`,
+   (`hotspot.json`). The Wi-Fi is not part of the first setup: while
+   the hotspot is open, Home's attention list warns admins
+   (`network.hotspotOpen`) and links to the Network screen's Wi-Fi card (`WifiCard`,
    `apps/web/src/features/network/WifiSetup.tsx`), which sends the mode
    and the hotspot password to `/api/network/wifi-setup`; core writes `wifi-setup.request` and `hotspot.request` ("wifi"), and
    root's `outpost-network-hotspot.sh` writes the fallback config, runs
-   `hotspot-fallback.sh --apply`, and either removes `setup.pending` or
-   puts the previous config back.
+   `hotspot-fallback.sh --apply`, or puts the previous config back.
 8. The passwords are removed from `outpost.conf`; `outpost-setup.txt` (boot
    partition) and `/etc/issue.d/outpost.issue` (before the console login)
    say where to open Outpost and how to join the hotspot (open, or its

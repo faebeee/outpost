@@ -12,11 +12,12 @@ import { SharedFolder } from '../../files/infrastructure/shared-folder';
 import { ContentDir, ZIM_FILE_PATTERN } from '../../library/infrastructure/content-dir';
 import { assertMapsInstalled } from '../../maps/api/maps-installed.guard';
 import { PlacesStore } from '../../maps/infrastructure/places.store';
+import { RoutesStore } from '../../maps/infrastructure/routes.store';
 import { RegistryService } from '../../maps/infrastructure/registry.service';
 import { ModulesService } from '../../../platform/modules/modules.service';
 import { SuppliesStore } from '../../supplies/infrastructure/supplies.store';
 import { DATASETS, type Dataset, type SyncProfile } from '../domain/sync.dto';
-import { WIRE_VERSION, type BookWire, type FileEntryWire, type Offered, type PoiChangesWire, type RegionWire, type SuppliesSnapshot } from '../domain/wire';
+import { WIRE_FEATURES, WIRE_VERSION, type BookWire, type FileEntryWire, type Offered, type PoiChangesWire, type RouteChangesWire, type RegionWire, type SuppliesSnapshot } from '../domain/wire';
 import { FilesIndex, inFolders } from '../infrastructure/files-index';
 
 const REGION_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -37,6 +38,7 @@ export class SenderService {
     private readonly filesIndex: FilesIndex,
     private readonly regionRegistry: RegistryService,
     private readonly places: PlacesStore,
+    private readonly routes: RoutesStore,
     private readonly modules: ModulesService,
     private readonly content: ContentDir,
     private readonly notes: NotesStore,
@@ -45,7 +47,7 @@ export class SenderService {
 
   /** From a peer's profile (send side), or every dataset in DATASETS (a bundle without peer). */
   offered(profile: SyncProfile | null, datasets: readonly Dataset[] = DATASETS): Offered {
-    const out: Offered = { instance: { id: this.instance.id, name: this.instance.name }, version: WIRE_VERSION, datasets: {} };
+    const out: Offered = { instance: { id: this.instance.id, name: this.instance.name }, version: WIRE_VERSION, datasets: {}, features: [...WIRE_FEATURES] };
     for (const d of DATASETS) {
       if (profile) {
         if (profile[d].send) out.datasets[d] = { items: d === 'supplies' ? null : profile[d].items };
@@ -116,6 +118,14 @@ export class SenderService {
     const boxes = items ? (await this.regions(o)).map((r) => r.bbox as [number, number, number, number]) : null;
     if (boxes && !boxes.length) return { pois: [], tombstones: [], next: since, more: false };
     return this.places.changes(Math.max(0, since), boxes);
+  }
+
+  /** The planned routes changed after SINCE: all of them when every region is shared, else those touching a shared region. */
+  async routeChanges(o: Offered, since: number): Promise<RouteChangesWire> {
+    const { items } = this.need(o, 'maps');
+    const boxes = items ? (await this.regions(o)).map((r) => r.bbox as [number, number, number, number]) : null;
+    if (boxes && !boxes.length) return { routes: [], tombstones: [], next: since, more: false };
+    return this.routes.changes(Math.max(0, since), boxes);
   }
 
   /** A region's .pmtiles file. */

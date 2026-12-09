@@ -11,8 +11,13 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+- Maps: plan routes. In the new ROUTES tab, draw a route point by point on the map, give it a name, how it is travelled and a note; the panel shows its length, each leg's distance and bearing, and a rough travel time. Every account sees the routes and may change them; whoever drew one (or an admin) deletes it. Export a route as GPX for a phone or GPS device. Routes travel to paired outposts with the maps (both devices need this version).
+- Maps: every saved place has a kind: Camp / shelter, Meeting point, Medical, Water, Supplies, Power, Radio / comms, Landing zone, Danger, Blocked route, or a plain Place. Pick it in the place's dialog; the markers, the PLACES list and Home's map show its icon, and the overall search finds places by their kind. Existing places become plain places.
+
 ### Changed
-- The Wi-Fi setup no longer takes over the screen right after the admin account is created. It is the first item of Home's **First steps** instead: **Set up the Wi-Fi and the hotspot password** opens the Wi-Fi card on the Network screen. On the Outpost OS image, do it first: the hotspot stays open until it has a password.
+- Maps: saved places no longer move when dragged on the map, so panning can't move one by accident. To move a place, open it: its dialog has a small map where you drag the marker or tap the new position, then save.
+- The Wi-Fi is no longer part of the first setup: it is neither a full screen after the admin account nor one of Home's **First steps**. Set the hotspot's password and the Wi-Fi to join on the Network screen's **Wi-Fi** card once Outpost runs. While the hotspot is open (the Outpost OS image starts it without a password), Home shows admins `The hotspot is open` under **Needs a look**, which leads there.
 
 ## 0.15.1 (2026-12-08)
 

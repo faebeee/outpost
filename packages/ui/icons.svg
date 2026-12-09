@@ -51,6 +51,13 @@
     <symbol id="pulse" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M2 12h5l2.5-6 5 12 2.5-6h5"/></g></symbol>
     <symbol id="power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 2L5 13h6l-1 9 8-11h-6z"/></g></symbol>
 
+    <!-- kinds of places on the map -->
+    <symbol id="tent" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 20L12 4l9 16z"/><path d="M12 13l-3.5 7M12 13l3.5 7"/></g></symbol>
+    <symbol id="medical" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></g></symbol>
+    <symbol id="water" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/></g></symbol>
+    <symbol id="landing" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9 8v8M15 8v8M9 12h6"/></g></symbol>
+    <symbol id="blocked" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></g></symbol>
+
     <!-- status shapes: fixed, never swap (DESIGN.md section 5) -->
     <symbol id="info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></g></symbol>
     <symbol id="ok" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12.5l5 5L20 6.5"/></g></symbol>

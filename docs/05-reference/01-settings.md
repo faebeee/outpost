@@ -67,12 +67,13 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `CORE_UPDATE_CHECK_HOURS` | `24` | How often the update check runs, in hours (minimum 1). |
 | `CORE_UPDATE_CHECK_URL` | empty | Another GitHub `/releases/latest` URL, for a fork or a mirror. Empty: the outpost repository. |
 | `CORE_UPDATE_INSTALL` | `true` | Admins may install a new release from the web app and the TUI (the Pi runs `./update.sh --yes` through a systemd user unit; without containers core starts it itself, so a Mac works too). `false`: only `./update.sh` on the Pi. Re-run `./install.sh` after changing it. See [Updating](../04-operations/02-updating.md#from-the-web-app). |
-| `SYNC_TOMBSTONE_DAYS` | `180` | [Sync](../03-modules/15-sync.md): how long a deleted board post, note, mission or place is remembered, so a sync doesn't bring it back. At most 20000 per kind are kept; past that the oldest go first. |
+| `SYNC_TOMBSTONE_DAYS` | `180` | [Sync](../03-modules/15-sync.md): how long a deleted board post, note, mission, place or planned route is remembered, so a sync doesn't bring it back. At most 20000 per kind are kept; past that the oldest go first. |
 | `SYNC_DISCOVERY` | `true` | [Sync](../03-modules/15-sync.md): announce this outpost on the local networks (multicast DNS, UDP 5353) and list the others to pair with. `false`: neither. |
 | `SYNC_AUTO_MINUTES` | `15` | [Sync](../03-modules/15-sync.md): with automatic sync on for a device, how often the two sync again while they stay in reach. |
 | `NOTES_MAX_MB` | `32` | The most all [notes](../03-modules/16-notes.md) may take together, in MB (minimum 1). Past it, new and longer notes are refused until old ones are deleted or shortened. |
 | `MISSIONS_MAX_MB` | `32` | The same for all [missions](../03-modules/17-missions.md) together. |
 | `PLACES_MAX_MB` | `16` | The most all places saved on the map may take together, in MB (`CORE_DATA_DIR/places.json`). Past it, new places are refused until old ones are deleted. |
+| `ROUTES_MAX_MB` | `16` | The same for all planned routes on the map (`CORE_DATA_DIR/routes.json`). At most 2000 routes of up to 500 points each. |
 | `OUTPOST_RUNTIME` | `containers` | `containers`: Outpost runs in Podman. `processes`: without containers, core runs as a plain program with its own Node.js (see [Install](../02-installation/01-install.md#without-containers)). Set by `./install.sh --processes` or `--containers`. |
 | `PODMAN_GRAPH_ROOT` | empty | Podman's storage root on the host; its `db.sql` lists the containers. Empty: core searches the default locations. Detected. |
 | `PODMAN_SOCKET` | empty | Host path of the Podman API socket, used to start and stop modules. Detected. |

@@ -7,7 +7,7 @@ import type { Readable } from 'node:stream';
 import type { BoardChanges } from '../../board/infrastructure/board.store';
 import type { MissionChanges } from '../../missions/infrastructure/missions.store';
 import type { NoteChanges } from '../../notes/infrastructure/notes.store';
-import type { BookWire, BundleManifest, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
+import type { BookWire, BundleManifest, FileEntryWire, Offered, PoiChangesWire, RegionWire, RouteChangesWire, SuppliesSnapshot } from '../domain/wire';
 import { WIRE_VERSION } from '../domain/wire';
 import { secureBase } from '../infrastructure/peer-url';
 import { blobSignature, safeEqualHex, sign } from '../infrastructure/peer-auth';
@@ -64,6 +64,8 @@ export interface Source {
   regions(): Promise<RegionWire[]>;
   /** places added on the map, changed after SINCE (a bundle: all of them) */
   poiChanges(since: number): Promise<PoiChangesWire>;
+  /** planned routes, changed after SINCE (a bundle: all of them; nothing from an outpost without them) */
+  routeChanges(since: number): Promise<RouteChangesWire>;
   books(): Promise<BookWire[]>;
   /** A URL this instance's maps or knowledge container downloads the file from. */
   blobUrl(kind: 'maps' | 'library', name: string): string;
@@ -123,6 +125,12 @@ export class PeerSource implements Source {
   async poiChanges(since: number) {
     const c = await this.client.json<PoiChangesWire>(this.peer, `/api/sync/peer/pois?since=${Math.max(0, Math.floor(since))}`);
     return checkPage(this.peer.name, 'places', c, ['pois', 'tombstones'], MAX_PAGE_ITEMS);
+  }
+  async routeChanges(since: number) {
+    // an outpost from before planned routes has no peer/routes
+    if (!this.offered.features?.includes('routes')) return { routes: [], tombstones: [], next: since, more: false };
+    const c = await this.client.json<RouteChangesWire>(this.peer, `/api/sync/peer/routes?since=${Math.max(0, Math.floor(since))}`);
+    return checkPage(this.peer.name, 'routes', c, ['routes', 'tombstones'], MAX_PAGE_ITEMS);
   }
   books() {
     return this.client.json<BookWire[]>(this.peer, '/api/sync/peer/books');
@@ -211,7 +219,7 @@ export class BundleSource implements Source {
     return new BundleSource(dir, m, verified, warnings, staging);
   }
 
-  private async records<T>(name: 'board' | 'supplies' | 'pois' | 'notes' | 'missions'): Promise<T> {
+  private async records<T>(name: 'board' | 'supplies' | 'pois' | 'routes' | 'notes' | 'missions'): Promise<T> {
     const path = inside(this.dir, 'records', `${name}.json`);
     const st = await stat(path).catch(() => null);
     if (st && st.size > MAX_RECORD_BYTES) throw new BadRequestException(`The bundle's ${name} records are too large.`);
@@ -252,6 +260,12 @@ export class BundleSource implements Source {
     if (!this.manifest.records.pois) return { pois: [], tombstones: [], next: 0, more: false };
     const r = checkPage('The bundle', 'places', await this.records<{ pois?: unknown[]; tombstones?: unknown[] }>('pois'), ['pois', 'tombstones'], MAX_BUNDLE_ITEMS);
     return { pois: (r.pois ?? []) as PoiChangesWire['pois'], tombstones: (r.tombstones ?? []) as PoiChangesWire['tombstones'], next: 0, more: false };
+  }
+  async routeChanges(): Promise<RouteChangesWire> {
+    // bundles from before planned routes have none
+    if (!this.manifest.records.routes) return { routes: [], tombstones: [], next: 0, more: false };
+    const r = checkPage('The bundle', 'routes', await this.records<{ routes?: unknown[]; tombstones?: unknown[] }>('routes'), ['routes', 'tombstones'], MAX_BUNDLE_ITEMS);
+    return { routes: (r.routes ?? []) as RouteChangesWire['routes'], tombstones: (r.tombstones ?? []) as RouteChangesWire['tombstones'], next: 0, more: false };
   }
   async books() {
     return this.manifest.books;

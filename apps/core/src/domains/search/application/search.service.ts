@@ -4,6 +4,7 @@ import { ModulesService } from '../../../platform/modules/modules.service';
 import { BoardStore } from '../../board/infrastructure/board.store';
 import { SharedFolder } from '../../files/infrastructure/shared-folder';
 import { KiwixClient } from '../../library/infrastructure/kiwix.client';
+import { PLACE_KIND_NAMES } from '../../maps/domain/maps.model';
 import { PlacesStore } from '../../maps/infrastructure/places.store';
 import { MissionsStore } from '../../missions/infrastructure/missions.store';
 import { NotesStore } from '../../notes/infrastructure/notes.store';
@@ -94,8 +95,10 @@ export class SearchService {
     if (on('maps')) {
       const out: Omit<Scored, 'kind'>[] = [];
       this.places.list().forEach((p, i) => {
-        const s = score(ws, p.name);
-        if (s !== null) out.push({ id: p.id, title: p.name, detail: `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`, score: s, order: i });
+        const what = PLACE_KIND_NAMES[p.kind];
+        const s = score(ws, p.name, p.kind === 'place' ? undefined : what);
+        const at = `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`;
+        if (s !== null) out.push({ id: p.id, title: p.name, detail: p.kind === 'place' ? at : `${what} · ${at}`, score: s, order: i });
       });
       take('place', out);
     }

@@ -1,7 +1,9 @@
 // The maps domain's contract (the API the web app sees). The shapes kept on
 // disk and sent between outposts are in maps.model.ts.
 import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsLatitude, IsLongitude, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsLatitude, IsLongitude, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { PLACE_KINDS, ROUTE_POINTS_MAX, ROUTE_TRAVEL } from './maps.model';
 
 /** GeoJSON Polygon or MultiPolygon. */
 export class GeoPolygon {
@@ -161,8 +163,10 @@ export class CreateDownloadRequest {
 export class Poi {
   id!: string;
   name!: string;
-  /** a single emoji, rendered as the map marker */
+  /** a single emoji (kept for older outposts; the web app shows the kind's icon) */
   emoji!: string;
+  /** what the place is: its marker's icon */
+  kind!: 'place' | 'camp' | 'meeting' | 'medical' | 'water' | 'resource' | 'power' | 'comms' | 'landing' | 'danger' | 'blocked';
   lat!: number;
   lon!: number;
   createdAt!: string;
@@ -180,6 +184,10 @@ export class CreatePoiRequest {
   @IsString()
   @Length(1, 8)
   emoji!: string;
+  /** default: place */
+  @IsOptional()
+  @IsIn(PLACE_KINDS)
+  kind?: 'place' | 'camp' | 'meeting' | 'medical' | 'water' | 'resource' | 'power' | 'comms' | 'landing' | 'danger' | 'blocked';
   @Type(() => Number)
   @IsLatitude()
   lat!: number;
@@ -198,11 +206,83 @@ export class UpdatePoiRequest {
   @Length(1, 8)
   emoji?: string;
   @IsOptional()
+  @IsIn(PLACE_KINDS)
+  kind?: 'place' | 'camp' | 'meeting' | 'medical' | 'water' | 'resource' | 'power' | 'comms' | 'landing' | 'danger' | 'blocked';
+  @IsOptional()
   @IsLatitude()
   lat?: number;
   @IsOptional()
   @IsLongitude()
   lon?: number;
+}
+
+const POINTS_SCHEMA = {
+  type: 'array',
+  description: '[lon, lat] pairs, in order',
+  items: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 },
+} as const;
+
+/** A planned route: a line drawn through points on the map. */
+export class Route {
+  id!: string;
+  name!: string;
+  /** what to know on the way (free text) */
+  note!: string;
+  /** how it is travelled, for the time estimate */
+  travel!: 'foot' | 'bike' | 'car';
+  @ApiProperty(POINTS_SCHEMA)
+  points!: number[][];
+  createdAt!: string;
+  updatedAt!: string;
+  /** the account that drew it here; null: from another outpost (then its name is in originName) */
+  createdBy!: string | null;
+  /** the outpost it comes from, when not this one */
+  originName!: string | null;
+  /** whoever drew it or an admin */
+  canDelete!: boolean;
+}
+
+export class RoutesResponse {
+  routes!: Route[];
+}
+
+export class CreateRouteRequest {
+  @IsString()
+  @Length(1, 80)
+  name!: string;
+  @IsOptional()
+  @IsString()
+  @Length(0, 1000)
+  note?: string;
+  /** default: foot */
+  @IsOptional()
+  @IsIn(ROUTE_TRAVEL)
+  travel?: 'foot' | 'bike' | 'car';
+  @ApiProperty(POINTS_SCHEMA)
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(ROUTE_POINTS_MAX)
+  points!: number[][];
+}
+
+export class UpdateRouteRequest {
+  @IsOptional()
+  @IsString()
+  @Length(1, 80)
+  name?: string;
+  @IsOptional()
+  @IsString()
+  @Length(0, 1000)
+  note?: string;
+  @IsOptional()
+  @IsIn(ROUTE_TRAVEL)
+  travel?: 'foot' | 'bike' | 'car';
+  @ApiProperty({ ...POINTS_SCHEMA, required: false })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(ROUTE_POINTS_MAX)
+  points?: number[][];
 }
 
 export class PmtilesStatus {

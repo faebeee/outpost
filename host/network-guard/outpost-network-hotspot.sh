@@ -16,10 +16,8 @@
 #   off:  takes the hotspot profile down. NetworkManager then joins the
 #         preferred Wi-Fi by itself if it is in range.
 #
-#   wifi: the Wi-Fi settings an admin chose in the browser (the Network
-#         screen, or the Wi-Fi step of the Outpost OS image's first setup,
-#         due while /var/lib/outpost-network/setup.pending exists and
-#         closed once a choice applied): the Wi-Fi country, which interface runs
+#   wifi: the Wi-Fi settings an admin chose on the Network screen (in the
+#         browser or the terminal app): the Wi-Fi country, which interface runs
 #         the hotspot and which joins a Wi-Fi, the hotspot's password
 #         (required while the hotspot is open: the image's first start
 #         opens it without one), from
@@ -28,7 +26,7 @@
 #         /etc/hotspot-fallback.env and applied with hotspot-fallback.sh
 #         --apply; when the Wi-Fi can't be joined, the previous settings
 #         are put back (the hotspot returns) and the error reported.
-#   scan: looks for Wi-Fi networks nearby, for the same step.
+#   scan: looks for Wi-Fi networks nearby, for the same settings.
 #
 # and reports back in <NETWORK_DATA_DIR>/hotspot.json (with the Wi-Fi
 # interfaces, the networks seen and the current Wi-Fi settings).
@@ -81,8 +79,8 @@ REQUEST_FILE="$DATA_DIR/hotspot.request"
 WIFI_REQUEST_FILE="$DATA_DIR/wifi-setup.request"
 STATUS="$DATA_DIR/hotspot.json"
 FALLBACK_ENV="/etc/hotspot-fallback.env"
-# root's own: whether the first setup's Wi-Fi step is due (the browser shows
-# it before anything else), the last networks seen
+# root's own: the last networks seen (setup.pending: left by older images'
+# first start, removed once a choice applied)
 STATE_DIR="/var/lib/outpost-network"
 SETUP_PENDING="$STATE_DIR/setup.pending"
 NETWORKS_CACHE="$STATE_DIR/networks"
@@ -188,11 +186,10 @@ networks() {
     fi
 }
 
-# report_setup - the Wi-Fi part of hotspot.json: the setup step, the
+# report_setup - the Wi-Fi part of hotspot.json: the
 # interfaces, the networks nearby and the current settings (no password)
 report_setup() {
-    local pending=false devs="" nets="" line dev state con sig sec ssid sep="" ap
-    [[ -f "$SETUP_PENDING" ]] && pending=true
+    local devs="" nets="" line dev state con sig sec ssid sep="" ap
     while IFS=: read -r dev state con; do
         [[ -n "$dev" ]] || continue
         case "$(ap_mode "$dev")" in yes) ap=true ;; no) ap=false ;; *) ap=null ;; esac
@@ -209,8 +206,8 @@ report_setup() {
     done <<< "$(networks)"
     local open=false
     [[ -f "$FALLBACK_ENV" && -z "$(fallback_value HOTSPOT_PASSWORD)" ]] && open=true
-    printf '"setup_pending": %s, "hostname": %s, "wifi_devices": [%s], "networks": [%s], "wifi": {"hotspot_iface": %s, "hotspot_mode": %s, "client_iface": %s, "ssid": %s, "country": %s, "hotspot_open": %s}' \
-        "$pending" "$(json_exact "$(hostname)")" "$devs" "$nets" \
+    printf '"hostname": %s, "wifi_devices": [%s], "networks": [%s], "wifi": {"hotspot_iface": %s, "hotspot_mode": %s, "client_iface": %s, "ssid": %s, "country": %s, "hotspot_open": %s}' \
+        "$(json_exact "$(hostname)")" "$devs" "$nets" \
         "$(json_exact "$(fallback_value WIFI_IFACE)")" "$(json_exact "$(fallback_value HOTSPOT_MODE)")" \
         "$(json_exact "$(fallback_value CLIENT_IFACE)")" "$(json_exact "$(fallback_value PREFERRED_SSID)")" \
         "$(json_exact "$(wifi_country)")" "$open"

@@ -27,6 +27,7 @@ import type {
 import type {
   CreateDownloadRequest,
   CreatePoiRequest,
+  CreateRouteRequest,
   Job,
   JobsResponse,
   MapsPlacesParams,
@@ -39,7 +40,10 @@ import type {
   Poi,
   PoisResponse,
   RegionsResponse,
-  UpdatePoiRequest
+  Route,
+  RoutesResponse,
+  UpdatePoiRequest,
+  UpdateRouteRequest
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -1536,6 +1540,316 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getMapsDeletePoiMutationOptions(options), queryClient);
+    }
+    export const getMapsRoutesUrl = () => {
+
+
+
+
+  return `/api/maps/routes`
+}
+
+/**
+ * @summary Every planned route, oldest first.
+ */
+export const mapsRoutes = async ( options?: Parameters<typeof apiFetch>[1]): Promise<RoutesResponse> => {
+
+  return apiFetch<RoutesResponse>(getMapsRoutesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMapsRoutesQueryKey = () => {
+    return [
+    `/api/maps/routes`
+    ] as const;
+    }
+
+
+export const getMapsRoutesQueryOptions = <TData = Awaited<ReturnType<typeof mapsRoutes>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsRoutes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMapsRoutesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof mapsRoutes>>> = ({ signal }) => mapsRoutes({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof mapsRoutes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MapsRoutesQueryResult = NonNullable<Awaited<ReturnType<typeof mapsRoutes>>>
+export type MapsRoutesQueryError = ErrorType<unknown>
+
+
+/** @summary Every planned route, oldest first. */
+export function useMapsRoutes<TData = Awaited<ReturnType<typeof mapsRoutes>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsRoutes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof mapsRoutes>>,
+          TError,
+          Awaited<ReturnType<typeof mapsRoutes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Every planned route, oldest first. */
+export function useMapsRoutes<TData = Awaited<ReturnType<typeof mapsRoutes>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsRoutes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof mapsRoutes>>,
+          TError,
+          Awaited<ReturnType<typeof mapsRoutes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Every planned route, oldest first. */
+export function useMapsRoutes<TData = Awaited<ReturnType<typeof mapsRoutes>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsRoutes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Every planned route, oldest first. */
+export function useMapsRoutes<TData = Awaited<ReturnType<typeof mapsRoutes>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof mapsRoutes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMapsRoutesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getMapsCreateRouteUrl = () => {
+
+
+
+
+  return `/api/maps/routes`
+}
+
+export const mapsCreateRoute = async (createRouteRequest: CreateRouteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Route> => {
+
+  return apiFetch<Route>(getMapsCreateRouteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createRouteRequest)
+  }
+);}
+
+
+
+
+
+export const getMapsCreateRouteMutationKey = () => ['mapsCreateRoute'] as const;
+
+export const getMapsCreateRouteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mapsCreateRoute>>, TError,MapsCreateRouteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof mapsCreateRoute>>, TError,MapsCreateRouteMutationVariables, TContext> => {
+
+const mutationKey = getMapsCreateRouteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof mapsCreateRoute>>, MapsCreateRouteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  mapsCreateRoute(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MapsCreateRouteMutationResult = NonNullable<Awaited<ReturnType<typeof mapsCreateRoute>>>
+    export type MapsCreateRouteMutationBody = CreateRouteRequest
+    export type MapsCreateRouteMutationError = ErrorType<unknown>
+    export type MapsCreateRouteMutationVariables = {data: CreateRouteRequest}
+
+    export const useMapsCreateRoute = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mapsCreateRoute>>, TError,MapsCreateRouteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof mapsCreateRoute>>,
+        TError,
+        MapsCreateRouteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMapsCreateRouteMutationOptions(options), queryClient);
+    }
+    export const getMapsUpdateRouteUrl = (id: string,) => {
+
+
+
+
+  return `/api/maps/routes/${id}`
+}
+
+/**
+ * @summary Every account may change a route (they are planned together).
+ */
+export const mapsUpdateRoute = async (id: string,
+    updateRouteRequest: UpdateRouteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Route> => {
+
+  return apiFetch<Route>(getMapsUpdateRouteUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateRouteRequest)
+  }
+);}
+
+
+
+
+
+export const getMapsUpdateRouteMutationKey = () => ['mapsUpdateRoute'] as const;
+
+export const getMapsUpdateRouteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mapsUpdateRoute>>, TError,MapsUpdateRouteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof mapsUpdateRoute>>, TError,MapsUpdateRouteMutationVariables, TContext> => {
+
+const mutationKey = getMapsUpdateRouteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof mapsUpdateRoute>>, MapsUpdateRouteMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  mapsUpdateRoute(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MapsUpdateRouteMutationResult = NonNullable<Awaited<ReturnType<typeof mapsUpdateRoute>>>
+    export type MapsUpdateRouteMutationBody = UpdateRouteRequest
+    export type MapsUpdateRouteMutationError = ErrorType<unknown>
+    export type MapsUpdateRouteMutationVariables = {id: string;data: UpdateRouteRequest}
+
+    /** @summary Every account may change a route (they are planned together). */
+export const useMapsUpdateRoute = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mapsUpdateRoute>>, TError,MapsUpdateRouteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof mapsUpdateRoute>>,
+        TError,
+        MapsUpdateRouteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMapsUpdateRouteMutationOptions(options), queryClient);
+    }
+    export const getMapsDeleteRouteUrl = (id: string,) => {
+
+
+
+
+  return `/api/maps/routes/${id}`
+}
+
+/**
+ * @summary Whoever drew it or an admin.
+ */
+export const mapsDeleteRoute = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getMapsDeleteRouteUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getMapsDeleteRouteMutationKey = () => ['mapsDeleteRoute'] as const;
+
+export const getMapsDeleteRouteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mapsDeleteRoute>>, TError,MapsDeleteRouteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof mapsDeleteRoute>>, TError,MapsDeleteRouteMutationVariables, TContext> => {
+
+const mutationKey = getMapsDeleteRouteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof mapsDeleteRoute>>, MapsDeleteRouteMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  mapsDeleteRoute(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MapsDeleteRouteMutationResult = NonNullable<Awaited<ReturnType<typeof mapsDeleteRoute>>>
+
+    export type MapsDeleteRouteMutationError = ErrorType<unknown>
+    export type MapsDeleteRouteMutationVariables = {id: string}
+
+    /** @summary Whoever drew it or an admin. */
+export const useMapsDeleteRoute = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mapsDeleteRoute>>, TError,MapsDeleteRouteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof mapsDeleteRoute>>,
+        TError,
+        MapsDeleteRouteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMapsDeleteRouteMutationOptions(options), queryClient);
     }
     export const getMapsStyleUrl = (name: string,
     params?: MapsStyleParams,) => {

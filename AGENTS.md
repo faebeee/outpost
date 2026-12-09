@@ -309,11 +309,10 @@ guide: `docs/03-modules/14-users.md`.
     interfaces, the country, the hotspot's password) are an admin's, like the whole Network module
     (`"admin": true`): core only writes the request, root's
     `outpost-network-hotspot.sh` checks every value again and puts the
-    previous settings back when the Wi-Fi can't be joined. On the OS image
-    Home's first steps list them first (step `wifi`, `/api/dashboard/setup`)
-    while root's `/var/lib/outpost-network/setup.pending` exists (made by
-    `outpost-firstboot`, removed once a choice applied) or the hotspot is
-    open; nothing blocks the app meanwhile. The image's
+    previous settings back when the Wi-Fi can't be joined. They are not
+    part of the first setup (Home's first steps have no Wi-Fi step): while
+    the hotspot is open, Home's attention list shows admins
+    `network.hotspotOpen` (amber, linking to `/network`). The image's
     hotspot starts open (`HOTSPOT_OPEN=yes` in `/etc/hotspot-fallback.env`,
     with the Network module and no `HOTSPOT_PASSWORD` in `outpost.conf`),
     so it is set up without a screen; while it is open (`hotspotOpen`) core
@@ -768,7 +767,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `chat.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `console.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `routes.json`, `console.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
   `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds

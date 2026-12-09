@@ -188,8 +188,10 @@ export type PartialDownloadsResponse = { downloads: PartialDownload[] };
 export type Poi = {
   id: string;
   name: string;
-  /** a single emoji, rendered as the map marker */
+  /** a single emoji (kept for older outposts; the web app shows the kind's icon) */
   emoji: string;
+  /** what the place is: its marker's icon */
+  kind: PoiKind;
   lat: number;
   lon: number;
   createdAt: string;
@@ -198,6 +200,14 @@ export type Poi = {
   origin?: string | null;
   originName?: string | null;
 };
+
+/**
+ * What a place is (core's PLACE_KINDS, the same list): things people need to
+ * find or avoid in an emergency. `place` is the plain one.
+ */
+export const POI_KINDS = ["place", "camp", "meeting", "medical", "water", "resource", "power", "comms", "landing", "danger", "blocked"] as const;
+export type PoiKind = (typeof POI_KINDS)[number];
+export const DEFAULT_POI_KIND: PoiKind = "place";
 
 /** `GET /api/pois` (optionally `?bbox=minLon,minLat,maxLon,maxLat`) */
 export type PoisResponse = { pois: Poi[] };
@@ -210,7 +220,7 @@ export type PoisResponse = { pois: Poi[] };
 export type PoiStamp = { origin: string; originName: string; hlc: string };
 
 /** `POST /api/pois`; `stamp` comes from core (sync) */
-export type CreatePoiRequest = { name: string; emoji: string; lat: number; lon: number; stamp?: PoiStamp };
+export type CreatePoiRequest = { name: string; emoji: string; kind?: PoiKind; lat: number; lon: number; stamp?: PoiStamp };
 
 /** A POI as another instance gets it. */
 export type SyncPoi = Poi & PoiStamp;

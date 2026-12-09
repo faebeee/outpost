@@ -73,7 +73,6 @@ export class DashboardService {
       installed('knowledge') ? this.library.zimFiles().then((f) => f.length) : null,
     ]);
     return setupSteps({
-      wifi: installed('network') ? this.wifiStep() : null,
       accounts: this.users.list().length,
       mapRegions: regions,
       books,
@@ -82,14 +81,14 @@ export class DashboardService {
     });
   }
 
-  /** The Wi-Fi step: only where the host helper and the hotspot fallback can apply it. */
-  private wifiStep(): { done: boolean } | null {
+  /** The hotspot runs without a password (only where its host helper reports it). */
+  private hotspotOpen(): boolean {
+    if (!this.modules.isInstalled('network')) return false;
     try {
       const w = this.network.wifiSetup();
-      if (!w.helper || !w.hotspotMode) return null;
-      return { done: !w.pending && !w.hotspotOpen };
+      return w.helper && w.hotspotOpen;
     } catch {
-      return null;
+      return false;
     }
   }
 
@@ -111,6 +110,7 @@ export class DashboardService {
       attention: attention({
         now,
         system: admin ? this.systemFacts() : null,
+        hotspotOpen: admin && this.hotspotOpen(),
         supplies: supplies?.status ?? null,
         needs: board?.kinds.need.open ?? null,
         missions: missionList,

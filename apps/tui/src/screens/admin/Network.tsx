@@ -113,10 +113,8 @@ export function NetworkSection({ onBack }: { onBack: () => void }) {
       )}
       {w?.applying ? (
         <Text color="cyan">Applying the Wi-Fi settings…</Text>
-      ) : w?.hotspotOpen || w?.pending ? (
-        <Text color="yellow">
-          {w.hotspotOpen ? "The hotspot is open (no password): " : "The Wi-Fi is not set up yet: "}press w to set it up.
-        </Text>
+      ) : w?.hotspotOpen ? (
+        <Text color="yellow">The hotspot is open (no password): press w to set one.</Text>
       ) : null}
       {w?.error && <Text color="red">Wi-Fi settings: {w.error}</Text>}
       {h.error && <Text color="red">Hotspot: {h.error}</Text>}
@@ -193,7 +191,7 @@ function WifiForm({ state: s, onDone }: { state: WifiSetupState; onDone: () => v
   const hotspotNow = s.interfaces.find((i) => i.hotspot)?.name ?? null;
   const two = names.length >= 2;
   const hotspotName = s.hotspotSsid ?? "Outpost";
-  const isWifi = s.hotspotMode === "fallback" && !!s.joinSsid && !s.pending;
+  const isWifi = s.hotspotMode === "fallback" && !!s.joinSsid;
   const iface = (n: string) => {
     const i = s.interfaces.find((x) => x.name === n);
     const now = !i ? "" : i.hotspot ? "hotspot now" : i.connection ? `on ${i.connection}` : i.state;

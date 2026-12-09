@@ -1559,6 +1559,20 @@ button.nav-item {
   background: var(--map);
 }
 
+/* with a place's kind: its icon in the square, like the map marker */
+.row-mk.has-kind {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--info);
+}
+
+.row-mk.has-kind.is-hazard {
+  border-color: var(--cau);
+  color: var(--cau);
+}
+
 /* a row with trailing 44 px icon buttons (export, delete) beside it:
    <div class="row-actions"><button class="row">…</button><button class="btn btn-icon">… */
 .row-actions {
@@ -2087,9 +2101,23 @@ button.nav-item {
 }
 
 .map-panel-head > .tabs {
+  min-width: 0;
   flex: 1;
   align-self: stretch;
   border-bottom: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* three tabs and the close button in a 360 px panel: one line each */
+.map-panel-head > .tabs .tab {
+  flex: none;
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+}
+
+.map-panel-head > .tabs .tab:first-child {
+  padding-left: var(--space-4);
 }
 
 .map-panel-title {
@@ -2256,6 +2284,27 @@ button.nav-item {
   clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
   outline: 2px dashed var(--crit);
   outline-offset: 4px;
+}
+
+/* a place with a kind: a 24 px square with the kind's 14 px icon
+   (<span class="mk-shape"><svg class="i">...</svg></span>); hazards in --cau */
+.mk-kind .mk-shape {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--info);
+}
+
+.mk-kind .mk-shape .i,
+.row-mk .i {
+  width: 14px;
+  height: 14px;
+}
+
+.mk-kind.is-hazard .mk-shape {
+  border-color: var(--cau);
+  color: var(--cau);
 }
 
 .mk[aria-pressed="true"] .mk-shape,

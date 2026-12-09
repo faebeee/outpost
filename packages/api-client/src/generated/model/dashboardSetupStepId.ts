@@ -7,9 +7,7 @@
  */
 
 /**
- * wifi: the hotspot has a password and the Wi-Fi was set up (the Outpost OS
- * image starts with an open hotspot); accounts: more than the first admin;
- * maps: a region; library: a book; supplies: an item; backup: one made
+ * accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made
  */
 export type DashboardSetupStepId = typeof DashboardSetupStepId[keyof typeof DashboardSetupStepId];
 
@@ -17,7 +15,6 @@ export type DashboardSetupStepId = typeof DashboardSetupStepId[keyof typeof Dash
 export const DashboardSetupStepId = {
   supplies: 'supplies',
   maps: 'maps',
-  wifi: 'wifi',
   backup: 'backup',
   accounts: 'accounts',
   library: 'library',

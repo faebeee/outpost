@@ -7,7 +7,6 @@ const report = {
   request: 'wifi',
   connection: 'pi-hotspot',
   error: 'Could not join',
-  setup_pending: true,
   hostname: 'outpost',
   wifi_devices: [
     { device: 'wlan0', state: 'connected', connection: 'pi-hotspot', ap: true },
@@ -27,7 +26,6 @@ const report = {
 describe('wifiSetupState', () => {
   it('reads the host helper report', () => {
     const s = wifiSetupState(report, { requested: 'wifi', at: 90 }, 'Outpost');
-    assert.equal(s.pending, true);
     assert.equal(s.helper, true);
     assert.equal(s.applying, false);
     assert.deepEqual(
@@ -69,7 +67,6 @@ describe('wifiSetupState', () => {
   it('has nothing without a report', () => {
     const s = wifiSetupState(null, { requested: null, at: null }, null);
     assert.equal(s.helper, false);
-    assert.equal(s.pending, false);
     assert.deepEqual(s.interfaces, []);
   });
 });
@@ -126,8 +123,8 @@ describe('checkWifiChoice', () => {
     for (const body of bad) assert.throws(() => checkWifiChoice(body, state), Error, JSON.stringify(body));
   });
 
-  it('is open after the first setup too, but not without the host helper or the hotspot fallback', () => {
-    assert.equal(checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, pending: false }).hotspotIface, 'wlan0');
+  it('needs the host helper and the hotspot fallback', () => {
+    assert.equal(checkWifiChoice({ hotspotInterface: 'wlan0' }, state).hotspotIface, 'wlan0');
     assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, helper: false }), /host helper/);
     assert.throws(() => checkWifiChoice({ hotspotInterface: 'wlan0' }, { ...state, hotspotMode: null }), /hotspot fallback/);
   });

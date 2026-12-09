@@ -36,14 +36,20 @@ import { mapsMessages } from "./messages";
 
 type MT = T<(typeof mapsMessages)["en"]>;
 import { PoiDialog, type PoiDraft } from "./PoiDialog";
+import { HAZARDS, KIND_ICON, KIND_LABEL, kindOf } from "./placeKinds";
 import { SetupGate } from "./SetupGate";
 import { useJob } from "./useJob";
 import { usePois } from "./usePois";
+import { useRoutes } from "./useRoutes";
+import { RouteEditor, RouteList } from "./RoutesPanel";
+import { routeMessages } from "./routeMessages";
+import { routeBbox, toLonLat, type LonLat, type RouteDraft } from "./routes";
+import { useConfirm } from "../../app/Dialog";
 
 /** Side panel next to the map from this width; a bottom sheet below it. */
 const WIDE = "(min-width: 720px)";
 
-type PanelView = "regions" | "places" | "add";
+type PanelView = "regions" | "places" | "routes" | "add";
 
 /**
  * Offline maps: the downloaded regions on one map, saved places and the
@@ -58,8 +64,9 @@ function readShowMissions(): boolean {
   }
 }
 
-export function MapsScreen({ place }: { place?: string } = {}) {
+export function MapsScreen({ place, route }: { place?: string; route?: string } = {}) {
   const t = useT(mapsMessages);
+  const tr = useT(routeMessages);
   const qc = useQueryClient();
   const theme = useThemeMode();
   const running = isRunning(useModule("maps"));
@@ -106,6 +113,68 @@ export function MapsScreen({ place }: { place?: string } = {}) {
   const [poiDraft, setPoiDraft] = useState<PoiDraft | null>(null);
   const [selectedPoi, setSelectedPoi] = useState<string | null>(null);
   const [poiFocus, setPoiFocus] = useState<{ lat: number; lon: number } | null>(null);
+
+  // --- planned routes ---
+  const routes = useRoutes(running);
+  const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
+  const [routeDraft, setRouteDraft] = useState<RouteDraft | null>(null);
+  // what the draft started as, to ask before throwing changes away
+  const [draftStart, setDraftStart] = useState("");
+  const [confirmEl, confirm] = useConfirm();
+
+  const frameRoute = useCallback((points: number[][]) => {
+    const bbox = routeBbox(toLonLat(points));
+    if (!bbox) return;
+    // a margin, so its ends don't sit under the map's buttons
+    const padLon = Math.max((bbox[2] - bbox[0]) * 0.2, 0.002);
+    const padLat = Math.max((bbox[3] - bbox[1]) * 0.2, 0.002);
+    setRegionFocus({ bbox: [bbox[0] - padLon, bbox[1] - padLat, bbox[2] + padLon, bbox[3] + padLat], at: Date.now() });
+  }, []);
+
+  const startDraft = useCallback((draft: RouteDraft) => {
+    setRouteDraft(draft);
+    setDraftStart(JSON.stringify(draft));
+    setView("routes");
+    setPanelOpen(true);
+  }, []);
+
+  const cancelDraft = useCallback(async () => {
+    if (routeDraft && JSON.stringify(routeDraft) !== draftStart) {
+      const ok = await confirm({ message: tr("discardQuestion"), confirm: tr("discard"), cancel: tr("keep"), tone: "crit" });
+      if (!ok) return;
+    }
+    setRouteDraft(null);
+  }, [routeDraft, draftStart, confirm, tr]);
+
+  const saveDraft = useCallback(async () => {
+    if (!routeDraft) return;
+    const body = { name: routeDraft.name.trim(), note: routeDraft.note.trim(), travel: routeDraft.travel, points: routeDraft.points };
+    const saved = routeDraft.id ? await routes.update(routeDraft.id, body) : await routes.create(body);
+    setRouteDraft(null);
+    setSelectedRoute(saved.id);
+    toast(tr("saved"));
+  }, [routeDraft, routes, tr]);
+
+  const selectRoute = useCallback(
+    (id: string, frame: boolean) => {
+      const r = routes.routes.find((x) => x.id === id);
+      if (!r) return;
+      setSelectedRoute(id);
+      setView("routes");
+      setPanelOpen(true);
+      if (frame) frameRoute(r.points);
+    },
+    [routes.routes, frameRoute],
+  );
+
+  // ?route=<id> (the log on Home): select it and frame it, then drop the parameter
+  useEffect(() => {
+    if (!route || !routes.routes.some((r) => r.id === route)) return;
+    selectRoute(route, true);
+    void navigate({ to: "/maps", search: {}, replace: true });
+  }, [route, routes.routes, selectRoute, navigate]);
+
+  const onDraftPoints = useCallback((points: LonLat[]) => setRouteDraft((d) => (d ? { ...d, points } : d)), []);
 
   const panelView = view;
 
@@ -165,14 +234,6 @@ export function MapsScreen({ place }: { place?: string } = {}) {
   const onPoiCreate = useCallback((lat: number, lon: number) => {
     setPoiDraft({ kind: "create", lat, lon });
   }, []);
-
-  const { update: updatePoi } = pois;
-  const onPoiMove = useCallback(
-    (id: string, lat: number, lon: number) => {
-      void updatePoi(id, { lat, lon });
-    },
-    [updatePoi],
-  );
 
   // Clicking a marker opens its editor; the dialog is the only place to edit.
   const onPoiSelect = useCallback(
@@ -250,7 +311,9 @@ export function MapsScreen({ place }: { place?: string } = {}) {
     body = (
       <div className={`map-stage${showPanel ? " is-open" : ""}`}>
         <aside id="maps-panel" className="map-panel" aria-label={t("regionsAndPlaces")} hidden={!showPanel}>
-          {panelView === "add" ? (
+          {routeDraft ? (
+            <RouteEditor draft={routeDraft} onDraft={setRouteDraft} onSave={saveDraft} onCancel={() => void cancelDraft()} />
+          ) : panelView === "add" ? (
             <AddRegion
               job={job}
               onJobStarted={track}
@@ -283,6 +346,17 @@ export function MapsScreen({ place }: { place?: string } = {}) {
                     onClick={() => setView("places")}
                   >
                     {t("placesTab", { count: pois.pois.length })}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    className="tab"
+                    id="tab-routes"
+                    aria-controls="tabpanel-routes"
+                    aria-selected={panelView === "routes"}
+                    onClick={() => setView("routes")}
+                  >
+                    {tr("routesTab", { count: routes.routes.length })}
                   </button>
                 </div>
                 {regions.length > 0 && (
@@ -355,6 +429,20 @@ export function MapsScreen({ place }: { place?: string } = {}) {
                     </>
                   )}
                 </div>
+              ) : panelView === "routes" ? (
+                <div className="map-panel-body" role="tabpanel" id="tabpanel-routes" aria-labelledby="tab-routes">
+                  <RouteList
+                    routes={routes.routes}
+                    selected={selectedRoute}
+                    onSelect={(r) => (r.id === selectedRoute ? setSelectedRoute(null) : selectRoute(r.id, true))}
+                    onChange={(r) => startDraft({ id: r.id, name: r.name, note: r.note, travel: r.travel, points: toLonLat(r.points) })}
+                    onDelete={async (r) => {
+                      await routes.remove(r.id);
+                      setSelectedRoute(null);
+                      toast(tr("deleted"));
+                    }}
+                  />
+                </div>
               ) : (
                 <div className="map-panel-body" role="tabpanel" id="tabpanel-places" aria-labelledby="tab-places">
                   {pois.error && (
@@ -392,10 +480,17 @@ export function MapsScreen({ place }: { place?: string } = {}) {
                               aria-current={p.id === selectedPoi || undefined}
                               onClick={() => openPoi(p)}
                             >
-                              <span className="row-mk" aria-hidden="true" />
+                              <span
+                                className={`row-mk has-kind${HAZARDS.has(kindOf(p)) ? " is-hazard" : ""}`}
+                                aria-hidden="true"
+                              >
+                                <Icon name={KIND_ICON[kindOf(p)]} />
+                              </span>
                               <span className="row-main">
                                 <span className="row-title">{p.name}</span>
-                                <span className="row-meta">{coords(p.lat, p.lon)}</span>
+                                <span className="row-meta">
+                                  {t(KIND_LABEL[kindOf(p)])} · {coords(p.lat, p.lon)}
+                                </span>
                               </span>
                               <Icon name="chevron" />
                             </button>
@@ -412,6 +507,15 @@ export function MapsScreen({ place }: { place?: string } = {}) {
                   <button type="button" className="btn btn-primary btn-block" onClick={() => setView("add")}>
                     <Icon name="plus" />
                     {downloading ? t("showDownload") : t("addRegion")}
+                  </button>
+                ) : panelView === "routes" ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-block"
+                    onClick={() => startDraft({ id: null, name: "", note: "", travel: "foot", points: [] })}
+                  >
+                    <Icon name="ruler" />
+                    {tr("planRoute")}
                   </button>
                 ) : (
                   <button
@@ -440,7 +544,6 @@ export function MapsScreen({ place }: { place?: string } = {}) {
           selectedPoiId={selectedPoi}
           focus={poiFocus}
           onPoiCreate={onPoiCreate}
-          onPoiMove={onPoiMove}
           onPoiSelect={onPoiSelect}
           panelOpen={showPanel}
           onTogglePanel={() => setPanelOpen(!showPanel)}
@@ -449,6 +552,11 @@ export function MapsScreen({ place }: { place?: string } = {}) {
           showMissions={missionsOn && showMissions}
           onToggleMissions={missionsOn ? toggleMissions : undefined}
           onOpenMission={(id) => void navigate({ to: "/missions", search: { id } })}
+          routes={routeDraft?.id ? routes.routes.filter((r) => r.id !== routeDraft.id) : routes.routes}
+          selectedRouteId={selectedRoute}
+          onRouteSelect={(id) => selectRoute(id, false)}
+          draftPoints={routeDraft?.points ?? null}
+          onDraftPoints={onDraftPoints}
         />
       </div>
     );
@@ -474,11 +582,14 @@ export function MapsScreen({ place }: { place?: string } = {}) {
   return (
     <Screen module="maps" title={title} bleed={bleed} context={context}>
       <ModuleGate id="maps">{body}</ModuleGate>
+      {confirmEl}
 
       {poiDraft && (
         <PoiDialog
           key={poiDraft.kind === "edit" ? poiDraft.poi.id : "new"}
           draft={poiDraft}
+          theme={theme}
+          maxZoom={regions?.length ? Math.max(...regions.map((r) => r.maxzoom)) + 2 : 16}
           onSave={async (req) => {
             if (poiDraft.kind === "edit") await pois.update(poiDraft.poi.id, req);
             else if (await pois.create(req)) toast(t("placeSaved"));

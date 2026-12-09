@@ -15,7 +15,8 @@ true` in `module.json`). Open `http://<pi>:8080/network` to:
 - forget a device that is gone.
 
 The Wi-Fi card (`WifiCard` in `apps/web/src/features/network/WifiSetup.tsx`;
-on the OS image the first of Home's first steps leads there) sends the settings to
+Home's `network.hotspotOpen` alert leads there while the hotspot has no
+password) sends the settings to
 `POST /api/network/wifi-setup`; core writes `wifi-setup.request` and root's
 `outpost-network-hotspot.sh` checks every value again, writes
 `/etc/hotspot-fallback.env` and runs `hotspot-fallback.sh --apply`. The bare

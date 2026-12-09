@@ -33,6 +33,8 @@ export type PeerState = {
   boardCursor: number;
   /** the peer's POI seq (maps container) up to which this instance has its changes */
   poiCursor: number;
+  /** the peer's routes seq up to which this instance has its changes */
+  routeCursor: number;
   /** the peer's notes seq up to which this instance has its changes */
   notesCursor: number;
   /** the peer's missions seq up to which this instance has its changes */
@@ -160,7 +162,7 @@ export class PeersStore implements OnModuleInit, OnModuleDestroy {
 
   async state(id: string): Promise<PeerState> {
     const raw = await this.stateFile(id).load();
-    return { boardCursor: Number(raw.boardCursor) || 0, poiCursor: Number(raw.poiCursor) || 0, notesCursor: Number(raw.notesCursor) || 0, missionsCursor: Number(raw.missionsCursor) || 0, files: raw.files && typeof raw.files === 'object' ? raw.files : {} };
+    return { boardCursor: Number(raw.boardCursor) || 0, poiCursor: Number(raw.poiCursor) || 0, routeCursor: Number(raw.routeCursor) || 0, notesCursor: Number(raw.notesCursor) || 0, missionsCursor: Number(raw.missionsCursor) || 0, files: raw.files && typeof raw.files === 'object' ? raw.files : {} };
   }
 
   async saveState(id: string, state: PeerState): Promise<void> {

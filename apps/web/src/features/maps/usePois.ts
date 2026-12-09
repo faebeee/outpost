@@ -48,7 +48,7 @@ export function usePois(enabled: boolean) {
   );
 
   /**
-   * Applies the patch locally first so dragging a marker feels instant, then
+   * Applies the patch locally first so a saved change shows at once, then
    * reconciles with the server's copy (or rolls back if it refused).
    */
   const update = useCallback(

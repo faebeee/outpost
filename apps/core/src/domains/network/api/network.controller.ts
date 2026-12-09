@@ -28,7 +28,7 @@ function assertLocal(user: SessionUser | undefined): void {
  * settings (hotspot or a Wi-Fi network, which interface, the country) go
  * through the same host helper, which checks every value again and puts the
  * previous settings back when the Wi-Fi can't be joined: the Network
- * screen's Wi-Fi card (Home's first steps lead there on the OS image). The bare hotspot
+ * screen's Wi-Fi card (Home warns admins while the hotspot is open). The bare hotspot
  * switch stays the scripts' (./manage.sh network hotspot on|off).
  */
 @ApiTags('network')

@@ -5,6 +5,7 @@ import { LngLatBounds, Map as MapLibreMap, Marker } from "../../app/maplibre";
 import { useThemeMode } from "../../ui/outpost";
 import { allStyleUrl, unionBbox } from "../maps/lib";
 import { MissionLayer } from "../maps/missionLayer";
+import { kindName, kindOf, MARKER_OFFSET, placeMarkerElement } from "../maps/placeKinds";
 
 /** How far the map zooms in on a few points close together. */
 const FIT_MAX_ZOOM = 14;
@@ -67,21 +68,13 @@ export default function MiniMap({ regions, pois, waypoints }: { regions: Paramet
     if (!instance) return;
     for (const m of markers.current) m.remove();
     markers.current = pois.map((p) => {
-      const element = document.createElement("button");
-      element.type = "button";
-      element.className = "mk poi-mk";
-      element.setAttribute("aria-label", p.name);
-      const shape = document.createElement("span");
-      shape.className = "mk-shape";
-      const label = document.createElement("span");
-      label.className = "mk-label";
-      label.textContent = p.name;
-      element.append(shape, label);
+      const element = placeMarkerElement(kindOf(p), p.name);
+      element.setAttribute("aria-label", `${kindName(kindOf(p))}: ${p.name}`);
       element.addEventListener("click", (e) => {
         e.stopPropagation();
         void go.current({ to: "/maps", search: { place: p.id } });
       });
-      return new Marker({ element, anchor: "top", offset: [0, -8] }).setLngLat([p.lon, p.lat]).addTo(instance);
+      return new Marker({ element, anchor: "top", offset: MARKER_OFFSET }).setLngLat([p.lon, p.lat]).addTo(instance);
     });
   }, [pois]);
 

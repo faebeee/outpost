@@ -14,7 +14,7 @@ export interface DashboardLogEntry {
   /** seconds since epoch */
   at: number;
   kind: DashboardLogEntryKind;
-  /** what it is about: a post's, mission's, note's, item's or place's name; for "activity" its target */
+  /** what it is about: a post's, mission's, note's, item's, place's or route's name; for "activity" its target */
   title: string;
   /**
      * who did it (an account or another outpost), when known

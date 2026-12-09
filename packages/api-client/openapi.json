@@ -1600,6 +1600,148 @@
         ]
       }
     },
+    "/api/maps/routes": {
+      "get": {
+        "operationId": "mapsRoutes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutesResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every planned route, oldest first.",
+        "tags": [
+          "maps"
+        ]
+      },
+      "post": {
+        "operationId": "mapsCreateRoute",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRouteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Route"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "maps"
+        ]
+      }
+    },
+    "/api/maps/routes/{id}": {
+      "patch": {
+        "operationId": "mapsUpdateRoute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRouteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Route"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every account may change a route (they are planned together).",
+        "tags": [
+          "maps"
+        ]
+      },
+      "delete": {
+        "operationId": "mapsDeleteRoute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Whoever drew it or an admin.",
+        "tags": [
+          "maps"
+        ]
+      }
+    },
     "/api/maps/styles/{name}": {
       "get": {
         "operationId": "mapsStyle",
@@ -6911,7 +7053,24 @@
           },
           "emoji": {
             "type": "string",
-            "description": "a single emoji, rendered as the map marker"
+            "description": "a single emoji (kept for older outposts; the web app shows the kind's icon)"
+          },
+          "kind": {
+            "description": "what the place is: its marker's icon",
+            "enum": [
+              "meeting",
+              "camp",
+              "water",
+              "danger",
+              "comms",
+              "power",
+              "blocked",
+              "medical",
+              "place",
+              "resource",
+              "landing"
+            ],
+            "type": "string"
           },
           "lat": {
             "type": "number"
@@ -6930,6 +7089,7 @@
           "id",
           "name",
           "emoji",
+          "kind",
           "lat",
           "lon",
           "createdAt",
@@ -6963,6 +7123,23 @@
             "minLength": 1,
             "maxLength": 8
           },
+          "kind": {
+            "type": "string",
+            "description": "default: place",
+            "enum": [
+              "place",
+              "camp",
+              "meeting",
+              "medical",
+              "water",
+              "resource",
+              "power",
+              "comms",
+              "landing",
+              "danger",
+              "blocked"
+            ]
+          },
           "lat": {
             "type": "number"
           },
@@ -6990,11 +7167,188 @@
             "minLength": 1,
             "maxLength": 8
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "place",
+              "camp",
+              "meeting",
+              "medical",
+              "water",
+              "resource",
+              "power",
+              "comms",
+              "landing",
+              "danger",
+              "blocked"
+            ]
+          },
           "lat": {
             "type": "number"
           },
           "lon": {
             "type": "number"
+          }
+        }
+      },
+      "Route": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "description": "[lon, lat] pairs, in order",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "what to know on the way (free text)"
+          },
+          "travel": {
+            "description": "how it is travelled, for the time estimate",
+            "enum": [
+              "foot",
+              "bike",
+              "car"
+            ],
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "the account that drew it here; null: from another outpost (then its name is in originName)"
+          },
+          "originName": {
+            "type": "string",
+            "nullable": true,
+            "description": "the outpost it comes from, when not this one"
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "whoever drew it or an admin"
+          }
+        },
+        "required": [
+          "points",
+          "id",
+          "name",
+          "note",
+          "travel",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "originName",
+          "canDelete"
+        ]
+      },
+      "RoutesResponse": {
+        "type": "object",
+        "properties": {
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            }
+          }
+        },
+        "required": [
+          "routes"
+        ]
+      },
+      "CreateRouteRequest": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 500,
+            "description": "[lon, lat] pairs, in order",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 1000
+          },
+          "travel": {
+            "type": "string",
+            "description": "default: foot",
+            "enum": [
+              "foot",
+              "bike",
+              "car"
+            ]
+          }
+        },
+        "required": [
+          "points",
+          "name"
+        ]
+      },
+      "UpdateRouteRequest": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 500,
+            "description": "[lon, lat] pairs, in order",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 1000
+          },
+          "travel": {
+            "type": "string",
+            "enum": [
+              "foot",
+              "bike",
+              "car"
+            ]
           }
         }
       },
@@ -7375,10 +7729,6 @@
       "WifiSetupState": {
         "type": "object",
         "properties": {
-          "pending": {
-            "type": "boolean",
-            "description": "the step is due: the first start opened the hotspot and nobody chose yet"
-          },
           "helper": {
             "type": "boolean",
             "description": "the host helper (host/network-guard) has reported"
@@ -7419,7 +7769,7 @@
           },
           "hotspotOpen": {
             "type": "boolean",
-            "description": "the hotspot has no password (the Outpost OS image's first start): the next choice must set one"
+            "description": "the hotspot has no password (the Outpost OS image starts it open; Home warns admins): the next choice must set one"
           },
           "joinInterface": {
             "type": "string",
@@ -7456,7 +7806,6 @@
           }
         },
         "required": [
-          "pending",
           "helper",
           "applying",
           "interfaces",
@@ -11409,6 +11758,7 @@
               "system.disk",
               "system.temp",
               "system.memory",
+              "network.hotspotOpen",
               "supplies.expired",
               "supplies.water",
               "supplies.expiring",
@@ -11491,13 +11841,16 @@
               "place.added",
               "place.updated",
               "place.deleted",
+              "route.added",
+              "route.updated",
+              "route.deleted",
               "sync.received",
               "activity"
             ]
           },
           "title": {
             "type": "string",
-            "description": "what it is about: a post's, mission's, note's, item's or place's name; for \"activity\" its target"
+            "description": "what it is about: a post's, mission's, note's, item's, place's or route's name; for \"activity\" its target"
           },
           "by": {
             "type": "string",
@@ -11809,11 +12162,10 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "wifi: the hotspot has a password and the Wi-Fi was set up (the Outpost OS\nimage starts with an open hotspot); accounts: more than the first admin;\nmaps: a region; library: a book; supplies: an item; backup: one made",
+            "description": "accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made",
             "enum": [
               "supplies",
               "maps",
-              "wifi",
               "backup",
               "accounts",
               "library"

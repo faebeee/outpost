@@ -6,7 +6,7 @@ import { ByteBudget } from '../../../platform/storage/byte-budget';
 import { JsonFile } from '../../../platform/storage/json-file';
 import { jsonSize, pruneTombstones, remoteDeletedAt, remoteWins, type Tombstone } from '../../../platform/sync/record-merge';
 import type { CreatePoiRequest, Poi, UpdatePoiRequest } from '../domain/maps.dto';
-import { PLACE_EMOJI_MAX, PLACE_NAME_MAX, type ApplyPoisResult, type Bbox, type PoiChanges, type SyncPoi } from '../domain/maps.model';
+import { DEFAULT_PLACE_KIND, PLACE_EMOJI_MAX, PLACE_KINDS, PLACE_NAME_MAX, type ApplyPoisResult, type PlaceKind, type Bbox, type PoiChanges, type SyncPoi } from '../domain/maps.model';
 import { migrateLegacyPlaces } from './places-migration';
 import { MAPS_PATHS } from './paths';
 
@@ -24,6 +24,7 @@ export type StoredPlace = {
   id: string;
   name: string;
   emoji: string;
+  kind: PlaceKind;
   lat: number;
   lon: number;
   createdAt: string;
@@ -125,6 +126,7 @@ export class PlacesStore implements OnModuleInit {
       id: randomUUID(),
       name: parseName(body?.name),
       emoji: parseEmoji(body?.emoji),
+      kind: body?.kind === undefined ? DEFAULT_PLACE_KIND : parseKind(body.kind),
       lat: parseCoord(body?.lat, 'lat', 90),
       lon: parseCoord(body?.lon, 'lon', 180),
       createdAt: at,
@@ -149,6 +151,7 @@ export class PlacesStore implements OnModuleInit {
     const next = { ...p };
     if (body?.name !== undefined) next.name = parseName(body.name);
     if (body?.emoji !== undefined) next.emoji = parseEmoji(body.emoji);
+    if (body?.kind !== undefined) next.kind = parseKind(body.kind);
     if (body?.lat !== undefined) next.lat = parseCoord(body.lat, 'lat', 90);
     if (body?.lon !== undefined) next.lon = parseCoord(body.lon, 'lon', 180);
     const size = jsonSize(next);
@@ -211,7 +214,9 @@ export class PlacesStore implements OnModuleInit {
       this.instance.receive(r.hlc);
       const local = this.byId.get(r.id);
       if (!remoteWins(local ?? tombById.get(r.id), r)) continue;
-      const fields = { name: r.name, emoji: r.emoji, lat: r.lat, lon: r.lon, origin: r.origin, originName: r.originName, hlc: r.hlc };
+      // an outpost from before place kinds sends none: its change keeps the kind
+      const kind = r.kind ?? local?.kind ?? DEFAULT_PLACE_KIND;
+      const fields = { name: r.name, emoji: r.emoji, kind, lat: r.lat, lon: r.lon, origin: r.origin, originName: r.originName, hlc: r.hlc };
       if (local) {
         const size = jsonSize({ ...local, ...fields });
         if (!this.budget.fits(r.id, size)) {
@@ -274,7 +279,7 @@ export class PlacesStore implements OnModuleInit {
 }
 
 function toPoi(p: StoredPlace): Poi {
-  return { id: p.id, name: p.name, emoji: p.emoji, lat: p.lat, lon: p.lon, createdAt: p.createdAt, updatedAt: p.updatedAt };
+  return { id: p.id, name: p.name, emoji: p.emoji, kind: p.kind, lat: p.lat, lon: p.lon, createdAt: p.createdAt, updatedAt: p.updatedAt };
 }
 
 function toSyncPoi(p: StoredPlace): SyncPoi {
@@ -292,6 +297,7 @@ function cleanPlace(raw: unknown): StoredPlace | null {
       id: r.id,
       name: parseName(r.name),
       emoji: parseEmoji(r.emoji),
+      kind: knownKind(r.kind) ?? DEFAULT_PLACE_KIND,
       lat: parseCoord(r.lat, 'lat', 90),
       lon: parseCoord(r.lon, 'lon', 180),
       createdAt: isoOrNow(r.createdAt),
@@ -316,6 +322,8 @@ function cleanSyncPoi(raw: unknown): SyncPoi | null {
       id: r.id,
       name: parseName(r.name),
       emoji: parseEmoji(r.emoji),
+      // none (an older outpost): keep ours; one this version doesn't know: the plain kind
+      kind: r.kind === undefined ? undefined : (knownKind(r.kind) ?? DEFAULT_PLACE_KIND),
       lat: parseCoord(r.lat, 'lat', 90),
       lon: parseCoord(r.lon, 'lon', 180),
       createdAt: isoOrNow(r.createdAt),
@@ -341,6 +349,16 @@ function parseEmoji(value: unknown): string {
   const emoji = value.trim();
   if (emoji.length > PLACE_EMOJI_MAX) throw new BadRequestException('emoji must be a single symbol');
   return emoji;
+}
+
+function knownKind(value: unknown): PlaceKind | undefined {
+  return (PLACE_KINDS as readonly unknown[]).includes(value) ? (value as PlaceKind) : undefined;
+}
+
+function parseKind(value: unknown): PlaceKind {
+  const kind = knownKind(value);
+  if (!kind) throw new BadRequestException(`kind must be one of ${PLACE_KINDS.join(', ')}`);
+  return kind;
 }
 
 function parseCoord(value: unknown, field: 'lat' | 'lon', limit: number): number {

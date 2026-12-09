@@ -1,8 +1,10 @@
 import { defineMessages } from "../../app/i18n";
 
-/** The Wi-Fi settings: the Network screen's Wi-Fi card (Home's first steps lead there). */
+/** The Wi-Fi settings: the Network screen's Wi-Fi card. */
 export const wifiSetupMessages = defineMessages({
   en: {
+    openTitle: "The hotspot is open",
+    openBody: "Anyone near the Pi can join {ssid} and reach Outpost's login. Set a password for it below.",
     cardTitle: "Wi-Fi",
     mode: "Mode",
     modeHotspot: "Hotspot",
@@ -56,6 +58,8 @@ export const wifiSetupMessages = defineMessages({
     done: "Wi-Fi settings applied",
   },
   de: {
+    openTitle: "Der Hotspot ist offen",
+    openBody: "Jeder in der Nähe des Pi kann {ssid} beitreten und die Anmeldung von Outpost erreichen. Lege unten ein Passwort dafür fest.",
     cardTitle: "WLAN",
     mode: "Modus",
     modeHotspot: "Hotspot",
@@ -109,6 +113,8 @@ export const wifiSetupMessages = defineMessages({
     done: "WLAN-Einstellungen übernommen",
   },
   fr: {
+    openTitle: "Le point d’accès est ouvert",
+    openBody: "N’importe qui à proximité du Pi peut rejoindre {ssid} et atteindre la connexion d’Outpost. Définissez-lui un mot de passe ci-dessous.",
     cardTitle: "Wi-Fi",
     mode: "Mode",
     modeHotspot: "Point d’accès",
@@ -162,6 +168,8 @@ export const wifiSetupMessages = defineMessages({
     done: "Réglages Wi-Fi appliqués",
   },
   it: {
+    openTitle: "L’hotspot è aperto",
+    openBody: "Chiunque vicino al Pi può collegarsi a {ssid} e raggiungere l’accesso di Outpost. Imposta una password qui sotto.",
     cardTitle: "Wi-Fi",
     mode: "Modalità",
     modeHotspot: "Hotspot",

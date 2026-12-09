@@ -127,10 +127,32 @@ start.
 - **Add**: right-click the map, long-press it on a touch screen, or open
   the PLACES tab and press SAVE PLACE AT MAP CENTRE. Give it a name and
   save. You can also type exact coordinates.
-- **Move**: drag the marker. The new position is saved when you let go.
-- **Edit or delete**: tap the marker, or tap the place in the PLACES tab.
-  The dialog lets you rename it or change its coordinates. Hold
-  DELETE PLACE to remove it.
+- **Kind**: pick what the place is in its dialog. The marker on the map,
+  the PLACES list and Home's map show the kind's icon; Danger and Blocked
+  route are drawn in the caution colour. The overall search finds places by
+  their kind too (search for "water" or "medical").
+
+  | Kind | For |
+  | --- | --- |
+  | Place | anything else (the default) |
+  | Camp / shelter | where people sleep or take cover |
+  | Meeting point | where to gather, an assembly or evacuation point |
+  | Medical | first aid, a doctor, a field hospital |
+  | Water | a well, spring or water point |
+  | Supplies | food, tools, a depot or cache |
+  | Power | a generator, a place to charge |
+  | Radio / comms | a radio, a repeater, a spot with signal |
+  | Landing zone | where a helicopter can land |
+  | Danger | a hazard to keep away from |
+  | Blocked route | a road or path that can't be used |
+
+  Another outpost on an older version shows these places as plain places
+  and keeps their kind when it changes them.
+- **Edit, move or delete**: tap the marker, or tap the place in the PLACES
+  tab. The dialog lets you rename it and move it: drag the marker on its
+  small map, tap that map, or type the coordinates, then SAVE. Hold
+  DELETE PLACE to remove it. The markers on the big map don't move when
+  dragged, so panning never moves a place by accident.
 
 **QR code for a phone** in the place's dialog shows a code with the place
 (a `geo:` link with its name). Scanned with a phone camera, it opens the
@@ -140,6 +162,39 @@ or OsmAnd shows it without internet.
 The PLACES tab lists only the places in the current map view and says how
 many more are saved elsewhere. Places do not belong to a region: deleting
 a region keeps them. At most 20000 places can be saved.
+
+## Planned routes
+
+A planned route is a line you draw on the map, point by point: the way to
+the water point, an evacuation route, a way around a blocked road. Outpost has no road
+network offline, so it doesn't find the way for you; you draw it along the
+roads and paths you see.
+
+- **Plan**: open the ROUTES tab and press PLAN A ROUTE. Tap the map where
+  the route starts, then at every turn, in order. Drag a numbered point to
+  move it; UNDO LAST POINT takes the last one back. Give it a name, choose
+  how it is travelled (on foot, bicycle, vehicle) and add a note if there
+  is something to know on the way (a ford, a checkpoint). SAVE ROUTE keeps
+  it. With the panel closed on a phone, a bar at the top shows the length
+  and NAME AND SAVE brings the panel back.
+- **Length and time**: the panel shows the total length, the length and
+  compass bearing of each leg (LEGS), and a rough time at a careful pace:
+  4 km/h on foot, 12 km/h by bicycle, 30 km/h in a vehicle. It is a
+  straight line between your points, so the real way is often longer.
+- **See**: every saved route is drawn on the map (a dot at the start, a
+  ring at the end). Tap one, on the map or in the list, to select it: it
+  turns amber and the list shows its note, who drew it and from which
+  outpost it came.
+- **Change**: CHANGE opens it again to move, add or remove points, rename
+  it or change the note. Every account may change a route.
+- **Export GPX** saves the route as a GPX file for a phone's map app (such
+  as Organic Maps or OsmAnd) or a GPS device.
+- **Delete** is for whoever drew it and for admins; a route from another
+  outpost only an admin deletes.
+
+Routes are stored on the Pi (`routes.json` in Outpost's own data folder, up
+to 2000 routes of 500 points each) and travel to paired outposts with the
+maps (see [Sync](15-sync.md)).
 
 ## Go to coordinates
 

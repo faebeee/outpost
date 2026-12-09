@@ -10,6 +10,7 @@ export const ATTENTION_KINDS = [
   'system.disk',
   'system.temp',
   'system.memory',
+  'network.hotspotOpen',
   'supplies.expired',
   'supplies.water',
   'supplies.expiring',
@@ -29,6 +30,7 @@ export class AttentionItem {
     | 'system.disk'
     | 'system.temp'
     | 'system.memory'
+    | 'network.hotspotOpen'
     | 'supplies.expired'
     | 'supplies.water'
     | 'supplies.expiring'
@@ -69,6 +71,9 @@ export const LOG_KINDS = [
   'place.added',
   'place.updated',
   'place.deleted',
+  'route.added',
+  'route.updated',
+  'route.deleted',
   'sync.received',
   'power',
   'activity',
@@ -102,10 +107,13 @@ export class DashboardLogEntry {
     | 'place.added'
     | 'place.updated'
     | 'place.deleted'
+    | 'route.added'
+    | 'route.updated'
+    | 'route.deleted'
     | 'sync.received'
     | 'power'
     | 'activity';
-  /** what it is about: a post's, mission's, note's, item's or place's name; for "activity" its target */
+  /** what it is about: a post's, mission's, note's, item's, place's or route's name; for "activity" its target */
   title!: string;
   /** who did it (an account or another outpost), when known */
   by!: string | null;
@@ -181,16 +189,12 @@ export class DashboardSupplies {
   urgent!: SupplyItem[];
 }
 
-export const SETUP_STEPS = ['wifi', 'accounts', 'maps', 'library', 'supplies', 'backup'] as const;
+export const SETUP_STEPS = ['accounts', 'maps', 'library', 'supplies', 'backup'] as const;
 export type SetupStepId = (typeof SETUP_STEPS)[number];
 
 /** One first step after an install. */
 export class DashboardSetupStep {
-  /**
-   * wifi: the hotspot has a password and the Wi-Fi was set up (the Outpost OS
-   * image starts with an open hotspot); accounts: more than the first admin;
-   * maps: a region; library: a book; supplies: an item; backup: one made
-   */
+  /** accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made */
   id!: SetupStepId;
   done!: boolean;
   /** how many there are (accounts, regions, books, items; backup 0 or 1) */

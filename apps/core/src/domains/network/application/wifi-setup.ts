@@ -1,5 +1,5 @@
-// The Wi-Fi settings (the Network screen's Wi-Fi card, for admins; Home's
-// first steps lead there while the Outpost OS image's setup is due): the host helper's
+// The Wi-Fi settings (the Network screen's Wi-Fi card, for admins; Home
+// warns them while the hotspot is open): the host helper's
 // report (hotspot.json, written as root by host/network-guard's
 // outpost-network-hotspot.sh) as the API's view, and the checks on a choice
 // before it goes to the host helper (which checks it again).
@@ -46,7 +46,6 @@ export function wifiSetupState(
   const appliedAt = typeof r.applied_at === 'number' ? r.applied_at : null;
   const asked = request.requested === 'wifi' || request.requested === 'scan';
   return {
-    pending: r.setup_pending === true,
     helper: report !== null,
     applying: report !== null && asked && request.at !== null && request.at > (appliedAt ?? 0),
     interfaces,

@@ -117,8 +117,13 @@ list follows the hotspot to whichever interface runs it.
 In **Hotspot** mode, **New hotspot password** changes the hotspot's
 password (8 to 63 characters; empty keeps it). The hotspot restarts with
 it, so devices on it join again with the new one. While the hotspot is
-open (the Outpost OS image starts it without a password), the field is
-required in either mode, and the settings can't be applied without it.
+open (the Outpost OS image starts it without a password), the card warns
+`The hotspot is open`, the field is required in either mode, and the
+settings can't be applied without it. Home warns admins too until then.
+Setting up the Wi-Fi is not part of the first setup: do it here once
+Outpost runs. If your device is on the hotspot, it loses the connection
+when the hotspot restarts with its new password: join it again with that
+password and reload the page to see the result.
 
 The card also sets the **Wi-Fi country** (which channels the Wi-Fi may
 use; required by law). Before you apply, it says what happens to your

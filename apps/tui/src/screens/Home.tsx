@@ -17,6 +17,8 @@ function attentionText(a: AttentionItem): string {
       return `CPU at ${a.value} °C`;
     case "system.memory":
       return `Memory ${a.value} % in use`;
+    case "network.hotspotOpen":
+      return "The hotspot is open: anyone nearby can join it. Set its password (Admin > Network)";
     case "supplies.expired":
       return `${s(a.value, "supply has", "supplies have")} expired`;
     case "supplies.expiring":

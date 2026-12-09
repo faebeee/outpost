@@ -14,6 +14,7 @@ export const AttentionItemKind = {
   systemdisk: 'system.disk',
   systemtemp: 'system.temp',
   systemmemory: 'system.memory',
+  networkhotspotOpen: 'network.hotspotOpen',
   suppliesexpired: 'supplies.expired',
   supplieswater: 'supplies.water',
   suppliesexpiring: 'supplies.expiring',

@@ -10,7 +10,7 @@ import { SenderService } from '../application/sender.service';
 import type { BoardChanges } from '../../board/infrastructure/board.store';
 import type { MissionChanges } from '../../missions/infrastructure/missions.store';
 import type { NoteChanges } from '../../notes/infrastructure/notes.store';
-import type { BookWire, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
+import type { BookWire, FileEntryWire, Offered, PoiChangesWire, RegionWire, RouteChangesWire, SuppliesSnapshot } from '../domain/wire';
 import { fingerprint } from '../../../platform/tls/pinned-fetch';
 import { TlsService } from '../../../platform/tls/tls.service';
 import { caProof, peerProof } from '../infrastructure/peer-auth';
@@ -134,6 +134,11 @@ export class PeerController {
   @Get('peer/pois')
   pois(@Req() req: Request, @Query('since') since?: string): Promise<PoiChangesWire> {
     return this.sender.poiChanges(this.offeredTo(req), Number(since) || 0);
+  }
+
+  @Get('peer/routes')
+  routes(@Req() req: Request, @Query('since') since?: string): Promise<RouteChangesWire> {
+    return this.sender.routeChanges(this.offeredTo(req), Number(since) || 0);
   }
 
   @Get('peer/books')

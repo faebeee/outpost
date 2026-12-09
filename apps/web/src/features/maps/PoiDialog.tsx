@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { coords } from "@outpost/ui/outpost.js";
-import type { CreatePoiRequest, Poi } from "@outpost/api-client";
+import type { CreatePoiRequest, Poi, PoiKind } from "@outpost/api-client";
 import { DEFAULT_POI_EMOJI, POI_NAME_MAX } from "@outpost/maps-shared";
 import { HoldButton, Icon } from "../../ui/outpost";
 import { QrCode } from "../connect/qr";
 import "../connect/connect.css";
 import { useT } from "../../app/i18n";
 import { mapsMessages } from "./messages";
+import { PoiLocationMap } from "./PoiLocationMap";
+import { HAZARDS, KIND_ICON, KIND_LABEL, kindOf, POI_KINDS } from "./placeKinds";
 
 /**
  * A geo: link (RFC 5870) phones understand: scanning it opens the place in
@@ -28,6 +30,9 @@ type Props = {
   onSave: (body: CreatePoiRequest) => Promise<unknown>;
   onDelete?: () => Promise<unknown>;
   onClose: () => void;
+  /** for the small map that moves the place */
+  theme: "dark" | "light";
+  maxZoom: number;
 };
 
 type FieldError = { field: "name" | "lat" | "lon" | "form"; message: string };
@@ -37,10 +42,11 @@ type FieldError = { field: "name" | "lat" | "lon" | "form"; message: string };
  * `emoji` per POI; the Outpost UI does not show emoji (DESIGN.md), so an
  * existing value is kept untouched and new places get the default.
  */
-export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
+export function PoiDialog({ draft, onSave, onDelete, onClose, theme, maxZoom }: Props) {
   const t = useT(mapsMessages);
   const initial = draft.kind === "edit" ? draft.poi : undefined;
   const [name, setName] = useState(initial?.name ?? "");
+  const [kind, setKind] = useState<PoiKind>(initial ? kindOf(initial) : "place");
   const [lat, setLat] = useState(String(draft.kind === "edit" ? draft.poi.lat : draft.lat));
   const [lon, setLon] = useState(String(draft.kind === "edit" ? draft.poi.lon : draft.lon));
   const [error, setError] = useState<FieldError | null>(null);
@@ -78,6 +84,7 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
       await onSave({
         name: trimmed,
         emoji: initial?.emoji ?? DEFAULT_POI_EMOJI,
+        kind,
         lat: latitude,
         lon: longitude,
       });
@@ -104,6 +111,15 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
   const title = draft.kind === "edit" ? t("editPlace") : t("newPlace");
   const position = draft.kind === "edit" ? draft.poi : draft;
   const invalid = (field: FieldError["field"]) => error?.field === field;
+  // The small map follows what is typed while it is a valid position.
+  const typedLat = Number(lat);
+  const typedLon = Number(lon);
+  const typedValid =
+    lat.trim() !== "" && lon.trim() !== "" && Math.abs(typedLat) <= 90 && Math.abs(typedLon) <= 180;
+  const [mapAt, setMapAt] = useState({ lat: position.lat, lon: position.lon });
+  if (typedValid && (typedLat !== mapAt.lat || typedLon !== mapAt.lon)) {
+    setMapAt({ lat: typedLat, lon: typedLon });
+  }
 
   return (
     <dialog
@@ -118,8 +134,10 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
     >
       <form onSubmit={submit} noValidate>
         <div className="dialog-head">
-          <span className="mk poi-dialog-mk" aria-hidden="true">
-            <span className="mk-shape" />
+          <span className={`mk mk-kind poi-dialog-mk${HAZARDS.has(kind) ? " is-hazard" : ""}`} aria-hidden="true">
+            <span className="mk-shape">
+              <Icon name={KIND_ICON[kind]} />
+            </span>
           </span>
           <h2 id="poi-title" className="h2">
             {title}
@@ -150,6 +168,32 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
               placeholder={t("namePlaceholder")}
             />
           </Field>
+
+          <div className="field">
+            <span className="label" id="poi-kind-label">
+              {t("kind")}
+            </span>
+            <div className="chips" role="group" aria-labelledby="poi-kind-label">
+              {POI_KINDS.map((k) => (
+                <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
+                  <Icon name={KIND_ICON[k]} className="i-sm" />
+                  {t(KIND_LABEL[k])}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <PoiLocationMap
+            kind={kind}
+            lat={mapAt.lat}
+            lon={mapAt.lon}
+            theme={theme}
+            maxZoom={maxZoom}
+            onPick={(la, lo) => {
+              setLat(la.toFixed(6));
+              setLon(lo.toFixed(6));
+            }}
+          />
 
           <div className="coord-fields">
             <Field id="poi-lat" label={t("latitude")} error={invalid("lat") ? error?.message : undefined}>

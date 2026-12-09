@@ -28,6 +28,11 @@ export type AttentionInput = {
   now: number;
   /** null: not shown to this account (admins only) or no sample yet */
   system: SystemFacts | null;
+  /**
+   * the Wi-Fi hotspot runs without a password (the Outpost OS image starts
+   * it open): admins only, with the Network module; until set on its screen
+   */
+  hotspotOpen?: boolean;
   /** null: Supplies not there */
   supplies: SuppliesStatus | null;
   /** open "need" posts; null: Board not there */
@@ -58,6 +63,8 @@ export function attention(input: AttentionInput): AttentionItem[] {
     if (sys.cpuTemp !== null && sys.cpuTemp >= TEMP_CAU) add('system.temp', sys.cpuTemp >= TEMP_CRIT ? 'crit' : 'cau', Math.round(sys.cpuTemp), '/system');
     if (sys.memoryPercent !== null && sys.memoryPercent >= MEMORY_CAU) add('system.memory', 'cau', Math.round(sys.memoryPercent), '/system');
   }
+
+  if (input.hotspotOpen) add('network.hotspotOpen', 'cau', 0, '/network');
 
   const s = input.supplies;
   if (s) {

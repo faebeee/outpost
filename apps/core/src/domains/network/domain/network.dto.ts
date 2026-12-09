@@ -163,13 +163,11 @@ export class WifiNetwork {
 }
 
 /**
- * The Wi-Fi settings (the Network screen's Wi-Fi card; Home's first steps lead there on the Outpost OS image): which interface
+ * The Wi-Fi settings (the Network screen's Wi-Fi card): which interface
  * runs the hotspot and which joins a Wi-Fi. From the host helper's report
  * (hotspot.json); passwords never leave the Pi's root files.
  */
 export class WifiSetupState {
-  /** the step is due: the first start opened the hotspot and nobody chose yet */
-  pending!: boolean;
   /** the host helper (host/network-guard) has reported */
   helper!: boolean;
   /** a choice was sent and the host helper has not applied it yet */
@@ -181,7 +179,7 @@ export class WifiSetupState {
   /** always: runs at every start; fallback: only when the joined Wi-Fi is out of range */
   hotspotMode!: 'always' | 'fallback' | null;
   hotspotSsid!: string | null;
-  /** the hotspot has no password (the Outpost OS image's first start): the next choice must set one */
+  /** the hotspot has no password (the Outpost OS image starts it open; Home warns admins): the next choice must set one */
   hotspotOpen!: boolean;
   /** the interface that joins a Wi-Fi, and its name (a saved password stays on the Pi) */
   joinInterface!: string | null;

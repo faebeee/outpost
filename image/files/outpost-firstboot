@@ -27,9 +27,10 @@
 # OUTPOST_OFFLINE_INSTALL=true refuses any download), the Network module's
 # guard (root) and the report: how to join the hotspot and where to open
 # Outpost. Nothing on it needs a screen: with the Network module the
-# hotspot starts open (no password, unless outpost.conf sets one), the first
-# visit creates the admin account, and Home's first steps lead the admin to
-# the Wi-Fi settings to choose the hotspot's password first.
+# hotspot starts open (no password, unless outpost.conf sets one) and the
+# first visit creates the admin account. The Wi-Fi is not part of that
+# setup: Home warns admins while the hotspot is open, and its password and
+# the Wi-Fi to join are set on the Network screen once Outpost runs.
 set -euo pipefail
 
 OUTPOST_USER=outpost
@@ -249,17 +250,17 @@ install_outpost() {
 # write_fallback_env - the hotspot's settings (root only), once: a later
 # edit by hand is kept. HOTSPOT_MODE=always: the hotspot at every start
 # until the Wi-Fi settings in the app chose otherwise. A Wi-Fi
-# from outpost.conf is not joined yet: that step offers it. Without a
-# password in outpost.conf the hotspot is open with the Network module (its
-# Wi-Fi settings, the first of Home's first steps, ask for one, so the Pi is set
-# up without a screen); without the module nothing would ask, so it gets a
+# from outpost.conf is not joined yet: the Network screen offers it. Without a
+# password in outpost.conf the hotspot is open with the Network module (Home
+# warns admins until one is set on the Network screen, so the Pi is set up
+# without a screen); without the module nothing could set one, so it gets a
 # random one (in outpost-setup.txt and on the Pi's screen).
 write_fallback_env() {
   local key="$HOTSPOT_PASSWORD" open=""
   [[ -f "$FALLBACK_ENV" ]] && return 0
   if [[ -z "$key" && ",$MODULES," == *",network,"* ]]; then
     open=yes
-    log "The hotspot starts open until a password is chosen in the app (Home's first steps)."
+    log "The hotspot starts open until a password is set in the app (Network > Wi-Fi)."
   elif [[ -z "$key" ]]; then
     key="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom 2>/dev/null | head -c 12 || true)"
     (( ${#key} == 12 )) || die "Could not make a hotspot password."
@@ -350,8 +351,7 @@ remember_networks() {
 # installed, and it is there even when the install fails (the report says
 # why). hotspot-fallback.service (HOTSPOT_MODE=always) opens it again at
 # every start, also while the first start is retried. With the Network
-# module the Wi-Fi step of Home's first steps is then due
-# (/var/lib/outpost-network/setup.pending, until it was applied).
+# module the networks seen now are noted for the Network screen.
 open_hotspot() {
   local i devices=""
   # this early NetworkManager may not know the Wi-Fi interface yet
@@ -365,7 +365,6 @@ open_hotspot() {
   if [[ ",$MODULES," == *",network,"* ]]; then
     mkdir -p /var/lib/outpost-network
     chmod 700 /var/lib/outpost-network
-    touch /var/lib/outpost-network/setup.pending
     remember_networks
   fi
   if systemctl start hotspot-fallback.service; then
@@ -487,7 +486,8 @@ qr_escape() {
 }
 
 # motd - after a login: the banner, whether Outpost runs, where to open it,
-# the hotspot, what setup is still due. Quick (pam_motd waits for it).
+# the hotspot, what is still due (an admin account, the hotspot's password).
+# Quick (pam_motd waits for it).
 motd() {
   local port state answer ip ips hotspot ssid open=""
   port="$(env_get PORT)"; port="${port:-8080}"
@@ -513,8 +513,8 @@ motd() {
   fi
   if [[ "$answer" == *'"setup":true'* ]]; then
     printf '  Setup:    no admin account yet: open Outpost to create it\n'
-  elif [[ -f /var/lib/outpost-network/setup.pending ]]; then
-    printf '  Setup:    the Wi-Fi is not set up yet (Outpost > Network > Wi-Fi: hotspot password, Wi-Fi)\n'
+  elif [[ -n "$open" ]]; then
+    printf '  Hotspot:  open: set its password in Outpost > Network > Wi-Fi\n'
   fi
   printf '  Commands: sudo outpost help\n\n'
   [[ -n "$hotspot" ]] && wifi_qr ANSIUTF8 | sed 's/^/  /'
@@ -540,12 +540,12 @@ $(tail -n 25 "$LOG_FILE" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
     portal="$(sed -n 's/^PORTAL=//p' /etc/outpost-hotspot-name.env 2>/dev/null | head -n 1 || true)"
     ssid="$(fallback_value HOTSPOT_SSID)"
     [[ -f "$STATE_DIR/hotspot-password.generated" ]] && key="$(cat "$STATE_DIR/hotspot-password.generated")"
-    # open (the image's first start with the Network module): the setup asks
-    # for the password; else the made-up one, or the one chosen
+    # open (the image's first start with the Network module): the Network screen sets
+    # one later; else the made-up one, or the one chosen
     if [[ -f "$FALLBACK_ENV" && -z "$(fallback_value HOTSPOT_PASSWORD)" ]]; then
-      password="none: the hotspot is open until you set one (step 3)"
+      password="none: the hotspot is open until you set one (Network > Wi-Fi)"
     else
-      password="${key:-the one you chose (outpost.conf or the setup)}"
+      password="${key:-the one you chose (outpost.conf or the Network screen)}"
     fi
     # the captive portal also answers on ports 80 and 443
     hotspot_port=""
@@ -563,9 +563,9 @@ Open it from a phone or laptop:
   2. Open https://${name:-outpost}.local$hotspot_port
      (the browser warns once about the Pi's own certificate: continue,
      or install it from the Connect screen)
-  3. Create the admin account. Then do Home's first steps, the Wi-Fi
-     first: choose the hotspot's password and whether the Pi also joins
-     your Wi-Fi (Network > Wi-Fi).
+  3. Create the admin account. Once Outpost runs, set the hotspot's
+     password and whether the Pi also joins your Wi-Fi on the Network
+     screen (Network > Wi-Fi). Home reminds you while the hotspot is open.
 "
     fi
     text+="

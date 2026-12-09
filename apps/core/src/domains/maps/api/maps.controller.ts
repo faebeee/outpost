@@ -7,6 +7,7 @@ import { ApiHeader, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   CreateDownloadRequest,
   CreatePoiRequest,
+  CreateRouteRequest,
   Job,
   JobsResponse,
   MapsStatus,
@@ -14,8 +15,11 @@ import {
   PlacesResponse,
   Poi,
   PoisResponse,
+  Route,
+  RoutesResponse,
   RegionsResponse,
   UpdatePoiRequest,
+  UpdateRouteRequest,
 } from '../domain/maps.dto';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -27,6 +31,7 @@ import { SetupService } from '../application/setup.service';
 import { StyleService } from '../application/style.service';
 import { ArchiveService } from '../infrastructure/archive.service';
 import { parseBbox, PlacesStore } from '../infrastructure/places.store';
+import { RoutesStore } from '../infrastructure/routes.store';
 import { RegistryService } from '../infrastructure/registry.service';
 import { MapsInstalledGuard } from './maps-installed.guard';
 
@@ -51,6 +56,7 @@ export class MapsController {
     private readonly downloads: DownloadService,
     private readonly jobsService: JobsService,
     private readonly placesStore: PlacesStore,
+    private readonly routesStore: RoutesStore,
     private readonly styles: StyleService,
     private readonly activity: ActivityStore,
     private readonly journal: JournalStore,
@@ -216,6 +222,42 @@ export class MapsController {
     this.activity.record(req, 'maps.delete-place', name || id);
     this.journal.record(req, { kind: 'place.deleted', title: name || '', ref: `place:${id}` });
   }
+  /** Every planned route, oldest first. */
+  @Get('routes')
+  routes(@CurrentUser() user: SessionUser | undefined): RoutesResponse {
+    return { routes: this.routesStore.list(user) };
+  }
+
+  @Post('routes')
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async createRoute(@Body() body: CreateRouteRequest, @Headers('x-pi-monitor') piMonitor: string | undefined, @CurrentUser() user: SessionUser | undefined, @Req() req: Request): Promise<Route> {
+    assertCsrf(piMonitor);
+    const route = await this.routesStore.create(body, user);
+    this.journal.record(req, { kind: 'route.added', title: route.name, ref: `route:${route.id}`, link: `/maps?route=${route.id}` });
+    return route;
+  }
+
+  /** Every account may change a route (they are planned together). */
+  @Patch('routes/:id')
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async updateRoute(@Param('id') id: string, @Body() body: UpdateRouteRequest, @Headers('x-pi-monitor') piMonitor: string | undefined, @CurrentUser() user: SessionUser | undefined, @Req() req: Request): Promise<Route> {
+    assertCsrf(piMonitor);
+    const route = await this.routesStore.update(id, body, user);
+    this.journal.record(req, { kind: 'route.updated', title: route.name, ref: `route:${route.id}`, link: `/maps?route=${route.id}` });
+    return route;
+  }
+
+  /** Whoever drew it or an admin. */
+  @Delete('routes/:id')
+  @HttpCode(204)
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async deleteRoute(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined, @CurrentUser() user: SessionUser | undefined, @Req() req: Request): Promise<void> {
+    assertCsrf(piMonitor);
+    const name = await this.routesStore.remove(id, user);
+    this.activity.record(req, 'maps.delete-route', name);
+    this.journal.record(req, { kind: 'route.deleted', title: name, ref: `route:${id}` });
+  }
+
 
   /**
    * MapLibre style for one region, or "_all" for every region at once. Its

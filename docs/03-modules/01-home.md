@@ -34,12 +34,6 @@ Admins see a checklist under the status bar after an install, with what
 is usually set up before Outpost is useful. Each step opens its screen
 and is ticked off by itself once it is done:
 
-- **Set up the Wi-Fi and the hotspot password** (with the Network module
-  and its Wi-Fi helper, e.g. on the Outpost OS image), first: opens the
-  Wi-Fi card on the [Network](10-network.md#wi-fi-hotspot-or-wi-fi-network)
-  screen. Done once its settings applied and the hotspot has a password.
-  The OS image starts the hotspot open, so anyone nearby can join it
-  until then.
 - **Add accounts for your team**: done once there is a second account
   ([Users](14-users.md)).
 - **Connect phones over HTTPS**: done when this browser uses Outpost over
@@ -80,6 +74,12 @@ Admins also see the Pi's own trouble here, because only they can act on
 it: under-voltage, a disk 85 % full (red from 95 %), the CPU at 70 °C (red
 from 80 °C) and memory 90 % in use. These open the [System](05-system.md)
 screen. Modules that don't run are in the status bar instead.
+
+With the Network module, admins also see `The hotspot is open: anyone
+nearby can join it` (amber) while the Pi's hotspot has no password, as
+the Outpost OS image starts it. It opens the Wi-Fi card on the
+[Network](10-network.md#wi-fi-hotspot-or-wi-fi-network) screen, where
+you set one.
 
 ## System
 

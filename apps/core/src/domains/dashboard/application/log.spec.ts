@@ -28,7 +28,7 @@ test('log: missions carry their status, places their ISO times, power events in 
   const log = buildLog({
     ...none,
     missions: [{ id: 'm', title: 'Run', status: 'active', createdAt: 100, updatedAt: 900, by: 'ben' }],
-    places: [{ id: 'p', name: 'Well', emoji: '', lat: 0, lon: 0, createdAt: new Date(500_000).toISOString(), updatedAt: new Date(500_000).toISOString() }],
+    places: [{ id: 'p', name: 'Well', emoji: '', kind: 'water', lat: 0, lon: 0, createdAt: new Date(500_000).toISOString(), updatedAt: new Date(500_000).toISOString() }],
     power: [{ t: 700_000, kind: 'under-voltage', active: true }],
   });
   assert.deepEqual(

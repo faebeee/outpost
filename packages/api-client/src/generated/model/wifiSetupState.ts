@@ -10,8 +10,6 @@ import type { WifiNetwork } from './wifiNetwork';
 import type { WifiSetupStateHotspotMode } from './wifiSetupStateHotspotMode';
 
 export interface WifiSetupState {
-  /** the step is due: the first start opened the hotspot and nobody chose yet */
-  pending: boolean;
   /** the host helper (host/network-guard) has reported */
   helper: boolean;
   /** a choice was sent and the host helper has not applied it yet */
@@ -30,7 +28,7 @@ export interface WifiSetupState {
   hotspotMode: WifiSetupStateHotspotMode;
   /** @nullable */
   hotspotSsid: string | null;
-  /** the hotspot has no password (the Outpost OS image's first start): the next choice must set one */
+  /** the hotspot has no password (the Outpost OS image starts it open; Home warns admins): the next choice must set one */
   hotspotOpen: boolean;
   /**
      * the interface that joins a Wi-Fi, and its name (a saved password stays on the Pi)

@@ -9,11 +9,15 @@ import {
   type GeoJSONSource,
   type MapMouseEvent,
 } from "../../app/maplibre";
-import type { MissionWaypoint } from "@outpost/api-client";
+import type { MissionWaypoint, Route } from "@outpost/api-client";
+import { DraftLayer, RouteLayer } from "./routeLayer";
+import { routeMessages } from "./routeMessages";
+import { ROUTE_POINTS_MAX, routeMetres } from "./routes";
 import { MissionLayer } from "./missionLayer";
 import { parseCoords } from "./parseCoords";
 import { translate, useT } from "../../app/i18n";
 import { mapsMessages } from "./messages";
+import { kindName, kindOf, MARKER_OFFSET, placeMarkerElement, setMarkerKind } from "./placeKinds";
 
 /** For the imperative map code (markers, toasts): the current language. */
 const tm = () => translate(mapsMessages);
@@ -61,7 +65,6 @@ type Props = {
   regionFocus?: RegionFocus | null;
   /** right-click or long-press on empty map */
   onPoiCreate: (lat: number, lon: number) => void;
-  onPoiMove: (id: string, lat: number, lon: number) => void;
   onPoiSelect: (id: string) => void;
   panelOpen: boolean;
   onTogglePanel: () => void;
@@ -72,6 +75,13 @@ type Props = {
   /** none: Missions is turned off, so no waypoint layer and no button for it */
   onToggleMissions?: () => void;
   onOpenMission: (missionId: string) => void;
+  /** the saved routes, drawn as lines; a tap on one selects it */
+  routes: Route[];
+  selectedRouteId: string | null;
+  onRouteSelect: (id: string) => void;
+  /** the route being drawn (null: none): a tap on the map adds a point */
+  draftPoints: LonLat[] | null;
+  onDraftPoints: (points: LonLat[]) => void;
 };
 
 /** A token's current value (the map paints with real colours, not var()). */
@@ -90,7 +100,6 @@ export function MapView({
   focus,
   regionFocus,
   onPoiCreate,
-  onPoiMove,
   onPoiSelect,
   panelOpen,
   onTogglePanel,
@@ -99,6 +108,11 @@ export function MapView({
   showMissions,
   onToggleMissions,
   onOpenMission,
+  routes,
+  selectedRouteId,
+  onRouteSelect,
+  draftPoints,
+  onDraftPoints,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -119,8 +133,11 @@ export function MapView({
   const follow = useRef(false);
   // The map is created once, so its listeners read the latest props from here
   // instead of closing over the first render's values.
-  const handlers = useRef({ onPoiCreate, onPoiMove, onPoiSelect, onBounds, onCursor, onFix });
-  handlers.current = { onPoiCreate, onPoiMove, onPoiSelect, onBounds, onCursor, onFix };
+  const handlers = useRef({ onPoiCreate, onPoiSelect, onBounds, onCursor, onFix, onRouteSelect, onDraftPoints, draftPoints });
+  handlers.current = { onPoiCreate, onPoiSelect, onBounds, onCursor, onFix, onRouteSelect, onDraftPoints, draftPoints };
+  const routeLayer = useRef<RouteLayer | null>(null);
+  const draftLayer = useRef<DraftLayer | null>(null);
+  const drafting = draftPoints !== null;
   const openMission = useRef(onOpenMission);
   openMission.current = onOpenMission;
   const missionLayer = useRef<MissionLayer | null>(null);
@@ -183,8 +200,13 @@ export function MapView({
       settle();
     });
 
-    // Measuring: every click or tap on the map adds a point.
+    // Drawing a route or measuring: every click or tap on the map adds a point.
     instance.on("click", (e: MapMouseEvent) => {
+      const draft = handlers.current.draftPoints;
+      if (draft) {
+        if (draft.length < ROUTE_POINTS_MAX) handlers.current.onDraftPoints([...draft, [e.lngLat.lng, e.lngLat.lat]]);
+        return;
+      }
       if (!measuringRef.current) return;
       setMeasure((m) => (m.length >= MEASURE_MAX ? m : [...m, [e.lngLat.lng, e.lngLat.lat]]));
     });
@@ -251,6 +273,10 @@ export function MapView({
       watch.current = null;
       missionLayer.current?.remove();
       missionLayer.current = null;
+      draftLayer.current?.remove();
+      draftLayer.current = null;
+      routeLayer.current?.remove();
+      routeLayer.current = null;
       targetMarker.current?.remove();
       targetMarker.current = null;
       for (const m of measureMarkers.current) m.remove();
@@ -304,6 +330,40 @@ export function MapView({
     missionLayer.current ??= new MissionLayer(instance, (id) => openMission.current(id));
     missionLayer.current.set(showMissions ? missionWaypoints : []);
   }, [missionWaypoints, showMissions, ready]);
+
+  // The saved routes: lines, the selected one on top in the accent colour.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !ready) return;
+    routeLayer.current ??= new RouteLayer(instance, (id) => handlers.current.onRouteSelect(id));
+    // while drawing, only the new line is in the accent colour
+    routeLayer.current.set(routes, drafting ? null : selectedRouteId);
+    routeLayer.current.setInteractive(!drafting && !measuring);
+  }, [routes, selectedRouteId, drafting, measuring, ready]);
+
+  // The route being drawn: numbered points to drag, a dashed line through them.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !ready) return;
+    if (!draftPoints) {
+      draftLayer.current?.remove();
+      draftLayer.current = null;
+      return;
+    }
+    draftLayer.current ??= new DraftLayer(instance, (index, point) => {
+      const current = handlers.current.draftPoints;
+      if (current) handlers.current.onDraftPoints(current.map((q, j) => (j === index ? point : q)));
+    });
+    draftLayer.current.set(draftPoints);
+  }, [draftPoints, ready]);
+
+  // Drawing a route stops measuring and the coordinate search.
+  useEffect(() => {
+    if (!drafting) return;
+    setMeasuring(false);
+    setMeasure([]);
+    setGotoOpen(false);
+  }, [drafting]);
 
   // Reload the combined style when the theme changes or a region is added,
   // removed or rebuilt. The viewport is deliberately left alone: `hash: true`
@@ -384,9 +444,9 @@ export function MapView({
     if (bounds) instance.fitBounds(bounds, { padding: 48, duration: 600 });
   }, [preview, ready]);
 
-  // Points of interest: square "saved place" markers with a mono label. DOM
-  // markers survive setStyle (which drops custom sources), take their colours
-  // from the tokens, and MapLibre gives us dragging for free.
+  // Points of interest: square "saved place" markers with their kind's icon
+  // and a mono label (placeKinds.ts). DOM markers survive setStyle (which
+  // drops custom sources) and take their colours from the tokens.
   useEffect(() => {
     const instance = map.current;
     if (!instance || !ready) return;
@@ -406,44 +466,26 @@ export function MapView({
         const element = existing.getElement();
         const label = element.querySelector(".mk-label");
         if (label && label.textContent !== poi.name) label.textContent = poi.name;
-        element.setAttribute("aria-label", tm()("savedPlace", { name: poi.name }));
+        setMarkerKind(element, kindOf(poi));
+        element.setAttribute("aria-label", tm()("savedPlace", { name: poi.name, kind: kindName(kindOf(poi)) }));
         element.setAttribute("aria-pressed", String(selected));
         continue;
       }
 
-      const element = document.createElement("button");
-      element.type = "button";
-      element.className = "mk poi-mk";
-      element.setAttribute("aria-label", tm()("savedPlace", { name: poi.name }));
+      const element = placeMarkerElement(kindOf(poi), poi.name);
+      element.setAttribute("aria-label", tm()("savedPlace", { name: poi.name, kind: kindName(kindOf(poi)) }));
       element.setAttribute("aria-pressed", String(selected));
-      const shape = document.createElement("span");
-      shape.className = "mk-shape";
-      const label = document.createElement("span");
-      label.className = "mk-label";
-      label.textContent = poi.name;
-      element.append(shape, label);
 
-      // Anchored at the top, then shifted up by half the 16 px square so the
+      // Anchored at the top, then shifted up by half the square so the
       // square's centre sits on the coordinate and the label hangs below.
-      const marker = new Marker({ element, anchor: "top", offset: [0, -8], draggable: true })
+      const marker = new Marker({ element, anchor: "top", offset: MARKER_OFFSET })
         .setLngLat([poi.lon, poi.lat])
         .addTo(instance);
 
-      // A drag ends with a click on the element; ignore that one.
-      let dragged = false;
-      marker.on("dragstart", () => {
-        dragged = true;
-      });
-      marker.on("dragend", () => {
-        const { lng, lat } = marker.getLngLat();
-        handlers.current.onPoiMove(poi.id, lat, lng);
-      });
+      // Not draggable: a place is moved in its dialog (PoiLocationMap), so
+      // panning the overview never moves one by accident.
       element.addEventListener("click", (event) => {
         event.stopPropagation();
-        if (dragged) {
-          dragged = false;
-          return;
-        }
         handlers.current.onPoiSelect(poi.id);
       });
 
@@ -582,8 +624,8 @@ export function MapView({
   // A crosshair while measuring: a tap adds a point instead of doing nothing.
   useEffect(() => {
     const canvas = map.current?.getCanvas();
-    if (canvas) canvas.style.cursor = measuring ? "crosshair" : "";
-  }, [measuring, ready]);
+    if (canvas) canvas.style.cursor = measuring || drafting ? "crosshair" : "";
+  }, [measuring, drafting, ready]);
 
   const toggleMeasure = () => {
     if (measuring) {
@@ -683,6 +725,8 @@ export function MapView({
         </form>
       )}
 
+      {drafting && !panelOpen && <DraftBar points={draftPoints} onUndo={() => onDraftPoints(draftPoints.slice(0, -1))} onOpen={onTogglePanel} />}
+
       {measuring && (
         <MeasurePanel
           points={measure}
@@ -701,6 +745,7 @@ export function MapView({
           title={t("goTo")}
           aria-pressed={gotoOpen}
           aria-expanded={gotoOpen}
+          disabled={drafting}
           onClick={() => {
             if (!gotoOpen) {
               setMeasuring(false);
@@ -717,6 +762,7 @@ export function MapView({
           aria-label={measuring ? t("stopMeasuring") : t("measureDistance")}
           title={t("measureDistance")}
           aria-pressed={measuring}
+          disabled={drafting}
           onClick={toggleMeasure}
         >
           <Icon name="ruler" />
@@ -834,6 +880,33 @@ function MeasurePanel({
           </button>
         </span>
       )}
+    </div>
+  );
+}
+
+/** While a route is drawn with the panel closed: its length, undo, and the way back to the panel. */
+function DraftBar({ points, onUndo, onOpen }: { points: LonLat[]; onUndo: () => void; onOpen: () => void }) {
+  const t = useT(routeMessages);
+  return (
+    <div className="map-goto map-measure" role="region" aria-label={t("newRoute")}>
+      <div className="map-goto-msg" aria-live="polite">
+        <span className="data map-measure-total">{fmtDistance(routeMetres(points))}</span>
+        <span className="fg2">
+          {t("points", { count: points.length })} · {t("tapToAdd")}
+        </span>
+      </div>
+      <span className="map-goto-actions">
+        {points.length > 0 && (
+          <button type="button" className="btn btn-sm" onClick={onUndo}>
+            <Icon name="back" />
+            {t("undo")}
+          </button>
+        )}
+        <button type="button" className="btn btn-sm btn-primary" onClick={onOpen}>
+          <Icon name="list" />
+          {t("nameAndSave")}
+        </button>
+      </span>
     </div>
   );
 }

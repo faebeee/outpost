@@ -54,10 +54,20 @@
 /* --------------------------------------------------------------- map --- */
 
 .poi-mk {
+  cursor: pointer;
+}
+
+/* the place dialog's small map: drag the marker or tap to move the place */
+.poi-location-map {
+  height: 200px;
+  border: 1px solid var(--line);
+}
+
+.poi-location-map .poi-mk {
   cursor: grab;
 }
 
-.poi-mk:active {
+.poi-location-map .poi-mk:active {
   cursor: grabbing;
 }
 
@@ -214,4 +224,83 @@
   border: 2px solid var(--map, var(--bg));
   background: var(--acc);
   cursor: grab;
+}
+
+/* ----------------------------------------------------- planned routes --- */
+
+/* the editor is a <form> in the panel: body scrolls, actions stay */
+.route-editor {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.route-editor-actions {
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
+.route-total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.route-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.route-note {
+  white-space: pre-wrap;
+}
+
+.route-row-mk.is-selected {
+  border-color: var(--acc);
+  color: var(--acc-ink);
+}
+
+.route-legs summary {
+  cursor: pointer;
+}
+
+.route-leg-list {
+  display: flex;
+  max-height: 180px;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-left: 0;
+  overflow-y: auto;
+  font-size: 12px;
+  list-style: none;
+}
+
+/* a point of the route being drawn: a numbered amber square, dragged to move */
+.mk-route-point .mk-shape {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--map, var(--bg));
+  background: var(--acc);
+  color: var(--on-acc);
+  font: 600 10px/1 var(--font-mono);
+  cursor: grab;
+}
+
+.mk-route-point.is-start .mk-shape,
+.mk-route-point.is-finish .mk-shape {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
 }

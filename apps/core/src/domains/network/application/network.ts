@@ -213,7 +213,7 @@ export class Network {
     return this.store.hotspotWifi();
   }
 
-  /** The Wi-Fi settings: interfaces, networks nearby, current settings, whether the first setup is due. */
+  /** The Wi-Fi settings: interfaces, networks nearby, current settings. */
   wifiSetup(): WifiSetupState {
     const port = Number(process.env.PORT) || 8080;
     return wifiSetupState(this.store.hotspotHelper(), this.store.hotspotRequest(), this.store.hotspotWifi()?.ssid ?? null, port);

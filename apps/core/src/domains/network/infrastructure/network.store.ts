@@ -17,7 +17,7 @@
 // - hotspot.json: written by the host helper after it switched the hotspot
 //   (or once at install): when, what, and an error if it failed. Read only.
 // - hotspot-wifi.json: the hotspot's SSID and password (host helper, 600).
-// - wifi-setup.request: the Wi-Fi step of the first setup (KEY=VALUE, 600,
+// - wifi-setup.request: the Wi-Fi settings of the Network screen (KEY=VALUE, 600,
 //   the Wi-Fi country, the interfaces' roles, the Wi-Fi to join;
 //   may hold a password): written before hotspot.request says "wifi"; the
 //   host helper reads and removes it. hotspot.request "scan" asks for a
@@ -65,8 +65,6 @@ export interface HotspotReport {
   applied_at?: unknown;
   request?: unknown;
   error?: unknown;
-  /** the Wi-Fi step of the first setup (application/wifi-setup.ts) */
-  setup_pending?: unknown;
   hostname?: unknown;
   wifi_devices?: unknown;
   networks?: unknown;

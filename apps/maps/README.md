@@ -44,6 +44,7 @@ $MAPS_DATA_DIR/geofabrik-index.json     catalog of 554 named regions
 $MAPS_DATA_DIR/offline-maps.db.migrated the old places database, kept after the move
 $MAPS_ASSETS_DIR/fonts, .../sprites     map fonts and sprites
 CORE_DATA_DIR/places.json               the places people put on the map
+CORE_DATA_DIR/routes.json               the routes people plan on the map
 ```
 
 Compose mounts `MAPS_DATA_DIR` and `MAPS_ASSETS_DIR` into core
@@ -156,9 +157,10 @@ untrusted input); redirects are not followed.
 ## Places on the map
 
 Right-click the map, long-press on touch, or use **SAVE PLACE AT MAP CENTRE**
-in the panel's Places tab to drop a pin, then give it a name. Markers are
-draggable: let go and the new position is saved. The Places tab lists the
-places inside the current viewport.
+in the panel's Places tab to drop a pin, then give it a name and a kind
+(camp, water, danger, ...: its icon). Markers on the map don't drag; the
+place's dialog moves it (a small map with a draggable marker). The Places
+tab lists the places inside the current viewport.
 
 Places are global, not owned by a region: deleting or re-downloading a
 region leaves them alone. Core keeps them in `CORE_DATA_DIR/places.json`
@@ -173,6 +175,28 @@ carries its `origin`, the HLC of its last change and a change counter
 `seq`; a deletion leaves a tombstone. Per place the later change wins. The
 wire format is the maps container's, so outposts on an older version still
 sync with this one.
+
+## Planned routes
+
+A route is a name, a note, how it is travelled (`foot`, `bike`, `car`) and
+2 to 500 `[lon, lat]` points, drawn by hand (there is no routing graph
+offline). Core keeps them in `CORE_DATA_DIR/routes.json`
+(`infrastructure/routes.store.ts`), at most 2000 and `ROUTES_MAX_MB`
+(default 16); `/api/maps/routes` lists, creates, changes and deletes them.
+Every account may change one; deleting is for its creator (`createdBy`,
+never synced) or an admin, and a route from another outpost is an admin's.
+
+They sync with the maps dataset like the places, on a stream of their own
+(`/api/sync/peer/routes`, `records/routes.json` in a bundle, the peer
+state's `routeCursor`). A peer offers it with `features: ["routes"]` in its
+hello; an outpost without it is never asked. With chosen regions, a route
+with a point inside one of them goes along.
+
+The web app (`features/maps/`: `RoutesPanel.tsx`, `routeLayer.ts`,
+`useRoutes.ts`, `routes.ts`) draws the saved routes as a GeoJSON layer and
+the route being drawn as draggable numbered markers; the length, legs and
+time estimate (4/12/30 km/h) and the GPX export are computed in the
+browser.
 
 ## Configuration
 

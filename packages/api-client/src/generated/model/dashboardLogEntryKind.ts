@@ -31,6 +31,9 @@ export const DashboardLogEntryKind = {
   placeadded: 'place.added',
   placeupdated: 'place.updated',
   placedeleted: 'place.deleted',
+  routeadded: 'route.added',
+  routeupdated: 'route.updated',
+  routedeleted: 'route.deleted',
   syncreceived: 'sync.received',
   activity: 'activity',
 } as const;

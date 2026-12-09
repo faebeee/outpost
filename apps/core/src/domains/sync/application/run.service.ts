@@ -21,6 +21,7 @@ import { assertMapsInstalled } from '../../maps/api/maps-installed.guard';
 import type { ImportRegionRequest } from '../../maps/domain/maps.model';
 import { MAPS_PATHS } from '../../maps/infrastructure/paths';
 import { PlacesStore } from '../../maps/infrastructure/places.store';
+import { RoutesStore } from '../../maps/infrastructure/routes.store';
 import { RegistryService } from '../../maps/infrastructure/registry.service';
 import { ModulesService } from '../../../platform/modules/modules.service';
 import { PeerStockStore } from '../../supplies/infrastructure/peer-stock.store';
@@ -129,6 +130,7 @@ export class RunService {
     private readonly filesIndex: FilesIndex,
     private readonly regionRegistry: RegistryService,
     private readonly places: PlacesStore,
+    private readonly routes: RoutesStore,
     private readonly mapsImports: MapsImports,
     private readonly mapsJobs: MapsJobs,
     private readonly modules: ModulesService,
@@ -329,6 +331,18 @@ export class RunService {
           since = this.nextCursor(since, c.next, page);
         }
         if (places + gone) ds.items.push(item('places', `${plural(places, 'place')} on the map new or changed${gone ? `, ${gone} deleted` : ''}`, 'merge', null));
+        // and the routes planned on it
+        let routeSince = state?.routeCursor ?? 0;
+        let routes = 0;
+        let routesGone = 0;
+        for (let page = 1; ; page++) {
+          const c = await source.routeChanges(routeSince);
+          routes += c.routes.length;
+          routesGone += c.tombstones.length;
+          if (!c.more || source.kind === 'bundle') break;
+          routeSince = this.nextCursor(routeSince, c.next, page);
+        }
+        if (routes + routesGone) ds.items.push(item('routes', `${plural(routes, 'planned route')} new or changed${routesGone ? `, ${routesGone} deleted` : ''}`, 'merge', null));
         for (const region of remote) {
           if (typeof region?.name !== 'string' || !(region.bytes > 0)) continue;
           const here = local.find((r) => r.name === region.name);
@@ -347,6 +361,7 @@ export class RunService {
         const parts = [
           plan.regions.length && `${plural(plan.regions.length, 'region')}, ${fmtBytes(ds.bytes)}`,
           places + gone && `${plural(places + gone, 'place')} on the map`,
+          routes + routesGone && plural(routes + routesGone, 'planned route'),
         ].filter(Boolean);
         ds.summary = parts.length ? parts.join('; ') : 'Nothing new';
         return;
@@ -619,6 +634,8 @@ export class RunService {
       case 'maps': {
         let places = '';
         if (!skip.has('maps:places')) places = await this.receivePlaces(source, state);
+        let routes = '';
+        if (!skip.has('maps:routes')) routes = await this.receiveRoutes(source, state);
         let done = 0;
         for (const r of plan.regions) {
           if (skip.has(`maps:${r.region.name}`)) continue;
@@ -634,7 +651,7 @@ export class RunService {
           }
         }
         const regions = plan.regions.length ? `${done} of ${plural(plan.regions.length, 'region')}` : '';
-        return [regions, places].filter(Boolean).join('; ') || 'Nothing new';
+        return [regions, places, routes].filter(Boolean).join('; ') || 'Nothing new';
       }
       case 'library': {
         let done = 0;
@@ -714,12 +731,34 @@ export class RunService {
     return parts.length ? `places: ${parts.join(', ')}` : '';
   }
 
+  /** Merges the planned routes (RoutesStore) like the places: per route the later change wins. */
+  private async receiveRoutes(source: Source, state: PeerState | null): Promise<string> {
+    this.step('Planned routes', 'maps');
+    let since = source.kind === 'peer' ? (state?.routeCursor ?? 0) : 0;
+    const t = { added: 0, updated: 0, deleted: 0, skipped: 0 };
+    for (let page = 1; ; page++) {
+      const c = await source.routeChanges(since);
+      if (c.routes.length || c.tombstones.length) {
+        const r = await this.routes.applyRemote(c.routes, c.tombstones);
+        for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += r[k] ?? 0;
+      }
+      if (source.kind === 'bundle' || !c.more) {
+        if (state && source.kind === 'peer') state.routeCursor = c.next;
+        break;
+      }
+      since = this.nextCursor(since, c.next, page);
+    }
+    this.noteReceived(source, 'routes', t);
+    const parts = [t.added && `${t.added} new`, t.updated && `${t.updated} changed`, t.deleted && `${t.deleted} deleted`].filter(Boolean);
+    return parts.length ? `routes: ${parts.join(', ')}` : '';
+  }
+
   /** The dashboard's log: what another outpost (or a bundle) brought, one line per kind of record. */
-  private noteReceived(source: Source, area: 'board' | 'missions' | 'notes' | 'places', t: { added: number; updated: number; deleted: number }): void {
+  private noteReceived(source: Source, area: 'board' | 'missions' | 'notes' | 'places' | 'routes', t: { added: number; updated: number; deleted: number }): void {
     if (!t.added && !t.updated && !t.deleted) return;
     this.journal.record(
       null,
-      { kind: 'sync.received', title: source.origin.name, detail: `${area}:${t.added}:${t.updated}:${t.deleted}`, link: area === 'places' ? '/maps' : `/${area}` },
+      { kind: 'sync.received', title: source.origin.name, detail: `${area}:${t.added}:${t.updated}:${t.deleted}`, link: area === 'places' || area === 'routes' ? '/maps' : `/${area}` },
       { id: `outpost:${source.origin.id}`, name: source.origin.name },
     );
   }
@@ -803,7 +842,7 @@ export class RunService {
           format: 'outpost-sync', version: WIRE_VERSION, instance: offered.instance, created: Date.now(),
           forPeer: peer?.id ?? null, offered, files, regions, books, records: {},
         };
-        const writeRecord = async (key: 'board' | 'supplies' | 'pois' | 'notes' | 'missions', value: unknown) => {
+        const writeRecord = async (key: 'board' | 'supplies' | 'pois' | 'routes' | 'notes' | 'missions', value: unknown) => {
           const text = JSON.stringify(value);
           await mkdir(join(tmp!, 'records'), { recursive: true });
           await writeFile(join(tmp!, 'records', `${key}.json`), text);
@@ -840,6 +879,22 @@ export class RunService {
             await writeRecord('pois', { pois, tombstones });
           } catch (err) {
             warn('Places on the map', err);
+          }
+          this.step('Planned routes', 'maps');
+          try {
+            const routes: unknown[] = [];
+            const tombstones: unknown[] = [];
+            let since = 0;
+            for (;;) {
+              const c = await this.sender.routeChanges(offered, since);
+              routes.push(...c.routes);
+              tombstones.push(...c.tombstones);
+              if (!c.more) break;
+              since = c.next;
+            }
+            await writeRecord('routes', { routes, tombstones });
+          } catch (err) {
+            warn('Planned routes', err);
           }
         }
         if (offered.datasets.supplies) {

@@ -66,9 +66,9 @@ you can skip this.
 | `MODULES` | `maps,knowledge,network` | The modules to install. |
 | `DATA_DIR` | the card | Where the data goes (e.g. a USB SSD mounted at boot). |
 | `PORT` | `8080` | The web app's port. |
-| `WIFI_COUNTRY` | Imager's | The Wi-Fi country (two letters, e.g. `CH`): which channels the Wi-Fi may use. Without one the Pi uses only the channels allowed everywhere until you choose it in the setup ([Choose the Wi-Fi](#choose-the-wi-fi)). |
-| `HOTSPOT` | `on` | The first start opens the Pi's own Wi-Fi, for the setup. `off`: no hotspot at all (a Pi on a cable). |
-| `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | `Outpost` / none | The hotspot's name and password. Without a password the hotspot starts **open** until you choose one, the first of Home's first steps ([Choose the Wi-Fi](#choose-the-wi-fi)); without the Network module a random one is made instead. |
+| `WIFI_COUNTRY` | Imager's | The Wi-Fi country (two letters, e.g. `CH`): which channels the Wi-Fi may use. Without one the Pi uses only the channels allowed everywhere until you choose it on the Network screen ([Choose the Wi-Fi](#choose-the-wi-fi)). |
+| `HOTSPOT` | `on` | The first start opens the Pi's own Wi-Fi, to reach Outpost without a screen. `off`: no hotspot at all (a Pi on a cable). |
+| `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | `Outpost` / none | The hotspot's name and password. Without a password the hotspot starts **open** until you set one on the Network screen ([Choose the Wi-Fi](#choose-the-wi-fi)); without the Network module a random one is made instead. |
 | `HOTSPOT_NAME` | `outpost` | Devices on the hotspot open `http://<name>.local`. |
 | `PORTAL` | `popup` | Phones joining the hotspot show Outpost by themselves (`popup`), stay quiet (`quiet`) or nothing (`off`). |
 | `POWER_SAVE` | `on` | Power saving: Bluetooth and services Outpost doesn't use off, the screen dark after 10 minutes without input, a USB hard disk spinning down after 20 idle minutes. `off`: none of it. See [Power](../04-operations/06-power.md). |
@@ -112,24 +112,23 @@ password, so any phone or laptop joins it; it shows Outpost by itself, or
 open `http://outpost.local`. Create the admin account there, as described
 in [Install](01-install.md#first-start): no code is asked for, so whoever
 opens Outpost first becomes its admin. Do it as soon as the Pi is up
-(about ten minutes after switching it on). Home then lists the **first
-steps**; the first one is the hotspot's password
-([Choose the Wi-Fi](#choose-the-wi-fi)): until you set it, anyone nearby
-can join the hotspot. To skip the open hotspot, set
-`HOTSPOT_PASSWORD` in `outpost.conf` before the first start.
+(about ten minutes after switching it on). Then set the hotspot's
+password on the Network screen ([Choose the Wi-Fi](#choose-the-wi-fi)):
+until you do, anyone nearby can join the hotspot, and Home says so under
+**Needs a look**. To skip the open hotspot, set `HOTSPOT_PASSWORD` in
+`outpost.conf` before the first start.
 
 ## Choose the Wi-Fi
 
-After the admin account, Home shows the **first steps** for admins, the
-Wi-Fi first: **Set up the Wi-Fi and the hotspot password** opens the
-**Wi-Fi** card on the Network screen (with the Network module, the
-default). Nothing blocks the app meanwhile, but do it first: the hotspot
-stays open until then. While it is open, the card asks for the **hotspot
-password** (8 to 63 characters, shown as you type it) and can't be
-applied without one. The hotspot then restarts with it, so join it again
-with the new password and reload the page. The same field changes it
-later (empty keeps it). The step is ticked once the settings applied and
-the hotspot has a password. The card also asks for the **Wi-Fi country**,
+The Wi-Fi is not part of the first setup: once Outpost runs and you are
+logged in as the admin, open the **Wi-Fi** card on the Network screen
+(with the Network module, the default). While the hotspot is open, Home
+shows `The hotspot is open` under **Needs a look**, which leads there too.
+While it is open, the card asks for the **hotspot password** (8 to 63
+characters, shown as you type it) and can't be applied without one. The
+hotspot then restarts with it, so join it again with the new password
+and reload the page. The same field changes it later (empty keeps it).
+The card also asks for the **Wi-Fi country**,
 where the Pi is used: it decides which channels and how much power the
 Wi-Fi may use, and the law requires it. It shows the one set in
 `outpost.conf` or Imager, else the country of your browser's language

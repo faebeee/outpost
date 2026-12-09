@@ -12,7 +12,6 @@ type StepId = DashboardSetupStepId | "connect";
 type Step = { id: StepId; done: boolean; count: number };
 
 const STEP: Record<StepId, { icon: string; to: string }> = {
-  wifi: { icon: "signal", to: "/network" },
   accounts: { icon: "users", to: "/users" },
   connect: { icon: "qr", to: "/connect" },
   maps: { icon: "map", to: "/maps" },
@@ -30,9 +29,7 @@ function readHidden() {
 }
 
 /**
- * Home's "First steps" for admins after an install: the Wi-Fi and the
- * hotspot's password (the Outpost OS image starts it open), accounts for
- * the team, phones on HTTPS, a map region, a book, the supplies, a backup.
+ * Home's "First steps" for admins after an install: accounts for the team, phones on HTTPS, a map region, a book, the supplies, a backup.
  * What is done comes from core (`/api/dashboard/setup`); "phones on
  * HTTPS" is this device's own connection. Gone once every step is done,
  * or when hidden on this device.

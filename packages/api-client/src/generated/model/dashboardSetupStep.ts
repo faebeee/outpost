@@ -8,11 +8,7 @@
 import type { DashboardSetupStepId } from './dashboardSetupStepId';
 
 export interface DashboardSetupStep {
-  /**
-     * wifi: the hotspot has a password and the Wi-Fi was set up (the Outpost OS
-     * image starts with an open hotspot); accounts: more than the first admin;
-     * maps: a region; library: a book; supplies: an item; backup: one made
-     */
+  /** accounts: more than the first admin; maps: a region; library: a book; supplies: an item; backup: one made */
   id: DashboardSetupStepId;
   done: boolean;
   /** how many there are (accounts, regions, books, items; backup 0 or 1) */
