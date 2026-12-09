@@ -11,6 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.16.0 (2026-12-09)
+
+Routes and kinds of places on the map; the Wi-Fi is set up on the Network screen instead of during the first setup.
+
 ### Added
 - Maps: plan routes. In the new ROUTES tab, draw a route point by point on the map, give it a name, how it is travelled and a note; the panel shows its length, each leg's distance and bearing, and a rough travel time. Every account sees the routes and may change them; whoever drew one (or an admin) deletes it. Export a route as GPX for a phone or GPS device. Routes travel to paired outposts with the maps (both devices need this version).
 - Maps: every saved place has a kind: Camp / shelter, Meeting point, Medical, Water, Supplies, Power, Radio / comms, Landing zone, Danger, Blocked route, or a plain Place. Pick it in the place's dialog; the markers, the PLACES list and Home's map show its icon, and the overall search finds places by their kind. Existing places become plain places.
