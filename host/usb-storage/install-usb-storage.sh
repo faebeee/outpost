@@ -120,9 +120,17 @@ strip_managed_entries < /etc/fstab | disable_foreign_entries "$MOUNT_POINT" > "$
     printf 'UUID=%s  %s  %s  %s  0  0\n' "$UUID" "$MOUNT_POINT" "$FSTAB_TYPE" "$OPTIONS"
 } >> "$tmp"
 
+# the mount point must exist first: findmnt --verify counts a missing
+# target of an entry mounted at boot as an error
+created_mount=false
+if [[ ! -e "$MOUNT_POINT" ]]; then
+    mkdir -p "$MOUNT_POINT"
+    created_mount=true
+fi
 if ! findmnt --verify --tab-file "$tmp" >/dev/null 2>&1; then
     findmnt --verify --tab-file "$tmp" >&2 || true
     rm -f "$tmp"
+    if $created_mount; then rmdir "$MOUNT_POINT" 2>/dev/null || true; fi
     die "The new fstab does not verify; /etc/fstab is unchanged."
 fi
 cat "$tmp" > /etc/fstab

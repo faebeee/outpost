@@ -1,6 +1,6 @@
 import { defineMessages } from "../../app/i18n";
 
-/** Storage: where maps, books and shared files are kept (Backup screen, the first run's question). */
+/** Storage: where maps, books and shared files are kept (Config screen, the first run's question). */
 export const storageMessages = defineMessages({
   en: {
     storageTitle: "Storage",
@@ -32,7 +32,7 @@ export const storageMessages = defineMessages({
     storageStuck: "The storage helper hasn't answered. On the Pi: `journalctl -u outpost-storage.service`.",
     storageNotSetUp: "Choosing a drive is not set up: run `./manage.sh storage setup` on the Pi.",
     storageAskTitle: "Where should Outpost keep maps, books and files?",
-    storageAskBody: "They can take hundreds of GB. On a USB drive (an SSD is best) they spare the SD card; accounts and settings stay on the Pi either way. You can change this later on the Backup screen.",
+    storageAskBody: "They can take hundreds of GB. On a USB drive (an SSD is best) they spare the SD card; accounts and settings stay on the Pi either way. You can change this later on the Config screen.",
     storageLater: "Decide later",
     storageContinue: "Continue",
   },
@@ -66,7 +66,7 @@ export const storageMessages = defineMessages({
     storageStuck: "Der Speicher-Helfer hat nicht geantwortet. Auf dem Pi: `journalctl -u outpost-storage.service`.",
     storageNotSetUp: "Die Laufwerkswahl ist nicht eingerichtet: Führe `./manage.sh storage setup` auf dem Pi aus.",
     storageAskTitle: "Wo soll Outpost Karten, Bücher und Dateien ablegen?",
-    storageAskBody: "Sie können Hunderte GB belegen. Auf einem USB-Laufwerk (am besten einer SSD) schonen sie die SD-Karte; Konten und Einstellungen bleiben so oder so auf dem Pi. Du kannst das später auf der Seite Sicherung ändern.",
+    storageAskBody: "Sie können Hunderte GB belegen. Auf einem USB-Laufwerk (am besten einer SSD) schonen sie die SD-Karte; Konten und Einstellungen bleiben so oder so auf dem Pi. Du kannst das später auf der Seite Konfiguration ändern.",
     storageLater: "Später entscheiden",
     storageContinue: "Weiter",
   },
@@ -100,7 +100,7 @@ export const storageMessages = defineMessages({
     storageStuck: "L'assistant de stockage n'a pas répondu. Sur le Pi : `journalctl -u outpost-storage.service`.",
     storageNotSetUp: "Le choix d'un disque n'est pas configuré : lancez `./manage.sh storage setup` sur le Pi.",
     storageAskTitle: "Où Outpost doit-il garder cartes, livres et fichiers ?",
-    storageAskBody: "Ils peuvent occuper des centaines de Go. Sur un disque USB (idéalement un SSD), ils ménagent la carte SD ; comptes et réglages restent de toute façon sur le Pi. Vous pourrez changer cela plus tard sur l'écran Sauvegarde.",
+    storageAskBody: "Ils peuvent occuper des centaines de Go. Sur un disque USB (idéalement un SSD), ils ménagent la carte SD ; comptes et réglages restent de toute façon sur le Pi. Vous pourrez changer cela plus tard sur l'écran Configuration.",
     storageLater: "Décider plus tard",
     storageContinue: "Continuer",
   },
@@ -134,7 +134,7 @@ export const storageMessages = defineMessages({
     storageStuck: "L'assistente di archiviazione non ha risposto. Sul Pi: `journalctl -u outpost-storage.service`.",
     storageNotSetUp: "La scelta del disco non è configurata: esegui `./manage.sh storage setup` sul Pi.",
     storageAskTitle: "Dove deve tenere Outpost mappe, libri e file?",
-    storageAskBody: "Possono occupare centinaia di GB. Su un disco USB (meglio un SSD) risparmiano la scheda SD; account e impostazioni restano comunque sul Pi. Puoi cambiarlo più tardi nella schermata Backup.",
+    storageAskBody: "Possono occupare centinaia di GB. Su un disco USB (meglio un SSD) risparmiano la scheda SD; account e impostazioni restano comunque sul Pi. Puoi cambiarlo più tardi nella schermata Configurazione.",
     storageLater: "Decidi dopo",
     storageContinue: "Continua",
   },

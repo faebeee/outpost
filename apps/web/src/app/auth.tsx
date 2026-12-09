@@ -9,7 +9,7 @@ import {
   type Account,
   type AuthState,
 } from "@outpost/api-client";
-import { StorageWelcome } from "../features/backup/Storage";
+import { StorageWelcome } from "../features/config/Storage";
 import { alertsSupported, setAlerts, useAlertsOn } from "../features/home/alerts";
 import { toast } from "@outpost/ui/outpost.js";
 import { useQueryClient } from "@tanstack/react-query";
@@ -23,7 +23,7 @@ import "./auth.css";
 import { useT } from "./i18n";
 import { LanguageSelect } from "./LanguageSelect";
 import { frameMessages } from "./messages";
-import { storageMessages } from "../features/backup/storageMessages";
+import { storageMessages } from "../features/config/storageMessages";
 
 /** Set when this device made the first admin: the storage question comes next (survives a reload). */
 const ASK_STORAGE_KEY = "outpost-ask-storage";

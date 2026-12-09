@@ -39,7 +39,7 @@ and is ticked off by itself once it is done:
 - **Connect phones over HTTPS**: done when this browser uses Outpost over
   `https://` ([Connect](19-connect.md)).
 - **Choose where maps, books and files go**: the Pi's SD card or a USB
-  drive, on the [Backup](22-backup.md#storage) screen; done once chosen
+  drive, on the [Config](21-config.md#storage) screen; done once chosen
   (also by the question after the first admin was made). Only where the
   storage helper is installed (the Outpost OS image, or
   `./manage.sh storage setup`).

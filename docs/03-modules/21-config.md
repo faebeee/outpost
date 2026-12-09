@@ -2,7 +2,8 @@
 
 Config is where admins choose what this outpost offers. Not every outpost
 needs everything: Config has a switch for each of Files, Board, Supplies,
-Notes, Missions and Chat, and one for SSH on the Pi. Open it with Config,
+Notes, Missions and Chat, the choice where maps, books and files are kept,
+and a switch for SSH on the Pi. Open it with Config,
 the first entry of the admin bar (`/config`). Only admins can open it (see
 [Users and login](14-users.md#admins-and-users)).
 
@@ -35,6 +36,25 @@ turn a feature on with TURN ON on its screen (open its address, e.g.
 `/chat`). The choice is stored on the Pi (in `modules.json`, like the
 module switches) and survives restarts. Every switch is written to the
 activity log (Users).
+
+## Storage
+
+The Storage card shows where maps, map fonts, books and the shared files
+are (on the Pi, in its data folder, or on a USB drive) and how much space
+is free there. It lists the Pi's SD card and every USB drive plugged in;
+LOOK AGAIN finds a drive plugged in since. Pick one and MOVE HERE: after a
+confirmation Outpost mounts the drive (at every boot too), stops, moves
+the data, and starts again; the page follows by itself and says when it
+is done. A drive Outpost can't use (another file system than exFAT, FAT32,
+NTFS, ext4, XFS or Btrfs) can't be picked. If the move fails, the card
+shows why and nothing changed. A red banner says when the chosen drive is
+not plugged in.
+
+Accounts and settings always stay on the Pi. The same question comes
+right after the first admin is made. It needs a small root helper; where
+it is missing, the card says to run `./manage.sh storage setup` on the
+Pi. Admins only; each choice is in the activity log. More in
+[Storage and SSD](../02-installation/02-storage.md#choosing-a-drive-in-the-web-app).
 
 ## SSH
 

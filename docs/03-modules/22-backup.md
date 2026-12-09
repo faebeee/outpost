@@ -1,8 +1,7 @@
 # Backup
 
-Backup keeps what this outpost can't download again, copies Outpost
-itself to another device, and decides where maps, books and files are
-kept. Open it with Backup in the module nav
+Backup keeps what this outpost can't download again and copies Outpost
+itself to another device. Open it with Backup in the module nav
 (`/backup`). Only admins can open it (see
 [Users and login](14-users.md#admins-and-users)).
 
@@ -56,21 +55,5 @@ it. MAKE IT AGAIN replaces it, DELETE frees the space. Map regions and books
 are not inside: bring them over with [Sync](15-sync.md). Admins only; it is
 listed in the activity log.
 
-## Storage
-
-The Storage card shows where maps, map fonts, books and the shared files
-are (on the Pi, in its data folder, or on a USB drive) and how much space
-is free there. It lists the Pi's SD card and every USB drive plugged in;
-LOOK AGAIN finds a drive plugged in since. Pick one and MOVE HERE: after a
-confirmation Outpost mounts the drive (at every boot too), stops, moves
-the data, and starts again; the page follows by itself and says when it
-is done. A drive Outpost can't use (another file system than exFAT, FAT32,
-NTFS, ext4, XFS or Btrfs) can't be picked. If the move fails, the card
-shows why and nothing changed. A red banner says when the chosen drive is
-not plugged in.
-
-Accounts and settings always stay on the Pi. The same question comes
-right after the first admin is made. It needs a small root helper; where
-it is missing, the card says to run `./manage.sh storage setup` on the
-Pi. Admins only; each choice is in the activity log. More in
-[Storage and SSD](../02-installation/02-storage.md#choosing-a-drive-in-the-web-app).
+Where maps, books and files are kept is chosen on
+[Config](21-config.md#storage).

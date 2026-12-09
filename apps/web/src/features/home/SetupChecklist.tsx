@@ -13,7 +13,7 @@ type Step = { id: StepId; done: boolean; count: number };
 
 const STEP: Record<StepId, { icon: string; to: string; hash?: string }> = {
   accounts: { icon: "users", to: "/users" },
-  storage: { icon: "storage", to: "/backup", hash: "storage" },
+  storage: { icon: "storage", to: "/config", hash: "storage" },
   connect: { icon: "qr", to: "/connect" },
   maps: { icon: "map", to: "/maps" },
   library: { icon: "library", to: "/library/catalog" },

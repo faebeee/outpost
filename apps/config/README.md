@@ -12,5 +12,7 @@ A screen becomes one of them with `"switchable": true` in its manifest; see
 "Adding a module" in the root `AGENTS.md` for what turning it off does
 (`platform/modules/feature-gate.ts`, `ModulesService.isInstalled`).
 
-The screen: `apps/web/src/features/config/ConfigScreen.tsx`, with the card
-`apps/web/src/features/modules/FeatureSwitches.tsx`.
+The screen: `apps/web/src/features/config/ConfigScreen.tsx`, with the cards
+`apps/web/src/features/modules/FeatureSwitches.tsx`, `Storage.tsx` (where
+maps, books and files are kept, the system domain's `/api/system/storage`;
+also the first run's question, `StorageWelcome`) and `SshCard.tsx`.

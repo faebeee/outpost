@@ -209,7 +209,7 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   `SSH=on` in `outpost.conf` by default); `uninstall.sh` leaves SSH and the
   helper alone.
 - **Storage** (the question after the first admin is made,
-  `StorageWelcome` in `AuthGate`; Backup > Storage, `StorageCard`; Home's
+  `StorageWelcome` in `AuthGate`; Config > Storage, `StorageCard`; Home's
   first step `storage`; `StorageController` in domain system,
   `/api/system/storage`, admins): where the data that grows lives (the
   `*_DIR`s of manifests with `"largeData": true`: maps, map assets, books,

@@ -74,7 +74,7 @@ The data that grows (maps, map fonts, books and the shared files) can go on
 a USB drive while the rest stays in the data folder. Admins choose that in
 the web app: right after the first admin account is made, Outpost asks
 *Where should Outpost keep maps, books and files?*, and later the
-**Storage** card on the [Backup](../03-modules/22-backup.md) screen does
+**Storage** card on the [Config](../03-modules/21-config.md#storage) screen does
 the same. The choice lists the Pi's SD card and every USB drive plugged in
 (name, size, file system, free space); LOOK AGAIN finds a drive plugged in
 since. *Decide later* leaves it on the SD card, and Home's first steps keep

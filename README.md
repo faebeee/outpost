@@ -190,7 +190,7 @@ documents every variable. The main ones:
 | Variable | Default | Description |
 |---|---|---|
 | `OUTPOST_DATA_DIR` | `./data` | The one data folder (asked by `install.sh`); every `*_DIR` below is a subfolder of it. Point at the SSD. |
-| `OUTPOST_LARGE_DATA_DIR` | empty | Maps, map fonts, books and shared files on a drive instead (chosen in the web app, Backup > Storage, or `install.sh --large-data-dir=DIR`); empty: in `OUTPOST_DATA_DIR`. |
+| `OUTPOST_LARGE_DATA_DIR` | empty | Maps, map fonts, books and shared files on a drive instead (chosen in the web app, Config > Storage, or `install.sh --large-data-dir=DIR`); empty: in `OUTPOST_DATA_DIR`. |
 | `PORT` | `8080` | The one port on the LAN: dashboard and all modules. |
 | `BIND_ADDRESS` | `0.0.0.0` | `0.0.0.0` for LAN/hotspot, `127.0.0.1` for this Pi only. |
 | `MODULES` | `maps,knowledge` | Installed modules (set by `install.sh`). |

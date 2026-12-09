@@ -11,7 +11,12 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- The Storage card (where maps, books and files are kept) moved from the Backup screen to Config, next to the feature switches and SSH. Home's first step links there.
+
+### Fixed
+- Moving maps, books and files to a USB drive (Config > Storage) failed with "The new fstab does not verify" whenever the drive wasn't mounted at its folder already: the folder is now made before the check. A Pi set up from the Outpost OS image gets the fix with `sudo outpost update`, any other with `./manage.sh storage setup` after updating.
+- The Outpost OS image of 0.18.0 was not built: a check of the image was too strict. 0.18.1 has the image again, with every change of 0.18.0.
 
 ## 0.18.0 (2026-12-09)
 
