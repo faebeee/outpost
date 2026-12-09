@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.19.0 (2026-12-09)
+
 ### Added
 - The installer asks first whether maps, books and shared files should go on an external USB drive. Pick one from the list of drives plugged in: it is mounted right away, at every boot and whenever it is plugged in, and those folders go in `outpost` on it. Linux only; nothing changes for installs that are already set up.
 
