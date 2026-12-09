@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.17.2 (2026-12-09)
+
 ### Fixed
 - Outpost OS image: the hotspot no longer stays off for good when the Pi loses power while its settings are written (`/etc/hotspot-fallback.env` could come back empty, and the hotspot then refused to start). The settings are now written so a power cut leaves the old or the new ones, and an empty settings file is written again at the next start: the hotspot opens again without a password and Home asks for one, so set the Wi-Fi again on the Network screen. A Pi set up from an older image gets it with `sudo outpost update`.
 
