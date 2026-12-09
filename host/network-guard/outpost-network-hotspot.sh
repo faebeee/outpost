@@ -241,6 +241,14 @@ set_wifi_country() {
     log "Wi-Fi country set to $1."
 }
 
+# ascii_printable VALUE - only printable ASCII (space to tilde). In the C
+# locale: under the Pi's en_GB.UTF-8 the range [ -~] follows collation and
+# leaves the letters out, so every password failed.
+ascii_printable() {
+    local LC_ALL=C
+    [[ "$1" =~ ^[\ -~]+$ ]]
+}
+
 # is_wifi_device IFACE - a plain name of one of this Pi's Wi-Fi interfaces
 is_wifi_device() {
     [[ "$1" =~ ^[A-Za-z0-9._-]{1,15}$ ]] || return 1
@@ -324,7 +332,7 @@ apply_wifi_setup() {
     # start); empty otherwise keeps the current one
     if [[ -n "$hotspot_password" ]]; then
         (( ${#hotspot_password} >= 8 && ${#hotspot_password} <= 63 )) || fail wifi "The hotspot password must be 8 to 63 characters."
-        [[ "$hotspot_password" =~ ^[\ -~]+$ && "$hotspot_password" != *'"'* ]] || fail wifi "The hotspot password must be letters, digits and punctuation, without double quotes."
+        ascii_printable "$hotspot_password" && [[ "$hotspot_password" != *'"'* ]] || fail wifi "The hotspot password must be letters, digits and punctuation, without double quotes."
     elif [[ -z "$(fallback_value HOTSPOT_PASSWORD)" ]]; then
         fail wifi "The hotspot is open: choose a password for it (8 to 63 characters)."
     fi

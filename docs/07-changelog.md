@@ -11,7 +11,15 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- Network: the Wi-Fi settings (hotspot or joining a Wi-Fi) could not be
+  saved on a Pi with a UTF-8 locale such as `en_GB.UTF-8` (the Outpost OS
+  image): every hotspot password was refused as invalid. Action needed:
+  the fix is in a root helper, which an update from the web app can't
+  replace. On the OS image update with `sudo outpost update` (or, after
+  updating from the web app, run `sudo outpost install --yes`); elsewhere
+  re-run `./install.sh` and accept the Network helper.
 
 ## 0.16.0 (2026-12-09)
 
