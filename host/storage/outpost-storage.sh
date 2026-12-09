@@ -224,7 +224,7 @@ as_outpost() {
 move_data() {
     local err
     if as_outpost "$OUTPOST_DIR/install.sh" --yes --plain "--large-data-dir=$1"; then
-        finish done
+        finish "done"
         return 0
     fi
     err="$(sed -n 's/^.*\[error\][^ ]* //p' "$RUN_LOG" | tail -n 1)"

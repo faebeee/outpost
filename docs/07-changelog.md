@@ -11,7 +11,8 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+- The project's script checks pass again: a word in the storage helper (`host/storage`) looked like shell syntax to the checker. The helper works as before; nothing to do on your Outpost.
 
 ## 0.17.0 (2026-12-09)
 
