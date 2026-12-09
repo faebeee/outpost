@@ -143,6 +143,16 @@ fail() {
 }
 
 # fallback_value KEY - a value of /etc/hotspot-fallback.env (read, never sourced)
+# replace_fallback TMP - TMP becomes hotspot-fallback's config, on disk
+# before it takes the name: a power cut leaves the old or the new file,
+# never an empty one (hotspot-fallback.sh refuses to start without settings)
+replace_fallback() {
+    chmod 600 "$1"
+    sync "$1"
+    mv -f "$1" "$FALLBACK_ENV"
+    sync "$(dirname "$FALLBACK_ENV")"
+}
+
 fallback_value() {
     [[ -f "$FALLBACK_ENV" ]] || return 0
     sed -n "s/^[[:space:]]*$1=//p" "$FALLBACK_ENV" | tail -n 1 | sed 's/^"\(.*\)"[[:space:]]*$/\1/; s/^'"'"'\(.*\)'"'"'[[:space:]]*$/\1/'
@@ -268,8 +278,7 @@ set_fallback() {
         { print }
         END { if (!done) print line }
     ' "$FALLBACK_ENV" > "$tmp"
-    chmod 600 "$tmp"
-    mv -f "$tmp" "$FALLBACK_ENV"
+    replace_fallback "$tmp"
 }
 
 # saved_password SSID - the password NetworkManager or the fallback config
@@ -371,7 +380,7 @@ apply_wifi_setup() {
         exit 0
     fi
     # back to what worked before: the hotspot returns
-    mv -f "$backup" "$FALLBACK_ENV"
+    replace_fallback "$backup"
     "$FALLBACK_BIN" --apply </dev/null >/dev/null 2>&1 || true
     if (( rc == 3 )); then
         fail wifi "Could not join '$ssid' (wrong password, or out of range?). The previous settings are back: $(printf '%s' "$out" | grep -v '^\[hotspot-fallback\]' | tail -n 1)"
@@ -464,8 +473,7 @@ save_boot_iface() {
         { print }
         END { if (!done) print "WIFI_IFACE=" v }
     ' "$FALLBACK_ENV" > "$tmp"
-    chmod 600 "$tmp"
-    mv -f "$tmp" "$FALLBACK_ENV"
+    replace_fallback "$tmp"
     log "Boot default: WIFI_IFACE=$1 in $FALLBACK_ENV."
 }
 

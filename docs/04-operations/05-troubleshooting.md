@@ -127,6 +127,21 @@ drive with the data was not mounted within two minutes.
 and its log with `journalctl --user -u outpost.service`. A module you
 switched off stays off.
 
+## The hotspot doesn't start after a power cut
+
+**Cause:** `/etc/hotspot-fallback.env`, the hotspot's settings, came back
+empty, and the hotspot refuses to start without them
+(`journalctl -u hotspot-fallback.service` says `HOTSPOT_PASSWORD not set`).
+**Fix:** on the Outpost OS image, restart the Pi: before the hotspot
+starts, the image writes its default settings again (the hotspot open
+with the Network module) and Home asks for a password; then set the
+Wi-Fi again on the Network screen. To do it without a restart:
+`sudo outpost-firstboot --repair-hotspot && sudo systemctl restart
+hotspot-fallback.service`. A Pi set up from an older image needs
+`sudo outpost update` first. Without the image, copy
+`host/hotspot-pi/hotspot-fallback.env.example` there and fill it in (see
+[Network and hotspot](../02-installation/03-network-and-hotspot.md)).
+
 ## The installer builds the images instead of downloading them
 
 **Cause:** there are no ready-made images for this exact version: the

@@ -55,6 +55,14 @@ if [[ -f "$SERVICE_PATH" ]]; then
     systemctl daemon-reload
 fi
 
+# the Outpost OS image's drop-in (outpost-firstboot: settings lost to a power cut written again)
+if [[ -d "$SERVICE_PATH.d" ]]; then
+    echo "Removing $SERVICE_PATH.d"
+    rm -f "$SERVICE_PATH.d/outpost-repair.conf"
+    rmdir "$SERVICE_PATH.d" 2>/dev/null || true
+    systemctl daemon-reload
+fi
+
 if [[ -f "$BIN_PATH" ]]; then
     echo "Removing $BIN_PATH"
     rm -f "$BIN_PATH"

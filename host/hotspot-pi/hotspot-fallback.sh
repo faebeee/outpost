@@ -176,7 +176,10 @@ save_iface() {
         END { if (!done) print "WIFI_IFACE=" v }
     ' "$ENV_FILE" > "$tmp"
     chmod 600 "$tmp"
+    # on disk before it replaces the file: a power cut leaves the old or the new one, never an empty one
+    sync "$tmp"
     mv "$tmp" "$ENV_FILE"
+    sync "$(dirname "$ENV_FILE")"
 }
 
 # Asks which WiFi interface to use. Sets WIFI_IFACE.

@@ -14,6 +14,11 @@
 #                                     every start: the addresses may change)
 #   outpost-firstboot --motd          the banner and a short status, after a
 #                                     login (/etc/update-motd.d/20-outpost)
+#   outpost-firstboot --repair-hotspot  before hotspot-fallback.service at
+#                                     every start (its drop-in): writes the
+#                                     image's hotspot settings again when
+#                                     /etc/hotspot-fallback.env has none
+#                                     (cut off by a power loss)
 #
 # Steps: the settings of outpost.conf (boot partition), the Wi-Fi country,
 # the hotspot first (always, whatever Wi-Fi the Pi has, before the long
@@ -257,7 +262,9 @@ install_outpost() {
 # random one (in outpost-setup.txt and on the Pi's screen).
 write_fallback_env() {
   local key="$HOTSPOT_PASSWORD" open=""
-  [[ -f "$FALLBACK_ENV" ]] && return 0
+  # an empty file (a power cut while it was written) counts as none
+  fallback_has_settings && return 0
+  [[ -e "$FALLBACK_ENV" ]] && log "WARNING: $FALLBACK_ENV has no settings: writing it again."
   if [[ -z "$key" && ",$MODULES," == *",network,"* ]]; then
     open=yes
     log "The hotspot starts open until a password is set in the app (Network > Wi-Fi)."
@@ -267,14 +274,71 @@ write_fallback_env() {
     printf '%s\n' "$key" >"$STATE_DIR/hotspot-password.generated"
     chmod 600 "$STATE_DIR/hotspot-password.generated"
   fi
-  (
-    umask 077
-    printf '# Written by outpost-firstboot (Outpost OS image); see %s\n' "$ROOT_DIR/host/hotspot-pi/hotspot-fallback.env.example"
-    printf 'WIFI_IFACE=%s\n' "${WIFI_IFACE:-wlan0}"
-    printf 'HOTSPOT_MODE=always\nCLIENT_IFACE=\n'
-    printf 'PREFERRED_SSID="%s"\nPREFERRED_PASSWORD="%s"\n' "$WIFI_SSID" "$WIFI_PASSWORD"
-    printf 'HOTSPOT_SSID="%s"\nHOTSPOT_PASSWORD="%s"\nHOTSPOT_OPEN=%s\n' "${HOTSPOT_SSID:-Outpost}" "$key" "$open"
-  ) >"$FALLBACK_ENV"
+  fallback_env_text "${WIFI_IFACE:-wlan0}" "$WIFI_SSID" "$WIFI_PASSWORD" "${HOTSPOT_SSID:-Outpost}" "$key" "$open" \
+    | write_durably "$FALLBACK_ENV"
+}
+
+# fallback_env_text IFACE SSID PASSWORD HOTSPOT_SSID HOTSPOT_PASSWORD OPEN -
+# hotspot-fallback's settings as the image starts it (HOTSPOT_MODE=always)
+fallback_env_text() {
+  printf '# Written by outpost-firstboot (Outpost OS image); see %s\n' "$ROOT_DIR/host/hotspot-pi/hotspot-fallback.env.example"
+  printf 'WIFI_IFACE=%s\n' "$1"
+  printf 'HOTSPOT_MODE=always\nCLIENT_IFACE=\n'
+  printf 'PREFERRED_SSID="%s"\nPREFERRED_PASSWORD="%s"\n' "$2" "$3"
+  printf 'HOTSPOT_SSID="%s"\nHOTSPOT_PASSWORD="%s"\nHOTSPOT_OPEN=%s\n' "$4" "$5" "$6"
+}
+
+# fallback_has_settings - /etc/hotspot-fallback.env holds at least one setting
+fallback_has_settings() {
+  [[ -f "$FALLBACK_ENV" && ! -L "$FALLBACK_ENV" ]] && grep -Eq '^[[:space:]]*[A-Z_]+=' "$FALLBACK_ENV"
+}
+
+# write_durably FILE - stdin into FILE (root only, 600) through a temporary
+# file next to it that is on disk before it takes the name: a power cut
+# leaves the old file or the new one, never an empty one
+write_durably() {
+  local tmp
+  tmp="$(mktemp "$1.XXXXXX")"
+  cat >"$tmp" || { rm -f "$tmp"; return 1; }
+  chmod 600 "$tmp"
+  sync "$tmp"
+  mv -f "$tmp" "$1"
+  sync "$(dirname "$1")"
+}
+
+# repair_hotspot - run before hotspot-fallback.service at every start (the
+# drop-in hotspot_helpers installs): when /etc/hotspot-fallback.env lost its
+# settings (cut off by a power loss), the image's defaults again, so the Pi
+# can still be reached without a screen: the hotspot open with the Network
+# module (Home warns admins until a password is set on the Network screen),
+# else a new random password (outpost-setup.txt, the Pi's screen). Before
+# the first start is done it writes the file itself.
+repair_hotspot() {
+  local iface key="" open=""
+  [[ -f "$DONE_FILE" ]] || return 0
+  fallback_has_settings && return 0
+  [[ ! -L "$FALLBACK_ENV" ]] || { log "WARNING: $FALLBACK_ENV is a symlink: not touched."; return 0; }
+  iface="$(env_get NETWORK_IFACE)"
+  if module_installed network; then
+    open=yes
+  else
+    key="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom 2>/dev/null | head -c 12 || true)"
+    (( ${#key} == 12 )) || { log "ERROR: could not make a hotspot password."; return 1; }
+    printf '%s\n' "$key" | write_durably "$STATE_DIR/hotspot-password.generated"
+  fi
+  fallback_env_text "${iface:-wlan0}" "" "" "Outpost" "$key" "$open" | write_durably "$FALLBACK_ENV"
+  log "WARNING: $FALLBACK_ENV had no settings (a power loss while it was written?): wrote the image's defaults again (hotspot ${open:+open}${key:+with a new password}). Set the Wi-Fi again on the Network screen."
+}
+
+# repair_dropin - hotspot-fallback.service runs repair_hotspot first; its
+# own unit stays host/hotspot-pi's (uninstall-hotspot-fallback.sh removes
+# the drop-in too)
+repair_dropin() {
+  local dir=/etc/systemd/system/hotspot-fallback.service.d
+  mkdir -p "$dir"
+  printf '%s\n' '# Written by outpost-firstboot (Outpost OS image): settings lost to a power cut are written again' \
+    '[Service]' 'ExecStartPre=-/usr/local/sbin/outpost-firstboot --repair-hotspot' >"$dir/outpost-repair.conf"
+  systemctl daemon-reload
 }
 
 # hotspot_helpers [first] - the hotspot fallback and its name
@@ -288,6 +352,7 @@ hotspot_helpers() {
     args=(--name "${HOTSPOT_NAME:-outpost}" --portal "${PORTAL:-popup}")
   fi
   "$ROOT_DIR/host/hotspot-pi/install-hotspot-fallback.sh" >/dev/null
+  repair_dropin
   log "Hotspot fallback installed"
   if [[ "$first" == first || -f /etc/outpost-hotspot-name.env ]]; then
     "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" ${args[@]+"${args[@]}"} --port "$port" >/dev/null
@@ -640,8 +705,12 @@ case "${1:-}" in
     motd
     exit 0
     ;;
+  --repair-hotspot)
+    repair_hotspot
+    exit 0
+    ;;
   "") ;;
-  -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown option: $1" >&2; exit 1 ;;
 esac
 

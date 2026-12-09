@@ -158,6 +158,16 @@ first start), `xz`.
    say where to open Outpost and how to join the hotspot (open, or its
    password if it was made up).
 
+Before `hotspot-fallback.service` starts, its drop-in
+(`/etc/systemd/system/hotspot-fallback.service.d/outpost-repair.conf`,
+written by `hotspot_helpers`) runs `outpost-firstboot --repair-hotspot`:
+once the first start is done, an `/etc/hotspot-fallback.env` without a
+single setting (a power cut while it was written) gets the image's
+defaults again: the hotspot open with the Network module, else a new
+random password (in `outpost-setup.txt`). Every script that writes that
+file writes a temporary file, `sync`s it and renames it over the old one,
+so a power cut leaves the old or the new file.
+
 At every later start `outpost-banner.service` runs `outpost-firstboot
 --report` again (current addresses and hotspot; `agetty --reload`
 updates prompts already shown). The banner on

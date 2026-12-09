@@ -48,7 +48,10 @@ else
     awk -v key="$hotspot_key" '/^HOTSPOT_PASSWORD=/ { print "HOTSPOT_PASSWORD=\"" key "\""; next } { print }' \
         "$SCRIPT_DIR/hotspot-fallback.env.example" > "$tmp"
     chmod 600 "$tmp"
+    # on disk before it takes the name: a power cut leaves no empty config behind
+    sync "$tmp"
     mv -f "$tmp" "$ENV_PATH"
+    sync "$(dirname "$ENV_PATH")"
     echo "Hotspot password (also in $ENV_PATH): $hotspot_key"
 fi
 
