@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.18.1 (2026-12-09)
+
 ### Changed
 - The Storage card (where maps, books and files are kept) moved from the Backup screen to Config, next to the feature switches and SSH. Home's first step links there.
 
