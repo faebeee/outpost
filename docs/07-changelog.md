@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.17.0 (2026-12-09)
+
 ### Added
 
 - Storage: right after the first admin account is made, Outpost asks where
