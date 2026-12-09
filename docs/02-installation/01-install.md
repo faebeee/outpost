@@ -160,7 +160,7 @@ What changes:
 - The installer downloads its own Node.js and the tools the modules need
   (`pmtiles`, `kiwix-serve`) into `.runtime/` in the project folder, each
   checked against the checksum in `tools.lock`. For a release it then
-  downloads Outpost's ready-made build (about 11 MB, attached to the
+  downloads Outpost's ready-made build (about 12 MB, attached to the
   GitHub Release, checked against its checksum and, with cosign installed,
   its signature); otherwise (local changes, a fork, `OUTPOST_BUILD=true`)
   it builds Outpost on this machine (a few minutes on a Pi). Nothing is

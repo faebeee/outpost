@@ -284,7 +284,7 @@ runtime_prepare() {
 # ------------------------------------------------- the ready-made build --
 # A release's build for process mode (scripts/runtime-bundle.sh, attached to
 # the GitHub Release by images.yml): node_modules without the build's
-# packages and every dist/, about 11 MB instead of npm ci and minutes of
+# packages and every dist/, about 12 MB instead of npm ci and minutes of
 # building. Used only for a checkout that is exactly a release tag, with no
 # local changes, cloned from GitHub; checked against its SHA-256, CI's
 # cosign signature (OUTPOST_VERIFY_IMAGES, as for the images) and the
