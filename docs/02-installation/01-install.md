@@ -65,11 +65,17 @@ On a first install there are only a few questions:
 2. **Which modules?** A checkbox list: Maps, Library, Network. If
    [Ollama](../03-modules/18-assistant.md) is installed on the Pi, it
    also asks whether to use it for the Assistant.
-   Files, Board, Supplies, Notes and Missions are always included, like
-   System, Logs, Info, Settings, Config, Backup, Diagnostics, Users and Sync.
-3. **SSH** (first install only, when SSH is off): whether to turn it on,
+   System, Logs, Info, Settings, Config, Backup, Diagnostics, Users and
+   Sync are always included.
+3. **Which features?** A checkbox list of the features: Files, Board,
+   Supplies, Notes, Missions and Chat, all on by default. Untick the ones
+   this outpost doesn't need. These are the same switches as on the
+   [Config](../03-modules/21-config.md#features) screen, where admins turn
+   them on and off later. `./install.sh --advanced` asks again, showing the
+   current choice.
+4. **SSH** (first install only, when SSH is off): whether to turn it on,
    so you can log in to the Pi from another computer (see [SSH](#ssh)).
-4. **One confirmation for what needs root.** The installer lists what it
+5. **One confirmation for what needs root.** The installer lists what it
    would set up as root, for example the Network module's helpers, the
    SSH switch, the drive choice in the web app and the start at boot, and
    asks once. Answer yes and it asks for your sudo password once (or not

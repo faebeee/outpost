@@ -664,7 +664,11 @@ then sources `lib/common.sh` (and what else it needs).
   `lib/drive.sh`: USB only, never the system's disk) is mounted with sudo
   by `host/usb-storage/install-usb-storage.sh` (fstab by UUID + udev rule)
   and becomes `INSTALL_LARGE_DATA_DIR` (`<mount point>/outpost`). 3. Which
-  modules to install (checkboxes, current choice as default). 4. One data folder
+  modules to install (checkboxes, current choice as default), then which
+  features are on (`install_choose_features`, the `"switchable": true`
+  screens, all on by default; first run and `--advanced` only; written to
+  `modules.json` by `install_apply_features` after the data folder is set,
+  through core's API while it runs). 4. One data folder
   (`OUTPOST_DATA_DIR`, the default without a question on a first run;
   `storage_configure` puts every `*_DIR` in it under its default name and
   moves existing data), then each module's configure hook, SSH, then

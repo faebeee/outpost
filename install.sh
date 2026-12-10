@@ -114,6 +114,7 @@ install_choose_drive "$fresh"
 # ------------------------------------------------------------ 3. modules --
 ui_step 3 "$STEPS" "Modules"
 install_choose_modules
+install_choose_features "$fresh"
 read_lines MODS installed_modules
 # the ones with a container of their own (Maps, Library and Network are part of core)
 read_lines CMODS container_modules
@@ -122,6 +123,7 @@ install_assistant
 # ----------------------------------------------------------- 4. settings --
 ui_step 4 "$STEPS" "Data and settings"
 storage_configure
+install_apply_features
 [[ "${INSTALL_ADVANCED:-}" == true ]] && install_basics
 for m in ${MODS[@]+"${MODS[@]}"}; do
   run_hook "$m" configure || [[ $? -eq 127 ]] || exit 1

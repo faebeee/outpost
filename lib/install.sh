@@ -367,10 +367,107 @@ install_choose_modules() {
     desc="$(manifest_field "$f" description)"
     items+=("$m|$(module_label "$m")|$desc|$state")
   done
-  ui_note "Always included: home, Files, Board, Supplies, System, Logs, Info, Settings, Diagnostics."
+  ui_note "Always included: home, System, Logs, Info, Settings, Config, Backup, Diagnostics, Users, Sync."
   ui_note "Installed modules are switched on and off in the web app."
   ui_multiselect "Which modules should be installed?" "${items[@]}"
   set_env MODULES "$UI_REPLY"
+}
+
+# -------------------------------------------------------------- features --
+# The features (screens with "switchable": true: Files, Board, Supplies,
+# Notes, Missions, Chat): the same switches as the Config screen, kept in
+# CORE_DATA_DIR/modules.json ({"off":[...]}, the modules and features
+# switched off). Asked on a first run and with --advanced, all on by
+# default; never with --yes. Applied after the data folder is set.
+
+FEATURES_CHOSEN=false
+FEATURES_OFF=""
+
+# switchable_features - the features' ids, by nav order.
+switchable_features() {
+  local f
+  for f in "$ROOT_DIR"/apps/*/module.json; do
+    [[ "$(manifest_field "$f" switchable)" == true ]] || continue
+    printf '%s %s\n' "$(manifest_field "$f" num)" "$(basename "$(dirname "$f")")"
+  done | sort -n | awk '{print $2}'
+}
+
+# modules_state_file - CORE_DATA_DIR/modules.json, absolute.
+modules_state_file() {
+  local dir
+  dir="$(get_env CORE_DATA_DIR)"; dir="${dir:-./data/core}"
+  [[ "$dir" == /* ]] || dir="$ROOT_DIR/${dir#./}"
+  printf '%s/modules.json\n' "$dir"
+}
+
+# modules_state_off - the ids switched off now, one per line.
+modules_state_off() {
+  local file raw
+  file="$(modules_state_file)"
+  [[ -f "$file" ]] || return 0
+  raw="$(tr -d '\n' <"$file")"
+  [[ "$raw" == *'"off"'* ]] || return 0
+  raw="$(sed -n 's/.*"off"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' <<<"$raw")"
+  tr ',' '\n' <<<"$raw" | sed 's/[[:space:]"]//g' | sed '/^$/d'
+}
+
+# install_choose_features FRESH - which features are on.
+install_choose_features() {
+  local fresh="${1:-false}" m state off on=","
+  local -a items=()
+  [[ "${UI_ASSUME_YES:-}" != true ]] || return 0
+  [[ "$fresh" == true || "${INSTALL_ADVANCED:-}" == true ]] || return 0
+  off=" $(modules_state_off | tr '\n' ' ') "
+  for m in $(switchable_features); do
+    if [[ "$off" == *" $m "* ]]; then state=off; else state=on; fi
+    items+=("$m|$(module_label "$m")|$(manifest_field "$ROOT_DIR/apps/$m/module.json" description)|$state")
+  done
+  [[ ${#items[@]} -gt 0 ]] || return 0
+  ui_note "Features: admins switch them on and off on the Config screen later; turned off, their data is kept."
+  ui_multiselect "Which features should be on?" "${items[@]}"
+  on+="$UI_REPLY,"
+  FEATURES_OFF=""
+  for m in $(switchable_features); do
+    [[ "$on" == *",$m,"* ]] || FEATURES_OFF+="$m "
+  done
+  FEATURES_CHOSEN=true
+}
+
+# install_apply_features - the choice into modules.json: through core's API
+# while it runs (it keeps the state in memory and saves it), else into the
+# file, keeping the modules switched off there.
+install_apply_features() {
+  local m file list="" sep="" now
+  [[ "$FEATURES_CHOSEN" == true ]] || return 0
+  now=" $(modules_state_off | tr '\n' ' ') "
+  if core_api GET /api/auth/state >/dev/null 2>&1; then
+    for m in $(switchable_features); do
+      if [[ " $FEATURES_OFF " == *" $m "* ]]; then
+        [[ "$now" == *" $m "* ]] || core_api POST "/api/modules/$m/stop" >/dev/null \
+          || log_warn "$(module_label "$m"): could not turn it off; do it on the Config screen."
+      elif [[ "$now" == *" $m "* ]]; then
+        core_api POST "/api/modules/$m/start" >/dev/null \
+          || log_warn "$(module_label "$m"): could not turn it on; do it on the Config screen."
+      fi
+    done
+  else
+    # the modules (not features) switched off stay off
+    for m in $now; do
+      [[ " $(switchable_features | tr '\n' ' ') " == *" $m "* ]] && continue
+      list+="$sep\"$m\""; sep=","
+    done
+    for m in $FEATURES_OFF; do
+      list+="$sep\"$m\""; sep=","
+    done
+    file="$(modules_state_file)"
+    mkdir -p "$(dirname "$file")"
+    printf '{"off":[%s]}' "$list" >"$file.tmp" && mv "$file.tmp" "$file"
+  fi
+  if [[ -n "${FEATURES_OFF// /}" ]]; then
+    log_ok "Features off: $(for m in $FEATURES_OFF; do printf '%s ' "$(module_label "$m")"; done)(Config screen to turn them on)"
+  else
+    log_ok "Every feature is on"
+  fi
 }
 
 # --------------------------------------------------------------- summary --

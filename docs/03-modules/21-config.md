@@ -33,7 +33,8 @@ Turning a feature **off**, after a question:
 
 Turning it **on** again shows it everywhere at once. An admin can also
 turn a feature on with TURN ON on its screen (open its address, e.g.
-`/chat`). The choice is stored on the Pi (in `modules.json`, like the
+`/chat`). The installer asks for the same choice on a first install (all
+on by default) and with `./install.sh --advanced`. The choice is stored on the Pi (in `modules.json`, like the
 module switches) and survives restarts. Every switch is written to the
 activity log (Users).
 

@@ -11,7 +11,8 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- A first install asks which features should be on: Files, Board, Supplies, Notes, Missions and Chat, all on by default. These are the same switches as on the Config screen, where admins can change them later; `./install.sh --advanced` asks again.
 
 ## 0.20.0 (2026-12-09)
 
