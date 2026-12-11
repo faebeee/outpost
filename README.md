@@ -46,8 +46,8 @@ their screen and stopped with `./manage.sh stop`.
 | [Library](apps/knowledge/README.md) (core) | `/library` | `/api/library` | `8082` (`kiwix-serve`, run by core) | Offline Wikipedia, medical and survival guides via `kiwix-serve`; you choose the books on the Library screen, core downloads them. |
 | [Translate](apps/translate/README.md) (core) | `/translate` | `/api/translate` | | Translate text between languages on the Pi without internet (Bergamot, the engine of Firefox's translations); admins download the languages (57, from 40 to 140 MB each). |
 
-Outpost is one container, core. Maps, Library and Network are still
-chosen at install, but core serves them; for the Library it runs
+Outpost is one container, core. Maps, Library, Network and Translate are
+still chosen at install, but core serves them; for the Library it runs
 `kiwix-serve` on `127.0.0.1` only. The LAN sees just `PORT` (8080), where
 core serves the one web app ([`apps/web`](apps/web/README.md)), the one API
 (`/api/<domain>/`, Swagger UI at `/api/docs`) and the modules' raw files
@@ -61,7 +61,7 @@ welcome page as soon as they join (captive portal).
 [`host/usb-storage`](host/usb-storage) mounts a USB stick or SSD at every
 boot and whenever it is plugged in, for the maps and library data.
 [`host/storage`](host/storage/README.md) lets admins choose such a drive in
-the web app (right after the first admin is made, and on the Backup screen):
+the web app (right after the first admin is made, and on the Config screen):
 it mounts the drive and moves maps, books and shared files onto it.
 
 ## Quick start
@@ -70,7 +70,7 @@ On a Raspberry Pi (64-bit Raspberry Pi OS) or any Linux machine, as your
 normal user:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/faebeee/outpost/main/get.sh | bash
 ```
 
 Then open `http://<pi>:8080/` right away and **create the admin account**
@@ -78,14 +78,20 @@ Then open `http://<pi>:8080/` right away and **create the admin account**
 first becomes its admin. Every later visit needs a login; admins add accounts on the
 Users screen. See [Users and login](docs/03-modules/14-users.md).
 
-That installs git if needed, clones Outpost to `~/outpost` and runs
-`install.sh`, which asks only:
+That installs git if needed, clones Outpost to `~/outpost` (`OUTPOST_HOME`)
+at the newest release and runs `install.sh`, which asks only:
 
-1. which modules (Maps, Library, Network; Files, Board, Supplies, Notes,
-   Missions and Sync are always there),
-2. where to keep the data (one folder, e.g. on an SSD),
-3. a module's own questions, if it has any (Network: whether to install its
-   host helper).
+1. whether maps, books and files go on a USB drive (only when one is
+   plugged in),
+2. which modules (Maps, Library, Network, Translate; and the Assistant when
+   Ollama is installed),
+3. which features are on (Files, Board, Supplies, Notes, Missions, Chat;
+   all by default, switched later on the Config screen),
+4. whether to turn on SSH,
+5. one confirmation for everything that needs root (sudo asked once).
+
+The data folder (`~/outpost/data`), the port (8080) and access (every
+device) take their defaults; `--advanced` asks for them too.
 
 It installs Podman if needed, downloads the ready-made images of this
 version (built by CI for arm64 and amd64; built locally only when there are
@@ -99,7 +105,17 @@ goes to `install.log`; on an error the installer shows its end.
 ./install.sh --plain     # line-by-line prompts instead of menus (also used without a terminal)
 ./install.sh --verbose   # show the download/build output instead of a progress line
 ./install.sh --processes # run without containers: no Podman, core with its own Node.js
+./install.sh --ssh       # turn on SSH without asking
+./install.sh --large-data-dir=/media/ssd/outpost  # maps, books and files there
 ```
+
+Pass options to the one-line install after `bash -s --`. To read the code
+first, clone it by hand (`git clone https://github.com/faebeee/outpost.git
+~/outpost && cd ~/outpost && ./install.sh`), or take `get.sh` with its
+checksum from the newest release. A running Outpost also makes an
+**install package** for another device (Backup screen): a zip that
+installs there without internet. Every way, compared:
+[Installation](docs/02-installation/README.md).
 
 Re-run `./install.sh` (or the one-line command) any time to add or remove
 modules, reconfigure one, or move the data to another disk: answer with the

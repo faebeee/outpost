@@ -11,7 +11,9 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- The documented command to check the Outpost OS image's signature accepts images signed since the project moved to `github.com/faebeee/outpost`; the install commands, links and update check use the new address too (the old one still redirects).
 
 ## 0.22.0 (2026-12-11)
 

@@ -37,7 +37,7 @@ LOCK="$SCRIPT_DIR/image.lock"
 CACHE_DIR="$SCRIPT_DIR/.cache"
 WORK_DIR="$SCRIPT_DIR/.work"
 OUT_DIR="$SCRIPT_DIR/out"
-DEFAULT_REPO="https://github.com/faebeee/offline-pi.git"
+DEFAULT_REPO="https://github.com/faebeee/outpost.git"
 # the account Outpost runs as on the image (image/files/outpost-firstboot)
 OUTPOST_USER=outpost
 

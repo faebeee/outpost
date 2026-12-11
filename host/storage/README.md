@@ -2,7 +2,7 @@
 
 Host-level helper (no container) for a Raspberry Pi: lets an Outpost admin
 put the data that grows (maps, books, shared files) on a USB drive from the
-web app: the question after the first admin is made, and Backup > Storage
+web app: the question after the first admin is made, and Config > Storage
 later. Core runs without root and can't mount a drive, so it only asks.
 
 ```sh

@@ -127,7 +127,7 @@ preferred Wi-Fi could not be joined).
 The script creates two NetworkManager connection profiles,
 `preferred-wifi` and `pi-hotspot`. It runs once per boot: if your Wi-Fi
 comes into range later, the Pi stays on the hotspot until the next boot or
-until you start the service again. The
+until you start the service again.
 `./install.sh --advanced` (with the Network module) asks whether the hotspot should be
 on or off, and on which Wi-Fi interface, and `./manage.sh network hotspot on|off` switches it any time. In the web app, admins switch the
 Pi between the hotspot and your Wi-Fi network on the Network screen, which

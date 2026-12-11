@@ -29,7 +29,7 @@ and a signature:
 sha256sum -c outpost-os-*.img.xz.sha256
 # optional: the signature (cosign), made by this project's release workflow
 cosign verify-blob --bundle outpost-os-*.img.xz.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/faebeee/offline-pi/\.github/workflows/os-image\.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/faebeee/(offline-pi|outpost)/\.github/workflows/os-image\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   outpost-os-*.img.xz
 ```

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # get.sh - install Outpost with one command:
 #
-#   curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/faebeee/outpost/main/get.sh | bash
 #
 # Installs git if it is missing, clones Outpost to ~/outpost (OUTPOST_HOME),
 # moves the clone to the newest release (tag v<version>; main while there is
@@ -13,7 +13,7 @@ set -euo pipefail
 # everything in a function: a cut-off download runs nothing
 main() {
   local home="${OUTPOST_HOME:-$HOME/outpost}"
-  local repo="${OUTPOST_REPO:-https://github.com/faebeee/offline-pi.git}"
+  local repo="${OUTPOST_REPO:-https://github.com/faebeee/outpost.git}"
 
   if [[ "$(id -u)" -eq 0 ]]; then
     echo "Run this as your normal user, not as root: Outpost uses rootless Podman and asks for sudo only when it needs it." >&2

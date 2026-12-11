@@ -47,7 +47,7 @@ and is ticked off by itself once it is done:
   the library** (with Library installed), **Record your supplies**: done
   with the first region, book or item.
 - **Make a first backup**: done once a backup was made on the
-  [System](05-system.md) screen, even if its file was deleted since.
+  [Backup](22-backup.md) screen, even if its file was deleted since.
 
 The list disappears when every step is done. **Hide** removes it on this
 device only; another browser still shows it.

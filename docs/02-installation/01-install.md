@@ -20,29 +20,29 @@ your sudo password at most once per run.
 ## One command
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/faebeee/outpost/main/get.sh | bash
 ```
 
 This installs git if it is missing, downloads Outpost to `~/outpost` and
 starts the installer there. To put it somewhere else, set `OUTPOST_HOME`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | OUTPOST_HOME=/opt/outpost bash
+curl -fsSL https://raw.githubusercontent.com/faebeee/outpost/main/get.sh | OUTPOST_HOME=/opt/outpost bash
 ```
 
 To check the installer before running it, take it from the newest
 release, where it comes with its checksum:
 
 ```sh
-curl -fsSLO https://github.com/faebeee/offline-pi/releases/latest/download/get.sh
-curl -fsSLO https://github.com/faebeee/offline-pi/releases/latest/download/get.sh.sha256
+curl -fsSLO https://github.com/faebeee/outpost/releases/latest/download/get.sh
+curl -fsSLO https://github.com/faebeee/outpost/releases/latest/download/get.sh.sha256
 sha256sum -c get.sh.sha256 && less get.sh && bash get.sh
 ```
 
 If you prefer to do it by hand:
 
 ```sh
-git clone https://github.com/faebeee/offline-pi.git ~/outpost
+git clone https://github.com/faebeee/outpost.git ~/outpost
 cd ~/outpost
 ./install.sh
 ```
@@ -62,11 +62,12 @@ On a first install there are only a few questions:
    there is no question: an admin can move the data to a drive later in
    the web app. Linux only; see
    [Storage and SSD](02-storage.md#a-drive-at-install).
-2. **Which modules?** A checkbox list: Maps, Library, Network. If
+2. **Which modules?** A checkbox list: Maps, Library, Network and
+   [Translate](../03-modules/23-translate.md). If
    [Ollama](../03-modules/18-assistant.md) is installed on the Pi, it
    also asks whether to use it for the Assistant.
-   System, Logs, Info, Settings, Config, Backup, Diagnostics, Users and
-   Sync are always included.
+   System, Logs, Info, Settings, Config, Setup, Backup, Diagnostics,
+   Users, Connect and Sync are always included.
 3. **Which features?** A checkbox list of the features: Files, Board,
    Supplies, Notes, Missions and Chat, all on by default. Untick the ones
    this outpost doesn't need. These are the same switches as on the
@@ -126,13 +127,21 @@ the Pi instead. That takes 10 to 30 minutes the first time.
 | `--processes` | Runs Outpost without containers (see below). Kept in `.env` (`OUTPOST_RUNTIME`). |
 | `--containers` | Back to containers (the default). |
 | `--ssh` | Turns on SSH without asking (see [SSH](#ssh)). |
+| `--large-data-dir=DIR` | Puts maps, books and shared files in `DIR` (for example a drive's `<mount point>/outpost`) and the rest in the data folder, without the drive question; `--large-data-dir=none` moves them back into the data folder. This is what the Storage card on the [Config](../03-modules/21-config.md#storage) screen runs. |
 | `--help` | Prints the usage. |
+
+Short forms: `-a` (`--advanced`), `-y` (`--yes`), `-v` (`--verbose`),
+`-h` (`--help`).
 
 With the one-line install, pass options after `bash -s --`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash -s -- --advanced
+curl -fsSL https://raw.githubusercontent.com/faebeee/outpost/main/get.sh | bash -s -- --advanced
 ```
+
+`get.sh` itself reads two variables: `OUTPOST_HOME` (where the clone
+goes, `~/outpost` by default) and `OUTPOST_REPO` (the Git URL to clone,
+for a fork). Run as root it refuses: use your normal user.
 
 ## SSH
 

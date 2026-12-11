@@ -13,7 +13,7 @@ import { Marked, type Tokens } from "marked";
 import type { Plugin } from "vite";
 
 const DOCS_DIR = resolve(import.meta.dirname, "../../docs");
-const REPO_URL = "https://github.com/faebeee/offline-pi";
+const REPO_URL = "https://github.com/faebeee/outpost";
 const README = "README.md";
 
 export interface DocPage {

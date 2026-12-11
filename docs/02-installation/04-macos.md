@@ -17,6 +17,13 @@ On macOS, Podman runs its containers in a small Linux virtual machine, the
 `start.sh` also starts a stopped Podman machine before it does anything
 else.
 
+To skip Podman altogether, `./install.sh --processes` runs core as a
+plain program on the Mac (see
+[Without containers](01-install.md#without-containers)): without a
+systemd user manager, `./start.sh` runs it in the background
+(`.runtime/core.pid`, log in `.runtime/core.log`), and nothing starts it
+again after a restart.
+
 ## Differences from a Pi
 
 | Topic | On macOS |

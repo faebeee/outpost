@@ -21,7 +21,7 @@ Read it wherever is easiest:
 |---|---|
 | [1. Overview](01-overview/README.md) | What Outpost is, how it is put together, which hardware it needs |
 | [2. Installation](02-installation/README.md) | Every way to install (one command, the Outpost OS image, without containers, install packages), storage on an SSD, network and hotspot, macOS for development |
-| [3. Modules](03-modules/README.md) | Using the web app: Home, Maps, Library, System, Logs, Info |
+| [3. Modules](03-modules/README.md) | Using the web app: every screen, from Home, Maps and Library to Users, Sync and Setup |
 | [4. Operations](04-operations/README.md) | Everyday commands, updates, backups, uninstalling, troubleshooting |
 | [5. Reference](05-reference/README.md) | Every setting, ports and paths, the API, a glossary |
 | [6. Development](06-development/README.md) | Architecture, the monorepo, adding features and modules, these docs |
@@ -29,10 +29,11 @@ Read it wherever is easiest:
 
 ## When Outpost does not start
 
-1. Run `./manage.sh status` in the project folder to see which containers
-   run.
+1. Run `./manage.sh status` in the project folder to see what runs (on
+   the Outpost OS image: `sudo outpost status`).
 2. Read [Troubleshooting](04-operations/05-troubleshooting.md).
 3. Follow the logs with `./manage.sh logs` (core) or
    `./manage.sh logs <module>`.
 4. Re-run `./start.sh`: it gets the images of this version and recreates
-   every container. `./install.sh` is safe to re-run too.
+   every container (without containers: it restarts core).
+   `./install.sh` is safe to re-run too.

@@ -13,7 +13,7 @@ import { compareVersions, parseVersion } from './semver';
  * by /releases/latest). CORE_UPDATE_CHECK_URL points elsewhere, for a fork
  * or a mirror that answers the same JSON.
  */
-const DEFAULT_URL = 'https://api.github.com/repos/faebeee/offline-pi/releases/latest';
+const DEFAULT_URL = 'https://api.github.com/repos/faebeee/outpost/releases/latest';
 const URL_ = (process.env.CORE_UPDATE_CHECK_URL ?? '').trim() || DEFAULT_URL;
 const ENABLED = !/^(false|0|no|off)$/i.test((process.env.CORE_UPDATE_CHECK ?? 'true').trim());
 const INTERVAL_MS = Math.max(1, Number(process.env.CORE_UPDATE_CHECK_HOURS) || 24) * 3_600_000;
