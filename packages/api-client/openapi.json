@@ -4753,6 +4753,180 @@
           "dashboard"
         ]
       }
+    },
+    "/api/translate/languages": {
+      "get": {
+        "operationId": "translateLanguages",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateLanguages"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The languages: installed, being downloaded, offered by the catalog.",
+        "tags": [
+          "translate"
+        ]
+      }
+    },
+    "/api/translate/languages/{code}": {
+      "post": {
+        "operationId": "translateInstall",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateLanguages"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Download a language (both directions to and from English) in the background. Admins only.",
+        "tags": [
+          "translate"
+        ]
+      },
+      "delete": {
+        "operationId": "translateRemove",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateLanguages"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stop a language's download, or delete its models. Admins only.",
+        "tags": [
+          "translate"
+        ]
+      }
+    },
+    "/api/translate/catalog": {
+      "post": {
+        "operationId": "translateRefreshCatalog",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateLanguages"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read the catalog of languages again now (needs internet). Admins only.",
+        "tags": [
+          "translate"
+        ]
+      }
+    },
+    "/api/translate": {
+      "post": {
+        "operationId": "translateTranslate",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateResult"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Translate a text (up to 5000 characters), through English when there is no direct model.",
+        "tags": [
+          "translate"
+        ]
+      }
     }
   },
   "info": {
@@ -12549,6 +12723,170 @@
         },
         "required": [
           "steps"
+        ]
+      },
+      "TranslateLanguage": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "ISO 639-1, with a script where needed: \"de\", \"zh-Hans\""
+          },
+          "state": {
+            "type": "string",
+            "description": "installed: both directions there; partial: one of them; downloading/queued: being installed; failed: the last try failed; missing: not downloaded",
+            "enum": [
+              "missing",
+              "failed",
+              "installed",
+              "downloading",
+              "queued",
+              "partial"
+            ]
+          },
+          "toEnglish": {
+            "type": "boolean",
+            "description": "it can be translated into English now"
+          },
+          "fromEnglish": {
+            "type": "boolean",
+            "description": "English can be translated into it now"
+          },
+          "size": {
+            "type": "number",
+            "nullable": true,
+            "description": "bytes of both directions, from the catalog (null: not in it)"
+          },
+          "installedBytes": {
+            "type": "number",
+            "description": "bytes on disk now"
+          },
+          "downloadedBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "bytes downloaded so far, while downloading"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "why the last download failed"
+          },
+          "offered": {
+            "type": "boolean",
+            "description": "the catalog offers it (false: installed, but no longer in the catalog or the catalog is unknown)"
+          },
+          "update": {
+            "type": "boolean",
+            "description": "the catalog has newer models for it than those installed (download it again)"
+          }
+        },
+        "required": [
+          "code",
+          "state",
+          "toEnglish",
+          "fromEnglish",
+          "size",
+          "installedBytes",
+          "downloadedBytes",
+          "error",
+          "offered",
+          "update"
+        ]
+      },
+      "TranslateLanguages": {
+        "type": "object",
+        "properties": {
+          "languages": {
+            "description": "every language: installed ones first, then those offered",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslateLanguage"
+            }
+          },
+          "pivot": {
+            "type": "string",
+            "description": "the language every translation goes through when there is no direct model"
+          },
+          "catalogUpdatedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "when the catalog was last read (ISO), null: never"
+          },
+          "catalogError": {
+            "type": "string",
+            "nullable": true,
+            "description": "why the catalog could not be read the last time"
+          },
+          "free": {
+            "type": "number",
+            "nullable": true,
+            "description": "bytes free where the models go, null: unknown"
+          },
+          "engine": {
+            "type": "boolean",
+            "description": "the engine's files are part of this installation"
+          }
+        },
+        "required": [
+          "languages",
+          "pivot",
+          "catalogUpdatedAt",
+          "catalogError",
+          "free",
+          "engine"
+        ]
+      },
+      "TranslateRequest": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "the text's language: ISO 639-1, with a script where needed (\"zh-Hans\")"
+          },
+          "to": {
+            "type": "string",
+            "description": "the language to translate into"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "text"
+        ]
+      },
+      "TranslateResult": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string",
+            "nullable": true,
+            "description": "the language it went through (English), null: a direct model"
+          },
+          "ms": {
+            "type": "number",
+            "description": "how long it took on the Pi, in milliseconds"
+          }
+        },
+        "required": [
+          "text",
+          "from",
+          "to",
+          "via",
+          "ms"
         ]
       },
       "BoardChanged": {

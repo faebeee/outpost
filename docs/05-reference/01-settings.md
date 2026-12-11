@@ -56,7 +56,7 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `TLS_ONLY` | `true` | With `TLS` on, browsers use Outpost over `https://` only: an `http://` page is sent to the same address over `https://`, and the API, live updates and module files refuse plain HTTP. The captive portal's welcome page, the certificate download (`/outpost-ca.crt`) and the scripts on the Pi itself keep working over `http://`. `false`: plain HTTP is allowed as well (not recommended). Sync between outposts is always encrypted, whatever this says. |
 | `TLS_HOSTNAMES` | empty | More names the certificate covers, comma separated (for example `outpost.lan`). Names ending in `.local` and private IP addresses always are. Set before the first start: the certificate authority's limits are fixed when it is made. |
 | `MODULES_BIND_ADDRESS` | `127.0.0.1` | Address the modules listen on. Keep `127.0.0.1`: modules are reached through core and must not be exposed on their own. |
-| `MODULES` | `maps,knowledge` | Installed modules, comma separated. Available: `maps`, `knowledge`, `network`. Only these get an image and a container; Files, Board, Supplies, Notes, Missions and Sync are part of core. |
+| `MODULES` | `maps,knowledge,translate` | Installed modules, comma separated. Available: `maps`, `knowledge`, `network`, `translate`. None gets an image or a container of its own; Files, Board, Supplies, Notes, Missions and Sync are part of core. |
 | `CORE_DATA_DIR` | `./data/core` | Core's data: 24 h metric history and power events (`history.json`), `modules.json` (the modules switched off), Board posts (`board.json`), the Supplies list with its household settings (`supplies.json`), and the accounts: `users.json` (user names, roles, password hashes; back it up), `sessions.json` (hashes of the login tokens) and `cli.token` (the local admin token for `./manage.sh`), readable by the owner only. Small. |
 | `SAMPLE_INTERVAL_MS` | `2000` | How often the Pi is sampled while the System screen is open somewhere (its live charts), in milliseconds (minimum 500). |
 | `SAMPLE_IDLE_INTERVAL_MS` | `15000` | How often it is sampled otherwise: the status strip, Home and the 24 h history (minimum `SAMPLE_INTERVAL_MS`). Power events in between are still caught by the firmware's "since boot" flags. |
@@ -104,6 +104,14 @@ Maps is part of core: no port and no container of its own.
 | `ASSISTANT_OLLAMA_URL` | empty | The Ollama the [Assistant](../03-modules/18-assistant.md) uses, e.g. `http://127.0.0.1:11434` (Ollama on the Pi). Set by `./install.sh` when it finds one and you say yes; `--advanced` asks for any address. Empty: no Assistant screen. |
 | `ASSISTANT_KEEP_ALIVE` | `10m` | How long Ollama keeps a model in memory after an answer (`10m`, `1h`, `0` to unload at once). |
 | `ASSISTANT_CONTEXT` | `8192` | The model's context in tokens: room for what the Assistant is told about the outpost and the conversation. More needs more memory. |
+
+## Translate
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TRANSLATE_DATA_DIR` | `./data/translate` | The language models of [Translate](../03-modules/23-translate.md), 40 to 140 MB per language. Nothing is downloaded until an admin chooses a language. |
+| `TRANSLATE_CATALOG_URL` | empty | Where the list of languages comes from: a Remote Settings collection of Firefox's translation models, or a Bergamot model registry such as `https://bergamot.s3.amazonaws.com/models/index.json`. Empty: `https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records` (the models Firefox uses). |
+| `TRANSLATE_IDLE_MINUTES` | `10` | The translation engine gives its memory back after this many minutes without a translation. |
 
 ## Network
 

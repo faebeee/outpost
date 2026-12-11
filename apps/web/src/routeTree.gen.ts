@@ -27,6 +27,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SuppliesRouteImport } from './routes/supplies'
 import { Route as SyncRouteImport } from './routes/sync'
 import { Route as SystemRouteImport } from './routes/system'
+import { Route as TranslateRouteImport } from './routes/translate'
 import { Route as UsersRouteImport } from './routes/users'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as InfoIndexRouteImport } from './routes/info.index'
@@ -125,6 +126,11 @@ const SystemRoute = SystemRouteImport.update({
   path: '/system',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TranslateRoute = TranslateRouteImport.update({
+  id: '/translate',
+  path: '/translate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UsersRoute = UsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/supplies': typeof SuppliesRoute
   '/sync': typeof SyncRoute
   '/system': typeof SystemRoute
+  '/translate': typeof TranslateRoute
   '/users': typeof UsersRoute
   '/welcome': typeof WelcomeRoute
   '/info/$': typeof InfoSplatRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/supplies': typeof SuppliesRoute
   '/sync': typeof SyncRoute
   '/system': typeof SystemRoute
+  '/translate': typeof TranslateRoute
   '/users': typeof UsersRoute
   '/welcome': typeof WelcomeRoute
   '/info/$': typeof InfoSplatRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/supplies': typeof SuppliesRoute
   '/sync': typeof SyncRoute
   '/system': typeof SystemRoute
+  '/translate': typeof TranslateRoute
   '/users': typeof UsersRoute
   '/welcome': typeof WelcomeRoute
   '/info/$': typeof InfoSplatRoute
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/supplies'
     | '/sync'
     | '/system'
+    | '/translate'
     | '/users'
     | '/welcome'
     | '/info/$'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/supplies'
     | '/sync'
     | '/system'
+    | '/translate'
     | '/users'
     | '/welcome'
     | '/info/$'
@@ -318,6 +329,7 @@ export interface FileRouteTypes {
     | '/supplies'
     | '/sync'
     | '/system'
+    | '/translate'
     | '/users'
     | '/welcome'
     | '/info/$'
@@ -346,6 +358,7 @@ export interface RootRouteChildren {
   SuppliesRoute: typeof SuppliesRoute
   SyncRoute: typeof SyncRoute
   SystemRoute: typeof SystemRoute
+  TranslateRoute: typeof TranslateRoute
   UsersRoute: typeof UsersRoute
   WelcomeRoute: typeof WelcomeRoute
   InfoSplatRoute: typeof InfoSplatRoute
@@ -483,6 +496,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SystemRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/translate': {
+      id: '/translate'
+      path: '/translate'
+      fullPath: '/translate'
+      preLoaderRoute: typeof TranslateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/users': {
       id: '/users'
       path: '/users'
@@ -554,6 +574,7 @@ const rootRouteChildren: RootRouteChildren = {
   SuppliesRoute: SuppliesRoute,
   SyncRoute: SyncRoute,
   SystemRoute: SystemRoute,
+  TranslateRoute: TranslateRoute,
   UsersRoute: UsersRoute,
   WelcomeRoute: WelcomeRoute,
   InfoSplatRoute: InfoSplatRoute,

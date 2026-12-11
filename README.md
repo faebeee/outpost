@@ -43,6 +43,7 @@ their screen and stopped with `./manage.sh stop`.
 | [Chat](apps/chat/README.md) (core) | `/chat` | `/api/chat` | | Messages between the accounts of this outpost: one room for everyone and private conversations of two accounts. |
 | [Supplies](apps/supplies/README.md) (core) | `/supplies` | `/api/supplies` | | The household's emergency stock: what, how much, where, best-before dates; warns about expired, expiring and low items and says how many days the water lasts. |
 | [Library](apps/knowledge/README.md) (core) | `/library` | `/api/library` | `8082` (`kiwix-serve`, run by core) | Offline Wikipedia, medical and survival guides via `kiwix-serve`; you choose the books on the Library screen, core downloads them. |
+| [Translate](apps/translate/README.md) (core) | `/translate` | `/api/translate` | | Translate text between languages on the Pi without internet (Bergamot, the engine of Firefox's translations); admins download the languages (57, from 40 to 140 MB each). |
 
 Outpost is one container, core. Maps, Library and Network are still
 chosen at install, but core serves them; for the Library it runs
@@ -193,7 +194,7 @@ documents every variable. The main ones:
 | `OUTPOST_LARGE_DATA_DIR` | empty | Maps, map fonts, books and shared files on a drive instead (chosen in the web app, Config > Storage, or `install.sh --large-data-dir=DIR`); empty: in `OUTPOST_DATA_DIR`. |
 | `PORT` | `8080` | The one port on the LAN: dashboard and all modules. |
 | `BIND_ADDRESS` | `0.0.0.0` | `0.0.0.0` for LAN/hotspot, `127.0.0.1` for this Pi only. |
-| `MODULES` | `maps,knowledge` | Installed modules (set by `install.sh`). |
+| `MODULES` | `maps,knowledge,translate` | Installed modules (set by `install.sh`). |
 | `CORE_LOG_LEVEL` | `log` | Least severe level core logs and the Logs screen shows for core (`debug` for more detail). |
 | `CORE_INTERNET_CHECK_URLS` | Protomaps, Kiwix | Servers asked about once a minute for the `NET` item in the status strip. Empty: no check. |
 | `ASSISTANT_OLLAMA_URL` | empty | The Ollama the Assistant uses (e.g. `http://127.0.0.1:11434`), set by `install.sh` when it finds one on the Pi. Empty: no Assistant. |
@@ -203,6 +204,7 @@ documents every variable. The main ones:
 | `MAPS_ASSETS_DIR` | `./data/maps-assets` | Map fonts and sprites (~100 MB). |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files chosen on the Library screen (MB to hundreds of GB). Point at the SSD. |
 | `NETWORK_DATA_DIR` | `./data/network` | Hotspot block list and devices seen (a few KB). |
+| `TRANSLATE_DATA_DIR` | `./data/translate` | Translate's language models (40 to 140 MB per language). |
 | `NETWORK_IFACE` / `NETWORK_LEASES_PATH` | | Hotspot interface (empty: auto) and its DHCP leases folder. |
 | `FILES_DATA_DIR` | `./data/files` | The shared files (grows with every upload). Point at the SSD. |
 | `FILES_MAX_UPLOAD_MB` / `FILES_MIN_FREE_MB` | `4096` / `1024` | Largest upload; free space every upload must leave. |

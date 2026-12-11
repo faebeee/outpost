@@ -100,7 +100,7 @@ module_installed() { [[ ",$(env_get MODULES)," == *",$1,"* ]]; }
 
 # The settings people may put on the boot partition, each checked; anything
 # else is ignored with a warning. Read line by line, never sourced.
-MODULES="maps,knowledge,network" DATA_DIR="" PORT="" WIFI_COUNTRY="" HOTSPOT=on
+MODULES="maps,knowledge,network,translate" DATA_DIR="" PORT="" WIFI_COUNTRY="" HOTSPOT=on
 HOTSPOT_SSID="" HOTSPOT_PASSWORD="" HOTSPOT_NAME="" PORTAL="" WIFI_IFACE="" WIFI_SSID="" WIFI_PASSWORD=""
 POWER_SAVE=on LEDS=on SSH=on
 read_conf() {

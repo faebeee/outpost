@@ -29,6 +29,7 @@ what the login screen needs (see [API](03-api.md#login-and-control-headers)).
 | Maps | `/maps` | `maps` | core (`MAPS_DATA_DIR`, `MAPS_ASSETS_DIR`, places in `CORE_DATA_DIR/places.json`, planned routes in `routes.json`) |
 | Library | `/library`, `/library/catalog`, `/library/read` | `knowledge` | core (`KNOWLEDGE_CONTENT_DIR`) and the `kiwix-serve` it runs |
 | Network | `/network` | `network` | core (`NETWORK_DATA_DIR`, `iw`, the DHCP leases) |
+| Translate | `/translate` | `translate` | core (`TRANSLATE_DATA_DIR`, the Bergamot engine in a worker thread) |
 | Assistant | `/assistant` | `assistant` | the host's Ollama (`ASSISTANT_OLLAMA_URL`); the chat over Socket.IO `/assistant` |
 | Files | `/files` | `files` | core (`FILES_DATA_DIR`) |
 | Board | `/board` | `board` | core (`CORE_DATA_DIR/board.json`) |
@@ -127,6 +128,7 @@ are relative to the project folder.
 | `MAPS_ASSETS_DIR` | `./data/maps-assets` | maps: `/app/apps/maps/assets` |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | knowledge: `/data` |
 | `NETWORK_DATA_DIR` | `./data/network` | network: `/app/data` |
+| `TRANSLATE_DATA_DIR` | `./data/translate` | core: `/app/translate` |
 | `FILES_DATA_DIR` | `./data/files` | core: `/app/files` |
 
 Core also mounts the host's `/` read-only at `/hostfs` (for `/sys`, the

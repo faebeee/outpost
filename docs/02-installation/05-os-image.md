@@ -63,7 +63,7 @@ you can skip this.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `MODULES` | `maps,knowledge,network` | The modules to install. |
+| `MODULES` | `maps,knowledge,network,translate` | The modules to install. |
 | `DATA_DIR` | the card | Where the data goes (e.g. a USB SSD mounted at boot). |
 | `PORT` | `8080` | The web app's port. |
 | `WIFI_COUNTRY` | Imager's | The Wi-Fi country (two letters, e.g. `CH`): which channels the Wi-Fi may use. Without one the Pi uses only the channels allowed everywhere until you choose it on the Network screen ([Choose the Wi-Fi](#choose-the-wi-fi)). |

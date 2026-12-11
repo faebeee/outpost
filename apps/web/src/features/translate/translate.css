@@ -1,0 +1,64 @@
+/* The Translate screen: languages bar, the two texts, the languages list. Layout only, tokens only. */
+
+.translate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.translate-card,
+.translate-langs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.translate-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.translate-lang {
+  min-width: min(100%, 200px);
+  flex: 1;
+}
+
+.translate-panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-3);
+}
+
+.translate-text {
+  min-height: 12rem;
+  resize: vertical;
+}
+
+/* the translation: reads like the text box, selectable, not editable */
+.translate-out {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line2);
+  background: var(--s2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.translate-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.translate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.translate-langs .row-main {
+  min-width: 0;
+}

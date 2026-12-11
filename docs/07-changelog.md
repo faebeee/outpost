@@ -12,6 +12,7 @@ under **Unreleased**.
 ## Unreleased
 
 ### Added
+- **Translate** (`/translate`): translate text between languages on the Pi, without internet, with Bergamot and the models Firefox uses for its own translations. Admins download languages on the screen: 57 besides English, among them Arabic, Chinese, French, German, Hindi, Italian, Japanese, Korean, Persian, Russian, Spanish, Turkish and Ukrainian (40 to 140 MB each, both directions to and from English); two other languages are translated through English, and newer models Mozilla publishes show up as an update. A new module: on new installs and the Outpost OS image by default; on an existing install run `./install.sh` and tick Translate.
 - A first install asks which features should be on: Files, Board, Supplies, Notes, Missions and Chat, all on by default. These are the same switches as on the Config screen, where admins can change them later; `./install.sh --advanced` asks again.
 
 ## 0.20.0 (2026-12-09)

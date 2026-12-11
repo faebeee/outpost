@@ -75,6 +75,7 @@ apps/web/sw/sw.js        # its service worker (installed app, offline shell)
 apps/tui/                # the terminal app (Ink): ./manage.sh tui, logs in like the browser, core's API only
 apps/landing/            # the project's landing site (static, not on the Pi): index.html + docs.html (docs/)
 apps/assistant/          # questions to the host's Ollama, served by core (domain assistant)
+apps/translate/          # text translation on the Pi, served by core (domain translate; Bergamot in a worker thread)
 packages/ui/             # @outpost/ui: Outpost design system (DESIGN.md)
 packages/api-client/     # @outpost/api-client: generated from core's OpenAPI
 packages/maps-shared/    # @outpost/maps-shared: map types and limits for the web app
@@ -837,7 +838,8 @@ then sources `lib/common.sh` (and what else it needs).
   `board.json`, `chat.json`, `supplies.json`, `users.json`, `sessions.json`,
   `cli.token`, `update.json`, `instance.json`, `sync/`, `storage/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `routes.json`, `console.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
-  `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`).
+  `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`,
+  `TRANSLATE_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds
   `-p outpost -f compose.yml --env-file .env` and prefers `podman compose`
   over `podman-compose`. On macOS it always uses `podman-compose` (`podman

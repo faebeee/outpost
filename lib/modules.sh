@@ -71,7 +71,8 @@ container_modules() {
 # mount conditionally, so each must exist; see ensure_core_dirs).
 core_mounted_dirs() {
   printf '%s\n' "MAPS_DATA_DIR:./data/maps" "MAPS_ASSETS_DIR:./data/maps-assets" \
-    "KNOWLEDGE_CONTENT_DIR:./data/knowledge" "NETWORK_DATA_DIR:./data/network"
+    "KNOWLEDGE_CONTENT_DIR:./data/knowledge" "NETWORK_DATA_DIR:./data/network" \
+    "TRANSLATE_DATA_DIR:./data/translate"
 }
 
 # ensure_core_dirs - creates the folders of core_mounted_dirs that belong to

@@ -26,6 +26,7 @@ DATA_DIR_VARS=(
   MAPS_ASSETS_DIR=./data/maps-assets
   KNOWLEDGE_CONTENT_DIR=./data/knowledge
   NETWORK_DATA_DIR=./data/network
+  TRANSLATE_DATA_DIR=./data/translate
   FILES_DATA_DIR=./data/files
 )
 # podman.socket was enabled by install.sh for core; other tools may use it.

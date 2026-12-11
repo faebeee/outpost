@@ -58,6 +58,7 @@ services:
       MAPS_ASSETS_PATH: /app/maps-assets
       KNOWLEDGE_PATH: /app/knowledge
       NETWORK_PATH: /app/network
+      TRANSLATE_PATH: /app/translate
       # NetworkManager's dnsmasq leases, through the read-only host root
       NETWORK_LEASES: /hostfs${NETWORK_LEASES_PATH:-/var/lib/NetworkManager}
     volumes:
@@ -72,6 +73,8 @@ services:
       # Network: block list, seen devices, hotspot request (the host
       # helpers in host/network-guard watch this folder)
       - ${NETWORK_DATA_DIR:-./data/network}:/app/network
+      # Translate: the language models (40 to 140 MB per language)
+      - ${TRANSLATE_DATA_DIR:-./data/translate}:/app/translate
       # Host root, read-only: /sys, /etc/os-release, every mounted filesystem
       # (storage card), podman's state DB and healthcheck logs (containers
       # card), and podman.socket (module start/stop; connecting to a unix

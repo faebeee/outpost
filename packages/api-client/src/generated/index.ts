@@ -19,4 +19,5 @@ export * from './settings/settings';
 export * from './supplies/supplies';
 export * from './sync/sync';
 export * from './system/system';
+export * from './translate/translate';
 export * from './users/users';

@@ -1,0 +1,14 @@
+{
+  "id": "translate",
+  "num": 19,
+  "label": "Translate",
+  "icon": "translate",
+  "description": "Translate text between languages on the Pi, without internet (Bergamot, the engine of Firefox's translations).",
+  "service": "core",
+  "path": "/translate/",
+  "dirs": ["TRANSLATE_DATA_DIR"],
+  "optional": true,
+  "requires": [],
+  "dependsOn": [],
+  "nav": "apps"
+}

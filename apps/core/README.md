@@ -152,6 +152,7 @@ core, or `packages/api-client/openapi.json`). By domain:
 | logs | `GET /api/logs/sources`, `GET /api/logs/:source?tail=` (`core` or a module id) | `/logs`: send `follow` / `unfollow` with a source, get `entries` (batches), `followError` |
 | maps | `GET /api/maps/status`, `regions`, `places?q=`, `jobs`, `jobs/:id`, `pois`, `styles/:name?theme=`; `POST setup`, `downloads`, `downloads/:id/confirm`, `pois`; `PATCH pois/:id`; `DELETE regions/:name`, `jobs/:id`, `pois/:id` | `/maps`: send `watchJob` / `unwatchJob`, get `job` |
 | library | `GET /api/library/books`, `search?q=&lang=|bookId=`, `sync` (background download status, read from `KNOWLEDGE_CONTENT_DIR/.cache/sync.json` through the host mount) | |
+| translate | `GET /api/translate/languages`, `POST /api/translate` (`{ from, to, text }`), admins: `POST`/`DELETE /api/translate/languages/:code`, `POST /api/translate/catalog`. Bergamot (`@browsermt/bergamot-translator`, WebAssembly) in a worker thread; models in `TRANSLATE_DATA_DIR` (see `apps/translate/README.md`) |
 
 A module that is not running answers `503` with `Retry-After`, one that is
 not installed `404`.

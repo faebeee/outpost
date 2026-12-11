@@ -2,7 +2,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 
 /**
  * The data folders of the modules core serves itself (Maps, Library,
- * Network) and the native tools they need.
+ * Network, Translate) and the native tools they need.
  *
  * In the container, compose mounts each folder at a fixed path and says so
  * in the `*_PATH` variable (core also sees the whole .env, whose `*_DIR`
@@ -29,6 +29,8 @@ export const MODULE_DIRS = {
   knowledge: dir('KNOWLEDGE_PATH', 'KNOWLEDGE_CONTENT_DIR', 'knowledge'),
   /** blocked.json, blocked.macs, seen.json, hotspot.request: the host helpers watch this folder */
   network: dir('NETWORK_PATH', 'NETWORK_DATA_DIR', 'network'),
+  /** models/ (the language models of Translate), the catalog cache, partial downloads */
+  translate: dir('TRANSLATE_PATH', 'TRANSLATE_DATA_DIR', 'translate'),
   /** NetworkManager's dnsmasq lease files (read only) */
   leases: process.env.NETWORK_LEASES || process.env.NETWORK_LEASES_PATH || '/var/lib/NetworkManager',
 } as const;
