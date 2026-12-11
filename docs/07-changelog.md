@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.21.0 (2026-12-11)
+
 ### Added
 - **Setup** (`/setup`, in the admin bar): the data of the modules in one place, a page for each: map regions (with the one-time setup, unfinished downloads and the map), library books, translation languages, and the Assistant's models (read only). The overview shows what each module has and whether a download runs or needs attention.
 - **Translate** (`/translate`): translate text between languages on the Pi, without internet, with Bergamot and the models Firefox uses for its own translations. Admins download languages in Setup > Translate: 57 besides English, among them Arabic, Chinese, French, German, Hindi, Italian, Japanese, Korean, Persian, Russian, Spanish, Turkish and Ukrainian (40 to 140 MB each, both directions to and from English); two other languages are translated through English, and newer models Mozilla publishes show up as an update. A new module: on new installs and the Outpost OS image by default; on an existing install run `./install.sh` and tick Translate.
