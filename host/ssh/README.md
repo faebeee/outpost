@@ -22,5 +22,4 @@ sudo host/ssh/uninstall-ssh.sh   # SSH itself stays as it is
 needs internet once). The helper accepts only `on` and `off`, ignores a
 symlink and never installs anything. Re-run the installer after moving
 `CORE_DATA_DIR`. `./install.sh` offers it on a first run, `./manage.sh ssh
-on|off` goes through it once installed, and the Outpost OS image installs
-it at its first start.
+on|off` goes through it once installed.

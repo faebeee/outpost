@@ -19,11 +19,11 @@ npm run build -w @outpost/landing    # static files in apps/landing/dist/
 - `docs.html`: the project's documentation, the same Markdown files the
   app's Info screen shows, in the same order. `docs-plugin.ts` renders
   them at build time (`marked`) into the page's two placeholders: every
-  page a `<section id="<page>">` (`installation/os-image`), headings
+  page a `<section id="<page>">` (`installation/install`), headings
   `<page>--<heading>`, links between the docs pointing there and files
   outside `docs/` to GitHub. Without JavaScript the pages read one after
   the other; `src/docs.ts` shows one at a time
-  (`docs.html#installation/os-image`). Link to a page from `index.html`
+  (`docs.html#installation/install`). Link to a page from `index.html`
   as `docs.html#<page>`. `npm run dev` reloads when `docs/` changes.
 - Built on the design system (`@outpost/ui`: tokens, self-hosted fonts,
   icons, illustrations, components); `src/landing.css` is layout only,

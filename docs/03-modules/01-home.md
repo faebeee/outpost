@@ -41,7 +41,7 @@ and is ticked off by itself once it is done:
 - **Choose where maps, books and files go**: the Pi's SD card or a USB
   drive, on the [Config](21-config.md#storage) screen; done once chosen
   (also by the question after the first admin was made). Only where the
-  storage helper is installed (the Outpost OS image, or
+  storage helper is installed (the installer's first run, or
   `./manage.sh storage setup`).
 - **Download a map region** (with Maps installed), **Download books for
   the library** (with Library installed), **Record your supplies**: done
@@ -81,8 +81,8 @@ from 80 °C) and memory 90 % in use. These open the [System](05-system.md)
 screen. Modules that don't run are in the status bar instead.
 
 With the Network module, admins also see `The hotspot is open: anyone
-nearby can join it` (amber) while the Pi's hotspot has no password, as
-the Outpost OS image starts it. It opens the Wi-Fi card on the
+nearby can join it` (amber) while the Pi's hotspot has no password
+(`HOTSPOT_OPEN=yes`). It opens the Wi-Fi card on the
 [Network](10-network.md#wi-fi-hotspot-or-wi-fi-network) screen, where
 you set one.
 

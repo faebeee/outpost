@@ -117,7 +117,7 @@ list follows the hotspot to whichever interface runs it.
 In **Hotspot** mode, **New hotspot password** changes the hotspot's
 password (8 to 63 characters; empty keeps it). The hotspot restarts with
 it, so devices on it join again with the new one. While the hotspot is
-open (the Outpost OS image starts it without a password), the card warns
+open (`HOTSPOT_OPEN=yes`, no password), the card warns
 `The hotspot is open`, the field is required in either mode, and the
 settings can't be applied without it. Home warns admins too until then.
 Setting up the Wi-Fi is not part of the first setup: do it here once
@@ -141,7 +141,7 @@ Changes are listed in the activity log.
 
 The card needs the network helper (`./manage.sh network install-guard`)
 and the hotspot fallback (`host/hotspot-pi`); without them it says which
-one is missing. The Outpost OS image has both.
+one is missing.
 
 On the Pi, without the browser:
 

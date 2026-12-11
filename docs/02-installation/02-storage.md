@@ -127,8 +127,8 @@ used; format another one first. Only one drive is mounted this way: a new
 choice replaces the previous drive's entry.
 
 This needs a small root helper (`host/storage`), because Outpost itself
-can't mount drives. The Outpost OS image installs it; on another install
-`./install.sh` offers it on the first run, or run once:
+can't mount drives. `./install.sh` sets it up on the first run, or run
+once:
 
 ```sh
 ./manage.sh storage setup     # asks for the sudo password

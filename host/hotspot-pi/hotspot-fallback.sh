@@ -6,8 +6,7 @@
 # range, falls back to broadcasting a WiFi hotspot on the same interface
 # (HOTSPOT_MODE=fallback, the default). With HOTSPOT_MODE=always the
 # hotspot runs on WIFI_IFACE at every boot, and the preferred WLAN, if
-# any, is joined on a second interface, CLIENT_IFACE (the Outpost OS image
-# starts this way, until its setup in the browser chose otherwise).
+# any, is joined on a second interface, CLIENT_IFACE.
 #
 # Configuration is read from /etc/hotspot-fallback.env (see
 # hotspot-fallback.env.example for the expected variables).
@@ -131,8 +130,8 @@ if [[ -n "$PREFERRED_PASSWORD" ]] && (( ${#PREFERRED_PASSWORD} < 8 || ${#PREFERR
     die "PREFERRED_PASSWORD in $ENV_FILE must be 8 to 63 characters (or 64 hex digits), or empty for an open network."
 fi
 # An open hotspot (no password) only when asked for in so many words
-# (HOTSPOT_OPEN=yes: the Outpost OS image's first start, until its setup in
-# the browser chose a password); an empty password alone is a mistake.
+# (HOTSPOT_OPEN=yes, until a password is chosen in the browser); an empty
+# password alone is a mistake.
 if [[ -z "$HOTSPOT_PASSWORD" ]]; then
     [[ "$HOTSPOT_OPEN" == yes ]] || die "HOTSPOT_PASSWORD not set in $ENV_FILE (8 to 63 characters; HOTSPOT_OPEN=yes for an open hotspot)."
     log "WARNING: the hotspot is open (no password, HOTSPOT_OPEN=yes in $ENV_FILE)."

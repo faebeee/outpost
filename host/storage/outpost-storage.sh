@@ -205,7 +205,7 @@ finish() {
 }
 
 # as_outpost CMD... - CMD in Outpost's folder as its account, with its
-# systemd user manager (like the image's `outpost` command); output to run.log
+# systemd user manager; output to run.log
 as_outpost() {
     local uid home
     uid="$(id -u "$OUTPOST_USER")"

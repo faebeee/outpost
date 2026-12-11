@@ -87,8 +87,6 @@ host/usb-storage/        # host-level: automount a USB drive (fstab + udev)
 host/power-save/         # host-level: Bluetooth, unused services, LEDs, screen, disk spin-down (root)
 host/ssh/                # host-level: switches SSH for core (CORE_DATA_DIR/ssh/ssh.request, root)
 host/storage/            # host-level: mounts a USB drive and moves the large data there (CORE_DATA_DIR/storage/storage.request, root)
-image/                   # the Outpost OS image: Raspberry Pi OS + Outpost, installed offline at first start
-.github/workflows/os-image.yml # CI: builds the image (arm64) per release only (image/build-local.sh to test)
 docs/                    # the documentation (Markdown chapters), shown by Info
 assets/                  # the Outpost logos (sources); render.sh makes the app's and landing site's copies
 data/                    # gitignored default home of every *_DIR
@@ -206,10 +204,8 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   follows a symlink and never installs a package. `ssh/` is local to the
   device (not in backups). `install.sh` queues the helper on a first run
   (`install_ssh` after the data folder, `lib/ssh.sh`, a `root_task`; `--ssh` also turns
-  SSH on), `./manage.sh ssh setup|on|off|status`, the OS image installs it
-  in `host_helpers` and turns SSH on at its first start (`enable_ssh`,
-  `SSH=on` in `outpost.conf` by default); `uninstall.sh` leaves SSH and the
-  helper alone.
+  SSH on), `./manage.sh ssh setup|on|off|status`; `uninstall.sh` leaves
+  SSH and the helper alone.
 - **Storage** (the question after the first admin is made,
   `StorageWelcome` in `AuthGate`; Config > Storage, `StorageCard`; Home's
   first step `storage`; `StorageController` in domain system,
@@ -241,8 +237,7 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   local to the device (not in backups). `install.sh`
   queues the helper on a first run without a question (`install_drive`,
   `lib/drive.sh`, a `root_task`),
-  `./manage.sh storage setup|status`, the OS image installs it in
-  `host_helpers`; `uninstall.sh` leaves it alone
+  `./manage.sh storage setup|status`; `uninstall.sh` leaves it alone
   (`host/storage/uninstall-storage.sh`).
 
 ## Core: domains
@@ -350,11 +345,11 @@ guide: `docs/03-modules/14-users.md`.
     previous settings back when the Wi-Fi can't be joined. They are not
     part of the first setup (Home's first steps have no Wi-Fi step): while
     the hotspot is open, Home's attention list shows admins
-    `network.hotspotOpen` (amber, linking to `/network`). The image's
-    hotspot starts open (`HOTSPOT_OPEN=yes` in `/etc/hotspot-fallback.env`,
-    with the Network module and no `HOTSPOT_PASSWORD` in `outpost.conf`),
-    so it is set up without a screen; while it is open (`hotspotOpen`) core
-    and the helper refuse a choice without a hotspot password;
+    `network.hotspotOpen` (amber, linking to `/network`). A hotspot may
+    start open (`HOTSPOT_OPEN=yes` in `/etc/hotspot-fallback.env`, no
+    `HOTSPOT_PASSWORD`), so it is set up without a screen; while it is open
+    (`hotspotOpen`) core and the helper refuse a choice without a hotspot
+    password;
   - a check followed by an `await` and then a write must check again after
     the `await` (`UsersStore.create`: the first-run setup and duplicate
     names), and a rate limit counts an attempt when it starts;
@@ -464,7 +459,7 @@ guide: `docs/03-modules/14-users.md`.
   secret in `ps`), on macOS through `podman machine ssh` so it is local.
 - **First run**: while no account exists, `POST /api/auth/setup` creates
   the admin, without a code (an outpost is set up without a screen, from a
-  phone on the OS image's hotspot), so whoever comes first is admin;
+  phone or laptop), so whoever comes first is admin;
   `start.sh` prints a reminder (`needs_admin`).
 - **Web**: `apps/web/src/app/auth.tsx`: `AuthGate` (wraps the frame in
   `routes/__root.tsx`, shows the first-run setup or the login),
@@ -670,8 +665,8 @@ then sources `lib/common.sh` (and what else it needs).
   socket (enables `podman.socket`); a first run checks before any question
   what would fail later (`install_preflight`: 64-bit, about 2 GB free,
   `ghcr.io` reachable). 2. Storage: on a first run (or `--advanced`, never
-  with `--yes`, `--large-data-dir`, on the OS image or with the data on a
-  drive already), and only while a usable USB drive is plugged in, whether
+  with `--yes`, `--large-data-dir`, `OUTPOST_HOST_HELPERS=external` or with
+  the data on a drive already), and only while a usable USB drive is plugged in, whether
   maps, books and files go on one; the one chosen (`install_choose_drive`, `drive_list` in
   `lib/drive.sh`: USB only, never the system's disk) is mounted with sudo
   by `host/usb-storage/install-usb-storage.sh` (fstab by UUID + udev rule)
@@ -847,7 +842,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `chat.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `storage/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `routes.json`, `console.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `storage/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `routes.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
   `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`,
   `TRANSLATE_DATA_DIR`).
@@ -857,34 +852,18 @@ then sources `lib/common.sh` (and what else it needs).
   compose` may hand over to Docker Compose, which resolves bind mounts such
   as `/` on the Mac, not in the VM) and adds `-f compose.macos.yml`.
 
-### Outpost OS image (`image/`)
+### Root's helpers run by someone else
 
-`sudo image/build-image.sh` builds a Raspberry Pi OS Lite image with
-Outpost on it (process mode, built, every module's tools, the map fonts,
-`APT_PACKAGES` of `image/image.lock`); details in `image/README.md`.
-`image/build-local.sh` builds it from the checkout as it is (uncommitted
-changes as a snapshot commit; macOS: in the rootful Podman machine), to
-test a change without CI. Its
-first start (`image/files/outpost-firstboot`, root) runs `./install.sh
---yes --processes` as the account `outpost` **without internet**, then the
-host helpers as root. Rules:
-
-- **Nothing the install fetches may be missing from the image.** Every
-  download path in `lib/runtime.sh` checks `runtime_offline` (refuses it
-  under `OUTPOST_OFFLINE_INSTALL=true`); a new download in an install or
-  start step gets the same check, and its file goes onto the image
-  (`prepare-outpost.sh`, `image.lock`). A new apt package an installer or
-  host helper needs goes into `APT_PACKAGES`. `verify-offline.sh` proves
-  it in every build, with the network cut off.
-- **Nothing per device on the image**: no `.env`, no data folder (accounts,
-  TLS authority, instance id are made at the first start;
-  `verify-offline.sh` checks).
-- A host helper the install would offer with sudo checks
-  `OUTPOST_HOST_HELPERS=external` (`network_helpers_external`): the image
-  installs it as root afterwards (`outpost-firstboot --host-helpers`, also
-  after `outpost install|update`).
-- Inputs pinned like the rest (base image and fonts by SHA-256); the
-  scripts in `image/files/` have no `.sh` and are listed in `ci.yml`.
+`OUTPOST_HOST_HELPERS=external` tells `install.sh` that whoever runs it
+installs the host helpers as root afterwards, so a step that would offer
+one with sudo skips it (`network_helpers_external`, `install_drive`,
+`install_ssh`, `install_choose_drive`). Root's `host/storage` helper runs
+`install.sh` that way, and so do Pis set up with the former Outpost OS image
+(their `outpost-firstboot --host-helpers`, installed in `/usr/local`, runs
+after `sudo outpost install|update`; the image is no longer built, but those
+devices keep updating from this repository: don't break `lib/update.sh`'s
+tag fix, the `image` flag of the update run, or the scripts in `host/` they
+call).
 
 ### Logging & prompts
 

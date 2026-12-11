@@ -35,6 +35,6 @@ export interface UpdateInstall {
   error: string | null;
   /** the end of the last run's output (./update.sh), colours removed */
   log: string[];
-  /** the Outpost OS image: its root helpers are updated by `sudo outpost update` on the Pi, not from the app */
+  /** a device flashed with the former Outpost OS image (/etc/outpost-image): its root helpers are updated by `sudo outpost update` on the Pi, not from the app */
   image: boolean;
 }

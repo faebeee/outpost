@@ -76,8 +76,6 @@ export * from './connectionsInfoCounts';
 export * from './connectSecure';
 export * from './connectWifi';
 export * from './connectWifiSource';
-export * from './consoleRequest';
-export * from './consoleSettings';
 export * from './containerInfo';
 export * from './containerPort';
 export * from './containersInfo';

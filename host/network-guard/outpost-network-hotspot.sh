@@ -19,8 +19,7 @@
 #   wifi: the Wi-Fi settings an admin chose on the Network screen (in the
 #         browser or the terminal app): the Wi-Fi country, which interface runs
 #         the hotspot and which joins a Wi-Fi, the hotspot's password
-#         (required while the hotspot is open: the image's first start
-#         opens it without one), from
+#         (required while the hotspot is open, HOTSPOT_OPEN=yes), from
 #         <NETWORK_DATA_DIR>/wifi-setup.request
 #         (KEY=VALUE, mode 600, removed once read). Written to
 #         /etc/hotspot-fallback.env and applied with hotspot-fallback.sh
@@ -103,8 +102,9 @@ report() {
     chmod 644 "$tmp"
     chown "$(stat -c %u:%g "$DATA_DIR")" "$tmp" 2>/dev/null || true
     mv -f "$tmp" "$STATUS"
-    # the Outpost OS image's console note (the hotspot's QR code only while
-    # it runs): written again, in the background; nothing elsewhere
+    # the console note of a device flashed with the former Outpost OS image
+    # (the hotspot's QR code only while it runs): written again, in the
+    # background; nothing elsewhere
     if [[ -n "$request" && "$request" != scan && -f /etc/systemd/system/outpost-banner.service ]]; then
         systemctl start --no-block outpost-banner.service >/dev/null 2>&1 || true
     fi
@@ -282,7 +282,7 @@ set_fallback() {
 }
 
 # saved_password SSID - the password NetworkManager or the fallback config
-# already has for SSID (e.g. from Raspberry Pi Imager or outpost.conf)
+# already has for SSID (e.g. from Raspberry Pi Imager)
 saved_password() {
     local name type psk out
     if [[ "$1" == "$(fallback_value PREFERRED_SSID)" ]]; then
@@ -337,8 +337,8 @@ apply_wifi_setup() {
         ssid="" password=""
     fi
     [[ -x "$FALLBACK_BIN" && -f "$FALLBACK_ENV" && ! -L "$FALLBACK_ENV" ]] || fail wifi "The hotspot fallback is not installed (host/hotspot-pi)."
-    # the hotspot's password: required while it is open (the image's first
-    # start); empty otherwise keeps the current one
+    # the hotspot's password: required while it is open (HOTSPOT_OPEN=yes);
+    # empty otherwise keeps the current one
     if [[ -n "$hotspot_password" ]]; then
         (( ${#hotspot_password} >= 8 && ${#hotspot_password} <= 63 )) || fail wifi "The hotspot password must be 8 to 63 characters."
         ascii_printable "$hotspot_password" && [[ "$hotspot_password" != *'"'* ]] || fail wifi "The hotspot password must be letters, digits and punctuation, without double quotes."

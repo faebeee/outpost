@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/runtime-bundle.sh - Outpost's ready-made build for running without
-# containers (process mode, the Outpost OS image): what `npm ci` and the
+# containers (process mode): what `npm ci` and the
 # build make on a device, minus the packages only the build needs, so a
 # device downloads about 12 MB instead of building for minutes.
 #

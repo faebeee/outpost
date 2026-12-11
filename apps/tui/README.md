@@ -4,7 +4,7 @@ Outpost in the terminal, for an SSH session on the Pi: the same accounts,
 data and live updates as the web app, through core's API.
 
 ```sh
-./manage.sh tui        # on the OS image: sudo outpost tui
+./manage.sh tui
 ```
 
 It asks for an account and its password, and logs out when you quit.

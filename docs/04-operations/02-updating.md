@@ -4,9 +4,8 @@ New versions of Outpost are **releases** of the Git repository you
 cloned: tags like `v0.2.0`. `update.sh` installs the newest one: it moves
 the checkout to that release, downloads the new images and recreates every
 container. Your data and `.env` are kept. The Pi needs internet access for
-the update. On the [Outpost OS image](../02-installation/05-os-image.md)
-run `sudo outpost update` instead: the same, as the account Outpost runs
-as, and it updates the host helpers afterwards.
+the update. (A Pi set up with the former Outpost OS image: see
+[below](#a-pi-set-up-with-the-former-outpost-os-image).)
 
 `update.sh` installs releases only, never the newest commit on `main`. A
 checkout that is already newer than the newest release (installed from
@@ -62,9 +61,9 @@ the new images (or the build without containers) and the restart.
   applied changes nothing.
 - Who installed which version is in the activity log (Users).
 - Nothing in it runs as root, and a step that would need `sudo` is
-  skipped (there is no terminal to ask). On the
-  [Outpost OS image](../02-installation/05-os-image.md), run
-  `sudo outpost update` on the Pi once afterwards to update its system
+  skipped (there is no terminal to ask). On a Pi set up with the
+  [former Outpost OS image](#a-pi-set-up-with-the-former-outpost-os-image),
+  run `sudo outpost update` on the Pi once afterwards to update its system
   helpers too (it finds Outpost up to date and only does that).
 
 `./install.sh` sets it up: two systemd user units, `outpost-update.path`
@@ -173,6 +172,21 @@ understood by an older one, so check the screens after going back.
 - install a module that the new version added,
 - set a new setting that `install.sh` asks for (for example a module's data
   directory).
+
+## A Pi set up with the former Outpost OS image
+
+Outpost used to offer a ready-made card image for the Raspberry Pi. There
+is none any more: new installs start from Raspberry Pi OS and the
+[one command](../02-installation/01-install.md#prepare-the-raspberry-pi).
+A Pi set up with that image keeps working and updating. There Outpost runs
+as its own account `outpost`, so run its scripts through the `outpost`
+command the image installed, with `sudo`:
+
+```sh
+sudo outpost update      # instead of ./update.sh; also updates the system helpers
+sudo outpost tui         # instead of ./manage.sh tui
+sudo outpost uninstall   # instead of ./uninstall.sh
+```
 
 ## See also
 

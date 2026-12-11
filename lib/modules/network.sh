@@ -13,8 +13,8 @@
 NETWORK_GUARD_ENV="/etc/outpost-network-guard.env"
 
 # network_helpers_external - the host helpers are installed by whoever runs
-# install.sh, as root, afterwards (OUTPOST_HOST_HELPERS=external: an
-# Outpost OS image's first start and its `outpost` command, image/README.md),
+# install.sh, as root, afterwards (OUTPOST_HOST_HELPERS=external: root's
+# host/storage helper, and devices flashed with the former Outpost OS image),
 # so no sudo prompt here.
 network_helpers_external() { [[ "${OUTPOST_HOST_HELPERS:-}" == external ]]; }
 

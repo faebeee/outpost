@@ -18,8 +18,8 @@ type Mode = "hotspot" | "wifi";
 
 /**
  * The Wi-Fi settings on the Network screen (admins: the whole module is
- * theirs): hotspot or a Wi-Fi network, and the hotspot's password. The
- * Outpost OS image starts with an open hotspot; Home's "Needs a look" warns
+ * theirs): hotspot or a Wi-Fi network, and the hotspot's password. While
+ * the hotspot is open (HOTSPOT_OPEN=yes), Home's "Needs a look" warns
  * admins and links here until it has a password.
  */
 export function WifiCard() {

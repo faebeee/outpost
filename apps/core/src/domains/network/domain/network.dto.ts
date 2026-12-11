@@ -179,7 +179,7 @@ export class WifiSetupState {
   /** always: runs at every start; fallback: only when the joined Wi-Fi is out of range */
   hotspotMode!: 'always' | 'fallback' | null;
   hotspotSsid!: string | null;
-  /** the hotspot has no password (the Outpost OS image starts it open; Home warns admins): the next choice must set one */
+  /** the hotspot has no password (HOTSPOT_OPEN=yes; Home warns admins): the next choice must set one */
   hotspotOpen!: boolean;
   /** the interface that joins a Wi-Fi, and its name (a saved password stays on the Pi) */
   joinInterface!: string | null;
@@ -199,7 +199,7 @@ export class WifiSetupState {
 /**
  * The Wi-Fi step's choice: the Wi-Fi country and the roles. At least one interface; not the same one for
  * both. An empty password with a Wi-Fi name the Pi already knows (from
- * Raspberry Pi Imager or outpost.conf) uses the saved one; otherwise it is
+ * Raspberry Pi Imager) uses the saved one; otherwise it is
  * an open network.
  */
 export class WifiSetupRequest {

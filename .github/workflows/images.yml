@@ -126,8 +126,8 @@ jobs:
             sleep $((try * 30))
           done
 
-  # The ready-made build for running without containers (process mode, the
-  # OS image): scripts/runtime-bundle.sh, signed with cosign (keyless, like
+  # The ready-made build for running without containers (process mode):
+  # scripts/runtime-bundle.sh, signed with cosign (keyless, like
   # the images), attached to the release below. lib/runtime.sh downloads it
   # instead of building on the device.
   runtime-bundle:
@@ -213,15 +213,3 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "Outpost $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}" \
               "${assets[@]}"
           fi
-
-  # The Outpost OS image of the release (os-image.yml): flashed with
-  # Raspberry Pi Imager, it installs Outpost at the first start offline.
-  os-image:
-    needs: release
-    if: startsWith(github.ref, 'refs/tags/v')
-    uses: ./.github/workflows/os-image.yml
-    with:
-      release: true
-    permissions:
-      contents: write
-      id-token: write

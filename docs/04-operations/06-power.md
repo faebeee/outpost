@@ -30,8 +30,7 @@ Nothing to set up; the settings are in `.env` (see
 ## Power saving on the Pi
 
 `host/power-save` switches off what a Pi without a screen doesn't need.
-The Outpost OS image installs it at the first start (`POWER_SAVE=off` in
-`outpost.conf` leaves it out); on another installation:
+Install it once on the Pi:
 
 ```bash
 sudo host/power-save/install-power-save.sh

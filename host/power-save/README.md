@@ -30,8 +30,7 @@ sudo host/power-save/install-power-save.sh --disk-spindown 0   # disks keep spin
 Options: `--bluetooth on|off`, `--services on|off`, `--leds on|off`,
 `--screen-blank MINUTES`, `--disk-spindown MINUTES`. Re-run it to change
 one; the others keep their current values. `hdparm` is installed if
-missing (it is on the Outpost OS image). The Outpost OS image installs it
-at the first start unless `POWER_SAVE=off` in `outpost.conf`.
+missing.
 
 A spinning disk only rests if nothing reads or writes it: keep
 `CORE_DATA_DIR` (accounts, logs, history: written every few minutes) on

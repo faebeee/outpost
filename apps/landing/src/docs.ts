@@ -1,7 +1,7 @@
 // The documentation page (docs.html): every page of docs/ is in the HTML
 // already (docs-plugin.ts), readable one after the other without
 // JavaScript. This shows one page at a time: the one the address points
-// at (#installation/os-image, #installation/install--options), marks it
+// at (#installation/install, #installation/install--options), marks it
 // in the navigation and follows links between pages.
 import { initPage } from "./common";
 

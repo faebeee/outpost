@@ -13,30 +13,15 @@ to download map regions and books, and to update.
 
 | Way | For | Internet on the device | Runs as |
 |---|---|---|---|
-| [Outpost OS image](#outpost-os-image) | A Raspberry Pi, quickest, also with no internet at all | **No** | without containers |
-| [One command](#one-command) | A Raspberry Pi or any Linux machine | Yes | containers (Podman) |
+| [One command](#one-command) | A Raspberry Pi with Raspberry Pi OS, or any Linux machine | Yes | containers (Podman) |
 | [Git clone by hand](#git-clone-by-hand) | The same, if you want to read the code first | Yes | containers (Podman) |
 | [Without containers](#without-containers) | Where Podman can't be installed | Yes | a plain program |
 | [Install package](#install-package-from-another-outpost) | Another device, copied from an Outpost that runs | No, with exceptions (see below) | as the source outpost |
 | [macOS](#macos-development) | Development and trying it out on a Mac | Yes | containers in a Podman machine |
 
-Not sure? On a Raspberry Pi take the **Outpost OS image**. On a Pi that
-already runs Raspberry Pi OS, or any other Linux machine, take the
-**one command**.
-
-### Outpost OS image
-
-Raspberry Pi OS Lite with Outpost already on it, attached to every
-release as `outpost-os-<version>-<commit>-arm64.img.xz`. Write it to a
-microSD card with Raspberry Pi Imager and start the Pi: the first start
-installs Outpost **without internet** and opens a Wi-Fi hotspot, open
-until you set its password in the app (Network > Wi-Fi), so the Pi
-needs no screen (`outpost-setup.txt` on the card says how to connect). Optional settings (modules, data
-folder, hotspot name and password, a Wi-Fi to join) go into
-`outpost.conf` on the card before the first start. On the Pi,
-`sudo outpost <command>` runs the scripts.
-
-Details: [Outpost OS image](05-os-image.md).
+Not sure? Take the **one command**. On a new Raspberry Pi, first write
+**Raspberry Pi OS Lite (64-bit)** to its card with Raspberry Pi Imager,
+with SSH switched on: see [Prepare the Raspberry Pi](01-install.md#prepare-the-raspberry-pi).
 
 ### One command
 
@@ -74,7 +59,7 @@ described in [Install](01-install.md#options).
 its own Node.js; the installer downloads Node.js and the modules' tools
 (checked against their checksums) and builds Outpost on the machine. It
 needs 64-bit Linux, `curl` and `tar`, and gives up the containers'
-isolation. The Outpost OS image runs this way too.
+isolation.
 
 Details: [Install](01-install.md#without-containers).
 
@@ -111,12 +96,12 @@ Then:
   [Updating](../04-operations/02-updating.md) and
   [Uninstall](../04-operations/04-uninstall.md).
 
-Re-run `./install.sh` (on the Outpost OS image: `sudo outpost install`)
-any time to add or remove modules or to move the data.
+Re-run `./install.sh` any time to add or remove modules or to move the data.
 
 ## Pages
 
-- [Install](01-install.md): requirements, the one-line install and what
+- [Install](01-install.md): requirements, preparing the Raspberry Pi, the
+  one-line install and what
   `install.sh` asks, options, without containers, install packages, the
   first start, re-running it.
 - [Storage and SSD](02-storage.md): every data directory, what grows where,
@@ -125,5 +110,3 @@ any time to add or remove modules or to move the data.
   Outpost, accounts, the Wi-Fi hotspot fallback.
 - [macOS (development)](04-macos.md): what differs when you run Outpost
   on a Mac.
-- [Outpost OS image](05-os-image.md): a card ready for a Raspberry Pi,
-  installed at its first start without internet.

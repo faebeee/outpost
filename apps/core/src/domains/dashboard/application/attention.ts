@@ -29,8 +29,7 @@ export type AttentionInput = {
   /** null: not shown to this account (admins only) or no sample yet */
   system: SystemFacts | null;
   /**
-   * the Wi-Fi hotspot runs without a password (the Outpost OS image starts
-   * it open): admins only, with the Network module; until set on its screen
+   * the Wi-Fi hotspot runs without a password (HOTSPOT_OPEN=yes): admins only, with the Network module; until set on its screen
    */
   hotspotOpen?: boolean;
   /** null: Supplies not there */

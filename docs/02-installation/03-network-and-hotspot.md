@@ -55,8 +55,8 @@ the containers. At every boot it (`HOTSPOT_MODE=fallback`, the default):
 
 With `HOTSPOT_MODE=always` it opens the hotspot at every boot instead, and
 joins the preferred Wi-Fi on a second interface (`CLIENT_IFACE`, e.g. a USB
-Wi-Fi stick), if one is set. The [Outpost OS image](05-os-image.md) starts
-this way, and the Wi-Fi card on the Network screen sets these settings ([Choose the Wi-Fi](05-os-image.md#choose-the-wi-fi)).
+Wi-Fi stick), if one is set. The Wi-Fi card on the
+[Network](../03-modules/10-network.md) screen sets these settings.
 
 Phones and laptops can then join the hotspot and open Outpost at the
 Pi's address on that network. The hotspot uses NetworkManager's "shared"

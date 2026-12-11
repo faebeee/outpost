@@ -11,8 +11,8 @@ sudo ./uninstall-storage.sh
 ```
 
 `./manage.sh storage setup` runs the installer, `install.sh` offers it on a
-first run, and the Outpost OS image installs it at its first start and after
-every update.
+first run (and a Pi set up with the former Outpost OS image installs it
+after every update).
 
 ## How it works
 

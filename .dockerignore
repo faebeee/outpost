@@ -46,7 +46,7 @@ apps/maps/packages
 host
 lib
 *.sh
-# the Outpost OS image's build (multi-GB downloads and output)
+# leftovers of the former Outpost OS image build (multi-GB)
 image
 
 # leftovers of the services/ layout

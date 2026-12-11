@@ -132,19 +132,18 @@ switched off stays off.
 **Cause:** `/etc/hotspot-fallback.env`, the hotspot's settings, came back
 empty, and the hotspot refuses to start without them
 (`journalctl -u hotspot-fallback.service` says `HOTSPOT_PASSWORD not set`).
-**Fix:** on the Outpost OS image, restart the Pi: before the hotspot
-starts, the image writes its default settings again (the hotspot open
-with the Network module) and Home asks for a password; then set the
-Wi-Fi again on the Network screen. To do it without a restart:
-`sudo outpost-firstboot --repair-hotspot && sudo systemctl restart
-hotspot-fallback.service`. A Pi set up from an older image needs
-`sudo outpost update` first. Without the image, copy
-`host/hotspot-pi/hotspot-fallback.env.example` there and fill it in (see
-[Network and hotspot](../02-installation/03-network-and-hotspot.md)).
+**Fix:** copy `host/hotspot-pi/hotspot-fallback.env.example` there and
+fill it in (see
+[Network and hotspot](../02-installation/03-network-and-hotspot.md)), then
+set the Wi-Fi again on the Network screen. On a Pi set up with the former
+Outpost OS image, restart it instead: before the hotspot starts, it writes
+its default settings again (the hotspot open, Home asks for a password);
+without a restart: `sudo outpost-firstboot --repair-hotspot && sudo
+systemctl restart hotspot-fallback.service`.
 
 ## An update says "Could not reach the git remote"
 
-On a Pi set up from an Outpost OS image up to 0.18.1, `sudo outpost update`
+On a Pi set up from the former Outpost OS image up to 0.18.1, `sudo outpost update`
 (and the update from the web app) can stop with *Could not reach the git
 remote (no internet?)* although the Pi is online. The image carries its
 own version's release tag without its signature, and the fetch refuses to
@@ -156,7 +155,7 @@ sudo outpost update
 ```
 
 Newer versions do this by themselves (and say what git answered when a
-fetch really fails), and newer images carry the signed tag.
+fetch really fails).
 
 ## The installer builds the images instead of downloading them
 
