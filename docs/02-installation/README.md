@@ -83,8 +83,7 @@ Details: [Install](01-install.md#without-containers).
 An Outpost that runs can make an **install package** for another device
 ([Backup](../03-modules/22-backup.md#install-on-another-device) screen, admins): a zip of the program with what installing would
 download, but none of its data. Unpack it on the new device and run
-`./install.sh`. Made without containers it needs no internet (the
-Network module also needs the packages `iw` and `ieee-data`); made with
+`./install.sh`. Made without containers it needs no internet; made with
 containers the new device needs Podman installed first. The new
 device needs the same processor type (arm64 or amd64).
 

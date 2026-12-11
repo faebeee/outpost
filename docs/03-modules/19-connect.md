@@ -25,12 +25,12 @@ what the screen is for. Whoever is on the Wi-Fi knows it anyway.
 
 ### Which Wi-Fi
 
-- **The Pi's hotspot**: filled in by itself when the Network module and its
-  host helper are installed (`./manage.sh network install-guard`; on an
-  installation from before Connect, run it once more so the helper reports
-  the Wi-Fi). The helper reads the hotspot's name and password from
-  NetworkManager and leaves them for the Network module
-  (`hotspot-wifi.json` in its data folder, readable only by Outpost's user).
+- **The Pi's hotspot**: filled in by itself while a hotspot runs, when the
+  Network module and its Wi-Fi helper are installed
+  (`./manage.sh network install-helper`). The helper reads the hotspots'
+  names and passwords from NetworkManager and leaves them for the Network
+  module (`wifi-secrets.json` in its data folder, readable only by
+  Outpost's user). With two hotspots, the first one is shown.
 - **Another network** (a router, a hotspot without the helper): an admin
   presses **Set the Wi-Fi** and enters its name, password (8 to 63
   characters, empty for an open network) and whether it is hidden. Stored

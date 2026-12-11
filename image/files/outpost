@@ -10,7 +10,7 @@
 #   outpost update [--check]           ./update.sh (needs internet), then the host helpers
 #   outpost uninstall                  ./uninstall.sh
 #   outpost setup                      how to open Outpost (the first start's report)
-#   outpost network hotspot-name|portal|install-guard ...   as root
+#   outpost network hotspot-name|portal|install-helper ...   as root
 set -euo pipefail
 
 OUTPOST_USER=outpost
@@ -71,9 +71,10 @@ case "$1" in
     # what needs root: straight to the host helpers (manage.sh would ask
     # for sudo as an account that has none)
     case "${2:-}" in
-      install-guard)
+      install-helper)
         dir="$(env_get NETWORK_DATA_DIR)"; [[ "$dir" == /* ]] || dir="$ROOT_DIR/${dir#./}"
-        "$ROOT_DIR/host/network-guard/install-network-guard.sh" --data-dir "$dir"
+        shift 2
+        "$ROOT_DIR/host/wifi/install-wifi.sh" --data-dir "$dir" "$@"
         ;;
       hotspot-name)
         port="$(env_get PORT)"

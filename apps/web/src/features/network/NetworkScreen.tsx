@@ -1,369 +1,219 @@
 import {
-  getNetworkClientsQueryKey,
-  getNetworkStatusQueryKey,
-  networkBlock,
-  networkForget,
-  networkSetName,
-  networkUnblock,
-  useNetworkClients,
-  useNetworkStatus,
-  type HotspotClient,
-  type NetworkStatus,
+  getNetworkInterfacesQueryKey,
+  networkSetCountry,
+  useNetworkInterfaces,
+  type NetworkInterface,
+  type NetworkState,
 } from "@outpost/api-client";
 import { toast } from "@outpost/ui/outpost.js";
-import { useConfirm } from "../../app/Dialog";
-import { ago, bytes } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useState, type ReactNode } from "react";
-import { useMe } from "../../app/auth";
+import { Link } from "@tanstack/react-router";
+import { useId, useMemo, useState } from "react";
+import { useLocale, useT } from "../../app/i18n";
+import { Rich } from "../../app/Rich";
 import { Screen } from "../../app/Screen";
-import { Badge, Banner, Icon, Illustration } from "../../ui/outpost";
+import { Badge, Banner, Icon } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
-import { duration, monogram, signalText, title } from "./format";
-import "./network.css";
-import { formatDate, useT } from "../../app/i18n";
+import { browserCountry, countries, isCountry } from "./countries";
 import { networkMessages } from "./messages";
-import { HotspotCard } from "./HotspotCard";
-import { WifiCard } from "./WifiSetup";
+import "./network.css";
 
-const POLL_MS = 5000;
+/** The Network state, polled fast while a change is being applied. */
+export function useNetworkState(enabled = true) {
+  return useNetworkInterfaces({
+    query: { enabled, refetchInterval: (q) => (q.state.data?.applying ? 2000 : 10_000) },
+  });
+}
 
-/** Network (admins only): the Pi's Wi-Fi settings, the devices on its hotspot, inspect and block them. */
+/** What an interface does now, in a few words. */
+const useNetworkT = () => useT(networkMessages);
+
+export function jobLabel(i: NetworkInterface, s: NetworkState, t: ReturnType<typeof useNetworkT>): string {
+  if (i.type === "ethernet") return t("cable");
+  if (i.rescue) return t("jobRescue", { ssid: s.rescue.ssid });
+  if (i.job === "join") return t("jobJoin", { ssid: i.ssid ?? "?" });
+  if (i.job === "hotspot") return t("jobHotspot", { ssid: i.ssid ?? "?" });
+  return i.connection ? t("jobOffOther", { name: i.connection }) : t("jobOff");
+}
+
+/** NetworkManager's device state as a badge. */
+export function StateBadge({ i }: { i: NetworkInterface }) {
+  const t = useT(networkMessages);
+  const state = i.connected ? "ok" : i.state === "unavailable" ? "off" : "info";
+  return (
+    <Badge state={state} className="badge-sm">
+      {i.connected ? t("connected") : i.state === "unavailable" ? t("unavailable") : t("disconnected")}
+    </Badge>
+  );
+}
+
+/** The banners every Network page shows: no helper, a change on its way, the last one failed. */
+export function NetworkBanners({ s, iface }: { s: NetworkState; iface?: string }) {
+  const t = useT(networkMessages);
+  const mine = (name: string | null) => !iface || !name || name === iface;
+  return (
+    <>
+      {!s.helper && (
+        <Banner tone="cau" title={t("noHelperTitle")}>
+          <Rich text={t("noHelperBody")} />
+        </Banner>
+      )}
+      {s.applying && mine(s.applyingInterface) && (
+        <Banner tone="info" title={s.applyingInterface ? t("applying", { iface: s.applyingInterface }) : t("applyingAny")} />
+      )}
+      {s.error && mine(s.errorInterface) && (
+        <Banner tone="crit" title={t("failed")}>
+          {s.error}
+        </Banner>
+      )}
+    </>
+  );
+}
+
+/** Network (admins only): every interface of the Pi; a Wi-Fi interface opens its own page. */
 export function NetworkScreen() {
   const t = useT(networkMessages);
   const running = isRunning(useModule("network"));
-  const status = useNetworkStatus({
-    query: {
-      enabled: running,
-      refetchInterval: POLL_MS,
-    },
-  }).data;
-
-  const context = status?.interfaceFound
-    ? [
-        status.ssid,
-        status.channel ? t("channel", { n: status.channel }) : null,
-        t("connectedN", { count: status.connected }),
-        status.blocked ? t("blockedN", { count: status.blocked }) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : undefined;
-
+  const s = useNetworkState(running).data;
+  const context = s ? [s.hostname ? `${s.hostname}.local` : null, s.country].filter(Boolean).join(" · ") : undefined;
   return (
     <Screen module="network" title={t("title")} context={running ? context : undefined}>
       <ModuleGate id="network">
-        <div className="vstack">
-          <HotspotCard />
-          <WifiCard />
-          <Devices status={status} />
-        </div>
+        {s ? (
+          <div className="vstack network">
+            <NetworkBanners s={s} />
+            <Interfaces s={s} />
+            <Country s={s} />
+            <Rescue s={s} />
+          </div>
+        ) : null}
       </ModuleGate>
     </Screen>
   );
 }
 
-/** What is wrong with the hotspot or with blocking, as banners. */
-function StatusBanners({ status }: { status: NetworkStatus }) {
+function Interfaces({ s }: { s: NetworkState }) {
   const t = useT(networkMessages);
-  const e = status.enforcer;
   return (
-    <>
-      {!status.iwAvailable || !status.interfaceFound ? (
-        <Banner tone="info" title={t("noHotspot")}>
-          {status.iwAvailable ? t("noIface", { iface: status.interface ?? t("apMode") }) : t("noTools")}
-        </Banner>
-      ) : status.mode !== "ap" ? (
-        <Banner tone="info" title={t("hotspotOff")}>
-          {t("clientMode", { iface: status.interface ?? "", ssid: status.ssid ? `“${status.ssid}”` : t("aWifi") })}
-        </Banner>
-      ) : null}
-      {!e.installed ? (
-        <Banner tone="cau" title={t("notEnforced")}>
-          {t("notEnforcedBody")} <code>./manage.sh network install-guard</code>
-        </Banner>
-      ) : e.error ? (
-        <Banner tone="crit" title={t("helperFailed")}>
-          {e.error}. {t("see")} <code>journalctl -u outpost-network-guard.service</code> {t("onPi")}
-        </Banner>
-      ) : null}
-      {!status.leasesReadable && (
-        <Banner tone="info" title={t("noLeases")}>
-          {t("noLeasesBody")}
-        </Banner>
-      )}
-    </>
-  );
-}
-
-function Devices({ status }: { status: NetworkStatus | undefined }) {
-  const t = useT(networkMessages);
-  const clients = useNetworkClients({ query: { refetchInterval: POLL_MS } });
-  const list = clients.data ?? [];
-  const connected = list.filter((c) => c.connected);
-  const blocked = list.filter((c) => !c.connected && c.blocked);
-  const seen = list.filter((c) => !c.connected && !c.blocked);
-
-  return (
-    <div className="net vstack">
-      {status && <StatusBanners status={status} />}
-      {clients.error && (
-        <Banner tone="crit" title={t("loadFailed")}>
-          {clients.error.message}
-        </Banner>
-      )}
-      {clients.isSuccess && list.length === 0 ? (
-        <div className="empty">
-          <Illustration name="network" />
-          <p className="empty-title">{t("noDevices")}</p>
-          <p>{t("noDevicesBody")}</p>
-        </div>
-      ) : (
-        <>
-          <Section title={t("connected")} items={connected} empty={t("nobody")} />
-          {blocked.length > 0 && <Section title={t("blocked")} items={blocked} />}
-          {seen.length > 0 && <Section title={t("seenBefore")} items={seen} hint={t("last30")} />}
-        </>
-      )}
-    </div>
-  );
-}
-
-function Section({ title: heading, items, empty, hint }: { title: string; items: HotspotClient[]; empty?: string; hint?: string }) {
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const toggle = (mac: string) =>
-    setOpen((old) => {
-      const next = new Set(old);
-      if (next.has(mac)) next.delete(mac);
-      else next.add(mac);
-      return next;
-    });
-
-  return (
-    <section className="net-section">
-      <div className="net-section-head">
-        <h2 className="h2">
-          {heading} <span className="net-count">· {items.length}</span>
-        </h2>
-        {hint && <span className="help">{hint}</span>}
+    <section className="card">
+      <div className="card-head">
+        <h2 className="h2">{t("interfacesTitle")}</h2>
       </div>
-      {items.length === 0 ? (
-        <p className="help">{empty}</p>
-      ) : (
-        <ul className="list net-list">
-          {items.map((c) => (
-            <DeviceRow key={c.mac} c={c} open={open.has(c.mac)} onToggle={() => toggle(c.mac)} />
+      <p className="body-sm fg2">{t("interfacesHelp")}</p>
+      {s.interfaces.length ? (
+        <ul className="list">
+          {s.interfaces.map((i) => (
+            <li key={i.name}>
+              <InterfaceRow i={i} s={s} />
+            </li>
           ))}
         </ul>
+      ) : (
+        <p className="body-sm fg2">{t("noInterfaces")}</p>
       )}
     </section>
   );
 }
 
-function DeviceRow({ c, open, onToggle }: { c: HotspotClient; open: boolean; onToggle: () => void }) {
+function InterfaceRow({ i, s }: { i: NetworkInterface; s: NetworkState }) {
   const t = useT(networkMessages);
-  const detailId = `net-${c.mac.replaceAll(":", "")}`;
-  const st = c.station;
-  const meta = [c.mac, c.ip, c.connected ? signalText(st?.signalDbm) : ago(c.lastSeen)].filter(Boolean);
-  const vendor = c.randomized ? t("privateAddr") : (c.vendor ?? t("unknownVendor"));
-
-  const rows: [string, ReactNode][] = [];
-  const add = (k: string, v: ReactNode | null | undefined) => {
-    if (v != null && v !== "") rows.push([k, v]);
-  };
-  add(t("name"), c.name);
-  add(t("mac"), <span className="mono">{c.mac}</span>);
-  add(t("vendor"), c.randomized ? t("randomizedBody") : (c.vendor ?? t("notInRegistry")));
-  add(t("ip"), c.ip && <span className="mono">{c.ip}</span>);
-  add(t("hostname"), c.hostname);
-  if (st) {
-    add(
-      t("signal"),
-      st.signalDbm == null ? null : `${signalText(st.signalDbm)}${st.signalAvgDbm != null ? t("avg", { dbm: st.signalAvgDbm }) : ""}`,
-    );
-    add(t("connectedFor"), duration(st.connectedSeconds));
-    add(
-      t("lastActivity"),
-      st.inactiveMs == null
-        ? null
-        : st.inactiveMs < 1000
-          ? t("justNow")
-          : t("agoTime", { time: duration(Math.round(st.inactiveMs / 1000)) }),
-    );
-    add(
-      t("traffic"),
-      st.rxBytes == null && st.txBytes == null ? null : t("trafficValue", { sent: bytes(st.rxBytes), received: bytes(st.txBytes) }),
-    );
-    add(
-      t("linkSpeed"),
-      [st.txBitrate && t("toDevice", { rate: st.txBitrate }), st.rxBitrate && t("fromDevice", { rate: st.rxBitrate })]
-        .filter(Boolean)
-        .join(" · "),
-    );
-  } else {
-    add(t("lastSeen"), ago(c.lastSeen));
-  }
-  add(t("firstSeen"), c.firstSeen ? ago(c.firstSeen) : null);
-  add(
-    t("lease"),
-    c.leaseExpires ? t("until", { time: formatDate(c.leaseExpires * 1000, { dateStyle: "medium", timeStyle: "short" }) }) : null,
+  const body = (
+    <>
+      <span className="monogram" aria-hidden="true">
+        <Icon name={i.type === "wifi" ? "signal" : "hub"} />
+      </span>
+      <span className="row-main">
+        <span className="row-title">
+          {i.name} <span className="fg2">· {jobLabel(i, s, t)}</span>
+        </span>
+        <span className="row-meta">
+          {[i.type === "wifi" ? t("wifi") : t("ethernet"), i.address ?? t("noAddress")].join(" · ")}
+        </span>
+      </span>
+      <StateBadge i={i} />
+    </>
   );
-  if (c.blocked) {
-    add(t("blocked"), `${ago(c.blockedAt)}${c.note ? ` · ${c.note}` : ""}`);
-    add(t("firewall"), c.enforced ? t("enforced") : t("pending"));
-  }
-
+  // a cable is shown only: nothing to set
+  if (i.type !== "wifi") return <div className="row static has-mono">{body}</div>;
   return (
-    <li className={open ? "is-open" : undefined}>
-      <button type="button" className="row has-mono" aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
-        <span className="monogram" aria-hidden="true">
-          {monogram(c)}
-        </span>
-        <span className="row-main">
-          <span className="row-title">{title(c)}</span>
-          <span className="row-meta">{meta.join(" · ")}</span>
-          <span className="row-meta net-vendor">{vendor}</span>
-        </span>
-        {c.you && (
-          <span className="badge badge-sm badge-acc">
-            <Icon name="locate" />
-            {t("you")}
-          </span>
-        )}
-        {c.blocked &&
-          (c.enforced ? (
-            <Badge state="crit" className="badge-sm">
-              {t("blockedBadge")}
-            </Badge>
-          ) : (
-            <Badge state="cau" className="badge-sm">
-              {t("blockPending")}
-            </Badge>
-          ))}
-        <Icon name="chevron" className="row-chevron" />
-      </button>
-      <div className="net-detail" id={detailId} hidden={!open}>
-        <dl className="kv">
-          {rows.map(([k, v]) => (
-            <Fragment key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </Fragment>
-          ))}
-        </dl>
-        {open && <DeviceActions c={c} />}
-      </div>
-    </li>
+    <Link to="/network/$iface" params={{ iface: i.name }} className="row has-mono">
+      {body}
+      <Icon name="chevron" />
+    </Link>
   );
 }
 
-/** Name / block / unblock / forget (admins only, like module start/stop). */
-function DeviceActions({ c }: { c: HotspotClient }) {
+function Country({ s }: { s: NetworkState }) {
   const t = useT(networkMessages);
-  const [confirmEl, confirm] = useConfirm();
+  const id = useId();
+  const locale = useLocale();
   const qc = useQueryClient();
-  const { isAdmin } = useMe();
-  const [name, setName] = useState(c.name ?? "");
-  const rename = useMutation({
-    mutationFn: () => networkSetName(c.mac, { name: name.trim() || null }),
-    onSuccess: () => toast(name.trim() ? t("named", { name: name.trim() }) : t("nameRemoved")),
-    onSettled: () => void qc.invalidateQueries({ queryKey: getNetworkClientsQueryKey() }),
-  });
-  const [note, setNote] = useState("");
-  const refresh = () => {
-    void qc.invalidateQueries({ queryKey: getNetworkClientsQueryKey() });
-    void qc.invalidateQueries({ queryKey: getNetworkStatusQueryKey() });
-  };
-  const action = useMutation({
-    mutationFn: async (kind: "block" | "unblock" | "forget") => {
-      if (kind === "block") await networkBlock(c.mac, { note: note.trim() || undefined });
-      else if (kind === "unblock") await networkUnblock(c.mac);
-      else await networkForget(c.mac);
+  const list = useMemo(() => countries(locale), [locale]);
+  const [country, setCountry] = useState(() => s.country ?? browserCountry() ?? "");
+  const save = useMutation({
+    mutationFn: (c: string) => networkSetCountry({ country: c }),
+    onSuccess: (data, c) => {
+      qc.setQueryData(getNetworkInterfacesQueryKey(), data);
+      toast(t("countrySent", { country: c }));
     },
-    onSettled: refresh,
   });
-
-  const block = async () => {
-    if (c.you && !(await confirm({ message: t("blockSelf"), confirm: t("block") }))) return;
-    action.mutate("block");
-  };
-
   return (
-    <>
-      <div className="net-actions vstack">
-        <form
-          className="net-buttons"
-          onSubmit={(e) => {
-            e.preventDefault();
-            rename.mutate();
-          }}
+    <section className="card">
+      <form
+        className="network-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (isCountry(country)) save.mutate(country);
+        }}
+      >
+        <div className="field">
+          <label className="label" htmlFor={`${id}-c`}>
+            {t("country")}
+          </label>
+          <select id={`${id}-c`} className="select" required value={country} onChange={(e) => setCountry(e.target.value)}>
+            <option value="">{t("countryChoose")}</option>
+            {list.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <span className="help">{t("countryHelp")}</span>
+        </div>
+        {save.error && (
+          <Banner tone="crit" title={t("failed")}>
+            {save.error.message}
+          </Banner>
+        )}
+        <button
+          type="submit"
+          className="btn"
+          disabled={!s.helper || s.applying || save.isPending || !isCountry(country) || country === s.country}
         >
-          <div className="field net-note">
-            <label className="label" htmlFor={`name-${c.mac}`}>
-              {t("name")}
-            </label>
-            <input
-              id={`name-${c.mac}`}
-              className="input"
-              maxLength={40}
-              placeholder={c.hostname ?? t("namePlaceholder")}
-              value={name}
-              disabled={!isAdmin}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <button type="submit" className="btn" disabled={!isAdmin || rename.isPending || name.trim() === (c.name ?? "")}>
-            <Icon name="edit" />
-            {name.trim() || !c.name ? t("saveName") : t("removeName")}
-          </button>
-        </form>
-        {c.blocked ? (
-          <div className="net-buttons">
-            <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate("unblock")}>
-              <Icon name="ok" />
-              {t("unblock")}
-            </button>
-          </div>
-        ) : (
-          <div className="net-buttons">
-            <div className="field net-note">
-              <label className="label" htmlFor={`note-${c.mac}`}>
-                {t("note")}
-              </label>
-              <input
-                id={`note-${c.mac}`}
-                className="input"
-                maxLength={100}
-                placeholder={t("notePlaceholder")}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-            </div>
-            <button type="button" className="btn btn-crit" disabled={action.isPending} onClick={block}>
-              <Icon name="power" />
-              {t("block")}
-            </button>
-            {!c.connected && (
-              <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate("forget")}>
-                <Icon name="trash" />
-                {t("forget")}
-              </button>
-            )}
-          </div>
-        )}
-        {rename.error && (
-          <Banner tone="crit" title={t("nameNotSaved")}>
-            {rename.error.message}
-          </Banner>
-        )}
-        {action.error && (
-          <Banner tone="crit" title={t("didNotWork")}>
-            {action.error.message}
-          </Banner>
+          {t("countrySave")}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function Rescue({ s }: { s: NetworkState }) {
+  const t = useT(networkMessages);
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2 className="h2">{t("rescueTitle")}</h2>
+        {s.rescue.device && (
+          <Badge state="cau" className="badge-sm">
+            {s.rescue.device}
+          </Badge>
         )}
       </div>
-      {confirmEl}
-    </>
+      <p className="body-sm">
+        <Rich text={t("rescueBody", { ssid: s.rescue.ssid })} />
+      </p>
+      {s.rescue.device && <p className="body-sm fg2">{t("rescueRuns", { iface: s.rescue.device })}</p>}
+    </section>
   );
 }

@@ -202,8 +202,7 @@ What changes:
   GitHub Release, checked against its checksum and, with cosign installed,
   its signature); otherwise (local changes, a fork, `OUTPOST_BUILD=true`)
   it builds Outpost on this machine (a few minutes on a Pi). Nothing is
-  installed system-wide, except `iw` and `ieee-data` for Network (it asks
-  first).
+  installed system-wide.
 - A systemd user unit (`outpost.service`) runs core and restarts it after
   a crash; `./manage.sh autostart on|off` decides whether it starts at boot.
   Where systemd allows it, the unit keeps core away from the rest of the
@@ -251,7 +250,7 @@ What the installer takes from the package:
   containers: `./install.sh --processes` (that needs internet to build).
 - **Made without containers:** Node.js, the tools and the built app: the
   installer uses them as they are and runs without containers, nothing is
-  downloaded. Network also needs the packages `iw` and `ieee-data`.
+  downloaded.
 - **The map fonts and sprites** (`offline/maps-assets/`), copied into the
   maps folder, so maps show their labels without internet.
 - **The git history**, so `./update.sh` works there later (it needs

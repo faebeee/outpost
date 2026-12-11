@@ -25,14 +25,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  BlockRequest,
-  HotspotClient,
-  HotspotState,
-  HotspotSwitchRequest,
-  NetworkStatus,
-  SetDeviceNameRequest,
-  WifiSetupRequest,
-  WifiSetupState
+  NetworkInterfaceDetail,
+  NetworkState,
+  SetCountryRequest,
+  SetInterfaceRequest
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -78,20 +74,20 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getNetworkStatusUrl = () => {
+export const getNetworkInterfacesUrl = () => {
 
 
 
 
-  return `/api/network/status`
+  return `/api/network/interfaces`
 }
 
 /**
- * @summary The hotspot interface, counts and whether blocking is enforced.
+ * @summary Every interface (Wi-Fi first, then cables), the networks nearby, the country, a change being applied.
  */
-export const networkStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<NetworkStatus> => {
+export const networkInterfaces = async ( options?: Parameters<typeof apiFetch>[1]): Promise<NetworkState> => {
 
-  return apiFetch<NetworkStatus>(getNetworkStatusUrl(),
+  return apiFetch<NetworkState>(getNetworkInterfacesUrl(),
   {
     ...options,
     method: 'GET'
@@ -104,69 +100,69 @@ export const networkStatus = async ( options?: Parameters<typeof apiFetch>[1]): 
 
 
 
-export const getNetworkStatusQueryKey = () => {
+export const getNetworkInterfacesQueryKey = () => {
     return [
-    `/api/network/status`
+    `/api/network/interfaces`
     ] as const;
     }
 
 
-export const getNetworkStatusQueryOptions = <TData = Awaited<ReturnType<typeof networkStatus>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getNetworkInterfacesQueryOptions = <TData = Awaited<ReturnType<typeof networkInterfaces>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterfaces>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getNetworkStatusQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getNetworkInterfacesQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof networkStatus>>> = ({ signal }) => networkStatus({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof networkInterfaces>>> = ({ signal }) => networkInterfaces({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof networkStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof networkInterfaces>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type NetworkStatusQueryResult = NonNullable<Awaited<ReturnType<typeof networkStatus>>>
-export type NetworkStatusQueryError = ErrorType<unknown>
+export type NetworkInterfacesQueryResult = NonNullable<Awaited<ReturnType<typeof networkInterfaces>>>
+export type NetworkInterfacesQueryError = ErrorType<unknown>
 
 
-/** @summary The hotspot interface, counts and whether blocking is enforced. */
-export function useNetworkStatus<TData = Awaited<ReturnType<typeof networkStatus>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkStatus>>, TError, TData>> & Pick<
+/** @summary Every interface (Wi-Fi first, then cables), the networks nearby, the country, a change being applied. */
+export function useNetworkInterfaces<TData = Awaited<ReturnType<typeof networkInterfaces>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterfaces>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof networkStatus>>,
+          Awaited<ReturnType<typeof networkInterfaces>>,
           TError,
-          Awaited<ReturnType<typeof networkStatus>>
+          Awaited<ReturnType<typeof networkInterfaces>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The hotspot interface, counts and whether blocking is enforced. */
-export function useNetworkStatus<TData = Awaited<ReturnType<typeof networkStatus>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkStatus>>, TError, TData>> & Pick<
+/** @summary Every interface (Wi-Fi first, then cables), the networks nearby, the country, a change being applied. */
+export function useNetworkInterfaces<TData = Awaited<ReturnType<typeof networkInterfaces>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterfaces>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof networkStatus>>,
+          Awaited<ReturnType<typeof networkInterfaces>>,
           TError,
-          Awaited<ReturnType<typeof networkStatus>>
+          Awaited<ReturnType<typeof networkInterfaces>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The hotspot interface, counts and whether blocking is enforced. */
-export function useNetworkStatus<TData = Awaited<ReturnType<typeof networkStatus>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+/** @summary Every interface (Wi-Fi first, then cables), the networks nearby, the country, a change being applied. */
+export function useNetworkInterfaces<TData = Awaited<ReturnType<typeof networkInterfaces>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterfaces>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The hotspot interface, counts and whether blocking is enforced. */
-export function useNetworkStatus<TData = Awaited<ReturnType<typeof networkStatus>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+/** @summary Every interface (Wi-Fi first, then cables), the networks nearby, the country, a change being applied. */
+export function useNetworkInterfaces<TData = Awaited<ReturnType<typeof networkInterfaces>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterfaces>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getNetworkStatusQueryOptions(options)
+  const queryOptions = getNetworkInterfacesQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -178,20 +174,20 @@ export function useNetworkStatus<TData = Awaited<ReturnType<typeof networkStatus
 
 
 
-export const getNetworkClientsUrl = () => {
+export const getNetworkInterfaceUrl = (name: string,) => {
 
 
 
 
-  return `/api/network/clients`
+  return `/api/network/interfaces/${name}`
 }
 
 /**
- * @summary Every device connected now, blocked, or seen in the last 30 days; connected first.
+ * @summary One Wi-Fi interface for its page, with its hotspot's password. 404: not a Wi-Fi interface.
  */
-export const networkClients = async ( options?: Parameters<typeof apiFetch>[1]): Promise<HotspotClient[]> => {
+export const networkInterface = async (name: string, options?: Parameters<typeof apiFetch>[1]): Promise<NetworkInterfaceDetail> => {
 
-  return apiFetch<HotspotClient[]>(getNetworkClientsUrl(),
+  return apiFetch<NetworkInterfaceDetail>(getNetworkInterfaceUrl(name),
   {
     ...options,
     method: 'GET'
@@ -204,69 +200,69 @@ export const networkClients = async ( options?: Parameters<typeof apiFetch>[1]):
 
 
 
-export const getNetworkClientsQueryKey = () => {
+export const getNetworkInterfaceQueryKey = (name: string,) => {
     return [
-    `/api/network/clients`
+    `/api/network/interfaces/${name}`
     ] as const;
     }
 
 
-export const getNetworkClientsQueryOptions = <TData = Awaited<ReturnType<typeof networkClients>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkClients>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getNetworkInterfaceQueryOptions = <TData = Awaited<ReturnType<typeof networkInterface>>, TError = ErrorType<unknown>>(name: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterface>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getNetworkClientsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getNetworkInterfaceQueryKey(name);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof networkClients>>> = ({ signal }) => networkClients({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof networkInterface>>> = ({ signal }) => networkInterface(name, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof networkClients>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: name !== null && name !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof networkInterface>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type NetworkClientsQueryResult = NonNullable<Awaited<ReturnType<typeof networkClients>>>
-export type NetworkClientsQueryError = ErrorType<unknown>
+export type NetworkInterfaceQueryResult = NonNullable<Awaited<ReturnType<typeof networkInterface>>>
+export type NetworkInterfaceQueryError = ErrorType<unknown>
 
 
-/** @summary Every device connected now, blocked, or seen in the last 30 days; connected first. */
-export function useNetworkClients<TData = Awaited<ReturnType<typeof networkClients>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkClients>>, TError, TData>> & Pick<
+/** @summary One Wi-Fi interface for its page, with its hotspot's password. 404: not a Wi-Fi interface. */
+export function useNetworkInterface<TData = Awaited<ReturnType<typeof networkInterface>>, TError = ErrorType<unknown>>(
+ name: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterface>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof networkClients>>,
+          Awaited<ReturnType<typeof networkInterface>>,
           TError,
-          Awaited<ReturnType<typeof networkClients>>
+          Awaited<ReturnType<typeof networkInterface>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Every device connected now, blocked, or seen in the last 30 days; connected first. */
-export function useNetworkClients<TData = Awaited<ReturnType<typeof networkClients>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkClients>>, TError, TData>> & Pick<
+/** @summary One Wi-Fi interface for its page, with its hotspot's password. 404: not a Wi-Fi interface. */
+export function useNetworkInterface<TData = Awaited<ReturnType<typeof networkInterface>>, TError = ErrorType<unknown>>(
+ name: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterface>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof networkClients>>,
+          Awaited<ReturnType<typeof networkInterface>>,
           TError,
-          Awaited<ReturnType<typeof networkClients>>
+          Awaited<ReturnType<typeof networkInterface>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Every device connected now, blocked, or seen in the last 30 days; connected first. */
-export function useNetworkClients<TData = Awaited<ReturnType<typeof networkClients>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkClients>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+/** @summary One Wi-Fi interface for its page, with its hotspot's password. 404: not a Wi-Fi interface. */
+export function useNetworkInterface<TData = Awaited<ReturnType<typeof networkInterface>>, TError = ErrorType<unknown>>(
+ name: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterface>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Every device connected now, blocked, or seen in the last 30 days; connected first. */
-export function useNetworkClients<TData = Awaited<ReturnType<typeof networkClients>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkClients>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+/** @summary One Wi-Fi interface for its page, with its hotspot's password. 404: not a Wi-Fi interface. */
+export function useNetworkInterface<TData = Awaited<ReturnType<typeof networkInterface>>, TError = ErrorType<unknown>>(
+ name: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkInterface>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getNetworkClientsQueryOptions(options)
+  const queryOptions = getNetworkInterfaceQueryOptions(name,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -278,242 +274,29 @@ export function useNetworkClients<TData = Awaited<ReturnType<typeof networkClien
 
 
 
-export const getNetworkBlockUrl = (mac: string,) => {
+export const getNetworkSetInterfaceUrl = (name: string,) => {
 
 
 
 
-  return `/api/network/clients/${mac}/block`
+  return `/api/network/interfaces/${name}`
 }
 
 /**
- * @summary Block a device by MAC: it gets disconnected and no traffic through the Pi.
+ * @summary A Wi-Fi interface's job: join a network, run a hotspot, or off (left
+alone). Kept at every boot. The helper applies it within a minute and
+undoes it when it fails or would leave the Pi without any connection
+(the error in `error`). 409 without the helper or while a change applies.
  */
-export const networkBlock = async (mac: string,
-    blockRequest: BlockRequest, options?: Parameters<typeof apiFetch>[1]): Promise<HotspotClient> => {
+export const networkSetInterface = async (name: string,
+    setInterfaceRequest: SetInterfaceRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NetworkState> => {
 
-  return apiFetch<HotspotClient>(getNetworkBlockUrl(mac),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(blockRequest)
-  }
-);}
-
-
-
-
-
-export const getNetworkBlockMutationKey = () => ['networkBlock'] as const;
-
-export const getNetworkBlockMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkBlock>>, TError,NetworkBlockMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof networkBlock>>, TError,NetworkBlockMutationVariables, TContext> => {
-
-const mutationKey = getNetworkBlockMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkBlock>>, NetworkBlockMutationVariables> = (props) => {
-          const {mac,data} = props ?? {};
-
-          return  networkBlock(mac,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type NetworkBlockMutationResult = NonNullable<Awaited<ReturnType<typeof networkBlock>>>
-    export type NetworkBlockMutationBody = BlockRequest
-    export type NetworkBlockMutationError = ErrorType<unknown>
-    export type NetworkBlockMutationVariables = {mac: string;data: BlockRequest}
-
-    /** @summary Block a device by MAC: it gets disconnected and no traffic through the Pi. */
-export const useNetworkBlock = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkBlock>>, TError,NetworkBlockMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof networkBlock>>,
-        TError,
-        NetworkBlockMutationVariables,
-        TContext
-      > => {
-      return useMutation(getNetworkBlockMutationOptions(options), queryClient);
-    }
-    export const getNetworkUnblockUrl = (mac: string,) => {
-
-
-
-
-  return `/api/network/clients/${mac}/block`
-}
-
-/**
- * @summary Let a blocked device back in.
- */
-export const networkUnblock = async (mac: string, options?: Parameters<typeof apiFetch>[1]): Promise<HotspotClient> => {
-
-  return apiFetch<HotspotClient>(getNetworkUnblockUrl(mac),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-
-export const getNetworkUnblockMutationKey = () => ['networkUnblock'] as const;
-
-export const getNetworkUnblockMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkUnblock>>, TError,NetworkUnblockMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof networkUnblock>>, TError,NetworkUnblockMutationVariables, TContext> => {
-
-const mutationKey = getNetworkUnblockMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkUnblock>>, NetworkUnblockMutationVariables> = (props) => {
-          const {mac} = props ?? {};
-
-          return  networkUnblock(mac,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type NetworkUnblockMutationResult = NonNullable<Awaited<ReturnType<typeof networkUnblock>>>
-
-    export type NetworkUnblockMutationError = ErrorType<unknown>
-    export type NetworkUnblockMutationVariables = {mac: string}
-
-    /** @summary Let a blocked device back in. */
-export const useNetworkUnblock = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkUnblock>>, TError,NetworkUnblockMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof networkUnblock>>,
-        TError,
-        NetworkUnblockMutationVariables,
-        TContext
-      > => {
-      return useMutation(getNetworkUnblockMutationOptions(options), queryClient);
-    }
-    export const getNetworkForgetUrl = (mac: string,) => {
-
-
-
-
-  return `/api/network/clients/${mac}`
-}
-
-/**
- * @summary Remove a device that is gone from the list (blocked devices: unblock first).
- */
-export const networkForget = async (mac: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
-
-  return apiFetch<void>(getNetworkForgetUrl(mac),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-
-export const getNetworkForgetMutationKey = () => ['networkForget'] as const;
-
-export const getNetworkForgetMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkForget>>, TError,NetworkForgetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof networkForget>>, TError,NetworkForgetMutationVariables, TContext> => {
-
-const mutationKey = getNetworkForgetMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkForget>>, NetworkForgetMutationVariables> = (props) => {
-          const {mac} = props ?? {};
-
-          return  networkForget(mac,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type NetworkForgetMutationResult = NonNullable<Awaited<ReturnType<typeof networkForget>>>
-
-    export type NetworkForgetMutationError = ErrorType<unknown>
-    export type NetworkForgetMutationVariables = {mac: string}
-
-    /** @summary Remove a device that is gone from the list (blocked devices: unblock first). */
-export const useNetworkForget = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkForget>>, TError,NetworkForgetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof networkForget>>,
-        TError,
-        NetworkForgetMutationVariables,
-        TContext
-      > => {
-      return useMutation(getNetworkForgetMutationOptions(options), queryClient);
-    }
-    export const getNetworkSetNameUrl = (mac: string,) => {
-
-
-
-
-  return `/api/network/clients/${mac}/name`
-}
-
-/**
- * @summary Give a device a name ("Anna's phone"), shown instead of its hostname or
-vendor; an empty name removes it. Kept by core, by MAC address, also
-for devices not seen right now.
- */
-export const networkSetName = async (mac: string,
-    setDeviceNameRequest: SetDeviceNameRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
-
-  return apiFetch<void>(getNetworkSetNameUrl(mac),
+  return apiFetch<NetworkState>(getNetworkSetInterfaceUrl(name),
   {
     ...options,
     method: 'PUT',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(setDeviceNameRequest)
+    body: JSON.stringify(setInterfaceRequest)
   }
 );}
 
@@ -521,13 +304,13 @@ export const networkSetName = async (mac: string,
 
 
 
-export const getNetworkSetNameMutationKey = () => ['networkSetName'] as const;
+export const getNetworkSetInterfaceMutationKey = () => ['networkSetInterface'] as const;
 
-export const getNetworkSetNameMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSetName>>, TError,NetworkSetNameMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof networkSetName>>, TError,NetworkSetNameMutationVariables, TContext> => {
+export const getNetworkSetInterfaceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSetInterface>>, TError,NetworkSetInterfaceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof networkSetInterface>>, TError,NetworkSetInterfaceMutationVariables, TContext> => {
 
-const mutationKey = getNetworkSetNameMutationKey();
+const mutationKey = getNetworkSetInterfaceMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -537,10 +320,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkSetName>>, NetworkSetNameMutationVariables> = (props) => {
-          const {mac,data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkSetInterface>>, NetworkSetInterfaceMutationVariables> = (props) => {
+          const {name,data} = props ?? {};
 
-          return  networkSetName(mac,data,requestOptions)
+          return  networkSetInterface(name,data,requestOptions)
         }
 
 
@@ -550,221 +333,41 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type NetworkSetNameMutationResult = NonNullable<Awaited<ReturnType<typeof networkSetName>>>
-    export type NetworkSetNameMutationBody = SetDeviceNameRequest
-    export type NetworkSetNameMutationError = ErrorType<unknown>
-    export type NetworkSetNameMutationVariables = {mac: string;data: SetDeviceNameRequest}
+    export type NetworkSetInterfaceMutationResult = NonNullable<Awaited<ReturnType<typeof networkSetInterface>>>
+    export type NetworkSetInterfaceMutationBody = SetInterfaceRequest
+    export type NetworkSetInterfaceMutationError = ErrorType<unknown>
+    export type NetworkSetInterfaceMutationVariables = {name: string;data: SetInterfaceRequest}
 
     /**
- * @summary Give a device a name ("Anna's phone"), shown instead of its hostname or
-vendor; an empty name removes it. Kept by core, by MAC address, also
-for devices not seen right now.
+ * @summary A Wi-Fi interface's job: join a network, run a hotspot, or off (left
+alone). Kept at every boot. The helper applies it within a minute and
+undoes it when it fails or would leave the Pi without any connection
+(the error in `error`). 409 without the helper or while a change applies.
  */
-export const useNetworkSetName = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSetName>>, TError,NetworkSetNameMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+export const useNetworkSetInterface = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSetInterface>>, TError,NetworkSetInterfaceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof networkSetName>>,
+        Awaited<ReturnType<typeof networkSetInterface>>,
         TError,
-        NetworkSetNameMutationVariables,
+        NetworkSetInterfaceMutationVariables,
         TContext
       > => {
-      return useMutation(getNetworkSetNameMutationOptions(options), queryClient);
+      return useMutation(getNetworkSetInterfaceMutationOptions(options), queryClient);
     }
-    export const getNetworkWifiSetupStateUrl = () => {
+    export const getNetworkScanUrl = () => {
 
 
 
 
-  return `/api/network/wifi-setup`
+  return `/api/network/scan`
 }
 
 /**
- * @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins.
+ * @summary Looks for Wi-Fi networks nearby again (with the interfaces that don't run a hotspot).
  */
-export const networkWifiSetupState = async ( options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
+export const networkScan = async ( options?: Parameters<typeof apiFetch>[1]): Promise<NetworkState> => {
 
-  return apiFetch<WifiSetupState>(getNetworkWifiSetupStateUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getNetworkWifiSetupStateQueryKey = () => {
-    return [
-    `/api/network/wifi-setup`
-    ] as const;
-    }
-
-
-export const getNetworkWifiSetupStateQueryOptions = <TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getNetworkWifiSetupStateQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof networkWifiSetupState>>> = ({ signal }) => networkWifiSetupState({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type NetworkWifiSetupStateQueryResult = NonNullable<Awaited<ReturnType<typeof networkWifiSetupState>>>
-export type NetworkWifiSetupStateQueryError = ErrorType<unknown>
-
-
-/** @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
-export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof networkWifiSetupState>>,
-          TError,
-          Awaited<ReturnType<typeof networkWifiSetupState>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
-export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof networkWifiSetupState>>,
-          TError,
-          Awaited<ReturnType<typeof networkWifiSetupState>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
-export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
-export function useNetworkWifiSetupState<TData = Awaited<ReturnType<typeof networkWifiSetupState>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof networkWifiSetupState>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getNetworkWifiSetupStateQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const getNetworkWifiSetupApplyUrl = () => {
-
-
-
-
-  return `/api/network/wifi-setup`
-}
-
-/**
- * @summary New Wi-Fi settings: which interface runs the hotspot and which joins a
-Wi-Fi (none for the hotspot: the Pi joins the Wi-Fi and opens the
-hotspot only when it is out of range), and the country. The host helper
-applies them a few seconds later and puts the previous settings back
-when the Wi-Fi can't be joined (409 without it). Admins.
- */
-export const networkWifiSetupApply = async (wifiSetupRequest: WifiSetupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
-
-  return apiFetch<WifiSetupState>(getNetworkWifiSetupApplyUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(wifiSetupRequest)
-  }
-);}
-
-
-
-
-
-export const getNetworkWifiSetupApplyMutationKey = () => ['networkWifiSetupApply'] as const;
-
-export const getNetworkWifiSetupApplyMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupApply>>, TError,NetworkWifiSetupApplyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupApply>>, TError,NetworkWifiSetupApplyMutationVariables, TContext> => {
-
-const mutationKey = getNetworkWifiSetupApplyMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkWifiSetupApply>>, NetworkWifiSetupApplyMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  networkWifiSetupApply(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type NetworkWifiSetupApplyMutationResult = NonNullable<Awaited<ReturnType<typeof networkWifiSetupApply>>>
-    export type NetworkWifiSetupApplyMutationBody = WifiSetupRequest
-    export type NetworkWifiSetupApplyMutationError = ErrorType<unknown>
-    export type NetworkWifiSetupApplyMutationVariables = {data: WifiSetupRequest}
-
-    /**
- * @summary New Wi-Fi settings: which interface runs the hotspot and which joins a
-Wi-Fi (none for the hotspot: the Pi joins the Wi-Fi and opens the
-hotspot only when it is out of range), and the country. The host helper
-applies them a few seconds later and puts the previous settings back
-when the Wi-Fi can't be joined (409 without it). Admins.
- */
-export const useNetworkWifiSetupApply = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupApply>>, TError,NetworkWifiSetupApplyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof networkWifiSetupApply>>,
-        TError,
-        NetworkWifiSetupApplyMutationVariables,
-        TContext
-      > => {
-      return useMutation(getNetworkWifiSetupApplyMutationOptions(options), queryClient);
-    }
-    export const getNetworkWifiSetupScanUrl = () => {
-
-
-
-
-  return `/api/network/wifi-setup/scan`
-}
-
-/**
- * @summary Looks for Wi-Fi networks nearby again (with an interface that doesn't run the hotspot). Admins.
- */
-export const networkWifiSetupScan = async ( options?: Parameters<typeof apiFetch>[1]): Promise<WifiSetupState> => {
-
-  return apiFetch<WifiSetupState>(getNetworkWifiSetupScanUrl(),
+  return apiFetch<NetworkState>(getNetworkScanUrl(),
   {
     ...options,
     method: 'POST'
@@ -777,13 +380,13 @@ export const networkWifiSetupScan = async ( options?: Parameters<typeof apiFetch
 
 
 
-export const getNetworkWifiSetupScanMutationKey = () => ['networkWifiSetupScan'] as const;
+export const getNetworkScanMutationKey = () => ['networkScan'] as const;
 
-export const getNetworkWifiSetupScanMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupScan>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupScan>>, TError,void, TContext> => {
+export const getNetworkScanMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkScan>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof networkScan>>, TError,void, TContext> => {
 
-const mutationKey = getNetworkWifiSetupScanMutationKey();
+const mutationKey = getNetworkScanMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -793,10 +396,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkWifiSetupScan>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkScan>>, void> = () => {
 
 
-          return  networkWifiSetupScan(requestOptions)
+          return  networkScan(requestOptions)
         }
 
 
@@ -806,46 +409,41 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type NetworkWifiSetupScanMutationResult = NonNullable<Awaited<ReturnType<typeof networkWifiSetupScan>>>
+    export type NetworkScanMutationResult = NonNullable<Awaited<ReturnType<typeof networkScan>>>
 
-    export type NetworkWifiSetupScanMutationError = ErrorType<unknown>
+    export type NetworkScanMutationError = ErrorType<unknown>
 
 
-    /** @summary Looks for Wi-Fi networks nearby again (with an interface that doesn't run the hotspot). Admins. */
-export const useNetworkWifiSetupScan = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkWifiSetupScan>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+    /** @summary Looks for Wi-Fi networks nearby again (with the interfaces that don't run a hotspot). */
+export const useNetworkScan = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkScan>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof networkWifiSetupScan>>,
+        Awaited<ReturnType<typeof networkScan>>,
         TError,
         void,
         TContext
       > => {
-      return useMutation(getNetworkWifiSetupScanMutationOptions(options), queryClient);
+      return useMutation(getNetworkScanMutationOptions(options), queryClient);
     }
-    export const getNetworkSwitchHotspotUrl = () => {
+    export const getNetworkSetCountryUrl = () => {
 
 
 
 
-  return `/api/network/hotspot`
+  return `/api/network/country`
 }
 
 /**
- * @summary Start the hotspot (on an interface: it moves there) or stop it. The host
-helper switches it a few seconds later; with the hotspot fallback
-installed it stays so at every start (off: it still opens when the Pi
-has no other connection), and stopping is refused while the hotspot is
-the Pi's only connection (the error in `status`). 409 without the
-helper. Admins; also ./manage.sh network hotspot on [IFACE]|off.
+ * @summary The Wi-Fi country: which channels and power the radios may use (required by law).
  */
-export const networkSwitchHotspot = async (hotspotSwitchRequest: HotspotSwitchRequest, options?: Parameters<typeof apiFetch>[1]): Promise<HotspotState> => {
+export const networkSetCountry = async (setCountryRequest: SetCountryRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NetworkState> => {
 
-  return apiFetch<HotspotState>(getNetworkSwitchHotspotUrl(),
+  return apiFetch<NetworkState>(getNetworkSetCountryUrl(),
   {
     ...options,
-    method: 'POST',
+    method: 'PUT',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(hotspotSwitchRequest)
+    body: JSON.stringify(setCountryRequest)
   }
 );}
 
@@ -853,13 +451,13 @@ export const networkSwitchHotspot = async (hotspotSwitchRequest: HotspotSwitchRe
 
 
 
-export const getNetworkSwitchHotspotMutationKey = () => ['networkSwitchHotspot'] as const;
+export const getNetworkSetCountryMutationKey = () => ['networkSetCountry'] as const;
 
-export const getNetworkSwitchHotspotMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSwitchHotspot>>, TError,NetworkSwitchHotspotMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof networkSwitchHotspot>>, TError,NetworkSwitchHotspotMutationVariables, TContext> => {
+export const getNetworkSetCountryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSetCountry>>, TError,NetworkSetCountryMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof networkSetCountry>>, TError,NetworkSetCountryMutationVariables, TContext> => {
 
-const mutationKey = getNetworkSwitchHotspotMutationKey();
+const mutationKey = getNetworkSetCountryMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -869,10 +467,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkSwitchHotspot>>, NetworkSwitchHotspotMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkSetCountry>>, NetworkSetCountryMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  networkSwitchHotspot(data,requestOptions)
+          return  networkSetCountry(data,requestOptions)
         }
 
 
@@ -882,26 +480,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type NetworkSwitchHotspotMutationResult = NonNullable<Awaited<ReturnType<typeof networkSwitchHotspot>>>
-    export type NetworkSwitchHotspotMutationBody = HotspotSwitchRequest
-    export type NetworkSwitchHotspotMutationError = ErrorType<unknown>
-    export type NetworkSwitchHotspotMutationVariables = {data: HotspotSwitchRequest}
+    export type NetworkSetCountryMutationResult = NonNullable<Awaited<ReturnType<typeof networkSetCountry>>>
+    export type NetworkSetCountryMutationBody = SetCountryRequest
+    export type NetworkSetCountryMutationError = ErrorType<unknown>
+    export type NetworkSetCountryMutationVariables = {data: SetCountryRequest}
 
-    /**
- * @summary Start the hotspot (on an interface: it moves there) or stop it. The host
-helper switches it a few seconds later; with the hotspot fallback
-installed it stays so at every start (off: it still opens when the Pi
-has no other connection), and stopping is refused while the hotspot is
-the Pi's only connection (the error in `status`). 409 without the
-helper. Admins; also ./manage.sh network hotspot on [IFACE]|off.
- */
-export const useNetworkSwitchHotspot = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSwitchHotspot>>, TError,NetworkSwitchHotspotMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+    /** @summary The Wi-Fi country: which channels and power the radios may use (required by law). */
+export const useNetworkSetCountry = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSetCountry>>, TError,NetworkSetCountryMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof networkSwitchHotspot>>,
+        Awaited<ReturnType<typeof networkSetCountry>>,
         TError,
-        NetworkSwitchHotspotMutationVariables,
+        NetworkSetCountryMutationVariables,
         TContext
       > => {
-      return useMutation(getNetworkSwitchHotspotMutationOptions(options), queryClient);
+      return useMutation(getNetworkSetCountryMutationOptions(options), queryClient);
     }

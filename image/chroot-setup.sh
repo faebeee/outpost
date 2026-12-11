@@ -34,7 +34,7 @@ read -r -a packages <<<"$(sed -n 's/^APT_PACKAGES=//p' "$STAGE/image.lock")"
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends "${packages[@]}"
 # nftables' own service would flush NetworkManager's hotspot rules: off
-# (host/network-guard uses the nft command only)
+# (host/hotspot-name's captive portal uses the nft command only)
 systemctl disable nftables.service >/dev/null 2>&1 || true
 
 # ----------------------------------------------------------------- account --

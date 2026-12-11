@@ -55,25 +55,19 @@ export class ConnectService {
   ) {}
 
   async info(user: SessionUser | undefined): Promise<ConnectInfo> {
-    const [status, hotspotWifi, name] = await Promise.all([
-      // not installed (404) or iw failing: no hotspot to describe
-      this.network.status().catch(() => null),
-      // hotspot-wifi.json from the host helper; null until it reported
-      this.network.hotspotWifi(),
-      hotspotName(),
-    ]);
+    // the hotspot that runs now (root's Wi-Fi helper reports it); null: none, or no Network module
+    const hotspot = this.network.hotspotWifi();
+    const name = await hotspotName();
     const custom = this.store.get();
     let wifi: ConnectWifi | null = null;
     let wifiNote: string | null = null;
     if (custom) wifi = { ...custom, source: 'custom' };
-    else if (hotspotWifi) wifi = { ...hotspotWifi, hidden: false, source: 'hotspot' };
-    else if (status?.hotspot.active && status.ssid) {
-      wifiNote = `The hotspot "${status.ssid}" runs, but its password isn't known here. An admin can enter it below, or update the Network module's host helper on the Pi: ./manage.sh network install-guard.`;
-    } else {
+    else if (hotspot) wifi = { ssid: hotspot.ssid, password: hotspot.password, hidden: false, source: 'hotspot' };
+    else {
       wifiNote = 'No Wi-Fi known. An admin can enter the network people should join below.';
     }
     const cert = this.tls.cert();
-    const hotspotIface = status?.hotspot.active ? status.interface : null;
+    const hotspotIface = hotspot?.device ?? null;
     return {
       wifi,
       wifiNote,

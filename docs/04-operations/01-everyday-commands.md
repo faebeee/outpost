@@ -186,10 +186,10 @@ while you look at them.
 
 Admins also get an **Admin** screen with the admin's tasks: accounts
 (new, role, password, logging out devices), the activity log, the network
-(the hotspot, the Wi-Fi settings, blocking devices), sync with other
-outposts (pairing, sync now), updates and backups, diagnostics and the
-logs. Changing the Wi-Fi settings over SSH can drop your session if it runs
-over that Wi-Fi: the form says what will happen before it applies.
+(every interface; Enter on a Wi-Fi interface sets its job: join a Wi-Fi or
+run a hotspot), sync with other outposts (pairing, sync now), updates and
+backups, diagnostics and the logs. Changing an interface over SSH can drop
+your session if it runs over that interface.
 
 Notes, Maps, the Library, Settings and a peer's sync profile are in the web
 app only.

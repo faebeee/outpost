@@ -32,7 +32,6 @@ ok "Packages: ${packages[*]}"
 for c in git curl tar nmcli iw nft avahi-publish rsync runuser loginctl systemctl qrencode; do
   command -v "$c" >/dev/null 2>&1 || fail "Command $c is missing."
 done
-[[ -d /usr/share/ieee-data ]] || fail "/usr/share/ieee-data is missing (Network's vendor list)."
 
 id "$OUTPOST_USER" >/dev/null 2>&1 || fail "No $OUTPOST_USER account."
 for f in /usr/local/sbin/outpost-firstboot /usr/local/bin/outpost /etc/systemd/system/outpost-firstboot.service \

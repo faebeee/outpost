@@ -75,8 +75,8 @@ fonts). It is unpacked into `image/.work/`, its root partition grown by
 `--extra-mb`, and both partitions mounted (`/boot/firmware` too). Then
 `chroot-setup.sh` runs in it:
 
-- `APT_PACKAGES` from `image.lock`: everything `install.sh`, the Network
-  module (`iw`, `ieee-data`) and the host helpers (`nftables`, `avahi`)
+- `APT_PACKAGES` from `image.lock`: everything `install.sh` and the host
+  helpers (`iw`, `nftables`, `avahi`)
   would otherwise install with apt at the first start.
 - The account `outpost` (uid 2000+, no password, no login shell, group
   `video` for the firmware interface). Imager's login account keeps uid
@@ -116,20 +116,22 @@ first start), `xz`.
 1. `outpost.conf` from the boot partition, read with an allow-list of
    keys and every value checked (never sourced).
 2. The Wi-Fi country (`raspi-config nonint`, when `outpost.conf` sets one;
-   otherwise the Wi-Fi settings in the app ask for it),
+   otherwise the Network screen asks for it),
    `rfkill unblock wifi` and NetworkManager's Wi-Fi switch on (`nmcli radio
    wifi on`: Raspberry Pi OS ships it off until a country is set).
 3. As root, from the checkout's `host/`, before the long install: the
-   hotspot fallback (its `/etc/hotspot-fallback.env` from `outpost.conf`
-   with `HOTSPOT_MODE=always`; without `HOTSPOT_PASSWORD` an **open**
-   hotspot (`HOTSPOT_OPEN=yes`) with the Network module, whose Wi-Fi
-   settings then require a password, else a random one; `WIFI_SSID` is kept there
-   but not joined), the hotspot name and captive portal. With
-   the Network module it notes the networks
-   nearby while the radio still can (`/var/lib/outpost-network/networks`);
-   then `hotspot-fallback.service` opens the hotspot, whatever Wi-Fi the
-   Pi knows. So the hotspot is there while the install runs, and also when
-   it fails (the service opens it at every start, retries included).
+   Wi-Fi helper (`host/wifi`, watching the Network folder the install will
+   use; its rescue hotspot gets `HOTSPOT_SSID` and `HOTSPOT_PASSWORD`, a
+   random password without one, kept in
+   `/var/lib/outpost-image/hotspot-password.generated` and shown in
+   `outpost-setup.txt`), the hotspot name and captive portal. Then the
+   jobs of `outpost.conf`, through the helper like the Network screen:
+   `HOTSPOT=on` runs the hotspot on `WIFI_IFACE` (default `wlan0`; a
+   NetworkManager profile, so it comes back at every start), `WIFI_SSID`
+   is joined on the other Wi-Fi interface (on `WIFI_IFACE` with
+   `HOTSPOT=off`). With `HOTSPOT=off` and no connection after a minute the
+   rescue hotspot opens. So the Pi can be reached while the install runs,
+   and also when it fails.
 4. SSH on (`SSH=on`, the default; `ssh.service` enabled and started, host
    keys made), before the install, so a Pi without a screen is reachable
    even when the install fails.
@@ -138,7 +140,7 @@ first start), `xz`.
    `host/power-save/install-power-save.sh --leds <LEDS>`, unless
    `POWER_SAVE=off`; after an update it is re-installed with its settings.)
 6. `.env` from `.env.example` with `OUTPOST_RUNTIME=processes`, `MODULES`,
-   `PORT`, `OUTPOST_DATA_DIR`, `NETWORK_IFACE`.
+   `PORT`, `OUTPOST_DATA_DIR`.
 7. `./install.sh --yes --processes` as `outpost`, with
    `OUTPOST_OFFLINE_INSTALL=true` (no download, see above) and
    `OUTPOST_HOST_HELPERS=external` (the Network hooks don't ask for sudo:
@@ -148,28 +150,21 @@ first start), `xz`.
    accounts file, certificate authority and instance id. Then,
    as root, the storage helper (`host/storage`: admins put maps, books and
    files on a USB drive from the web app; the question comes right after
-   the first admin is made), the Network guard, which reports the interfaces and networks
-   (`hotspot.json`). The Wi-Fi is not part of the first setup: while
-   the hotspot is open, Home's attention list warns admins
-   (`network.hotspotOpen`) and links to the Network screen's Wi-Fi card (`WifiCard`,
-   `apps/web/src/features/network/WifiSetup.tsx`), which sends the mode
-   and the hotspot password to `/api/network/wifi-setup`; core writes `wifi-setup.request` and `hotspot.request` ("wifi"), and
-   root's `outpost-network-hotspot.sh` writes the fallback config, runs
-   `hotspot-fallback.sh --apply`, or puts the previous config back.
+   the first admin is made), and the Wi-Fi helper again, for the Network
+   folder `install.sh` chose (it keeps its settings), which writes the
+   Network screen's report (`wifi.json`). From then on the Network screen
+   sets each Wi-Fi interface's job (`/api/network/interfaces/<name>`;
+   core writes `wifi.request`, root's `outpost-wifi.sh` applies it or
+   puts the interface back as it was).
 8. The passwords are removed from `outpost.conf`; `outpost-setup.txt` (boot
    partition) and `/etc/issue.d/outpost.issue` (before the console login)
-   say where to open Outpost and how to join the hotspot (open, or its
-   password if it was made up).
+   say where to open Outpost and how to join the hotspot (its name and
+   password: the running hotspot's, else the rescue hotspot's).
 
-Before `hotspot-fallback.service` starts, its drop-in
-(`/etc/systemd/system/hotspot-fallback.service.d/outpost-repair.conf`,
-written by `hotspot_helpers`) runs `outpost-firstboot --repair-hotspot`:
-once the first start is done, an `/etc/hotspot-fallback.env` without a
-single setting (a power cut while it was written) gets the image's
-defaults again: the hotspot open with the Network module, else a new
-random password (in `outpost-setup.txt`). Every script that writes that
-file writes a temporary file, `sync`s it and renames it over the old one,
-so a power cut leaves the old or the new file.
+The jobs are NetworkManager profiles (`outpost-hotspot-<iface>`,
+`outpost-wifi-<iface>`), which NetworkManager writes itself and brings up
+at every start; the rescue hotspot's settings are in
+`/etc/outpost-wifi.env`.
 
 At every later start `outpost-banner.service` runs `outpost-firstboot
 --report` again (current addresses and hotspot; `agetty --reload`
@@ -177,13 +172,14 @@ updates prompts already shown). The banner on
 top is `files/outpost-banner` (`/usr/local/share/outpost/banner`, its `#`
 lines left out) or `outpost-banner.txt` from the boot partition. After a
 login `/etc/update-motd.d/20-outpost` (`files/outpost-motd`) prints the
-banner and a short status (`outpost-firstboot --motd`). While the hotspot
-runs (`pi-hotspot` active), both show its Wi-Fi QR code
-(`WIFI:T:WPA;S:...;P:...;;`, `WIFI:T:nopass;S:...;;` while it is open, drawn by `qrencode` from
-`/etc/hotspot-fallback.env`: `-t UTF8` on the console, `-t ANSIUTF8` with
-its own colours after a login, for light terminals too). The network
-helper (`host/network-guard`) starts `outpost-banner.service` when the
-hotspot starts or stops, so the console note follows it.
+banner and a short status (`outpost-firstboot --motd`). While a hotspot
+of Outpost's runs (`outpost-hotspot-*` or `outpost-rescue` active), both
+show its Wi-Fi QR code (`WIFI:T:WPA;S:...;P:...;;`, `WIFI:T:nopass;S:...;;`
+for an open one, drawn by `qrencode` from the profile's settings: `-t
+UTF8` on the console, `-t ANSIUTF8` with its own colours after a login,
+for light terminals too). The Wi-Fi helper (`host/wifi`) starts
+`outpost-banner.service` after it applied a change, so the console note
+follows it.
 
 An admin switches the note before the login off on the System screen
 (`/api/system/console`): core writes `{"preLogin":false}` to

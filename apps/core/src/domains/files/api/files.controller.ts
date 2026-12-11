@@ -23,7 +23,7 @@ function rawPath(req: Request): string {
  * core itself (FILES_DATA_DIR mounted at FILES_DIR). The JSON routes list,
  * make folders, rename and delete; the raw routes stream the bytes
  * (GET downloads with range requests, PUT uploads). Deleting is a control
- * action (admin only), like blocking a device.
+ * action (admin only), like changing the Wi-Fi.
  */
 @ApiTags('files')
 @Controller('api/files')

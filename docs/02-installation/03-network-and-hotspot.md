@@ -38,127 +38,91 @@ Everyone who can reach the port sees the login screen, but only people with
 an account get further. On the first visit you create the admin account;
 create it right after installing, because whoever opens Outpost first can
 claim it. Admins add the other accounts and are the only ones who can start
-and stop modules, block devices and delete shared data. See
+and stop modules, change the Wi-Fi and delete shared data. See
 [Users and login](../03-modules/14-users.md).
 
 `BIND_ADDRESS=127.0.0.1` goes further: nobody but the Pi itself can open
 Outpost.
 
-## Wi-Fi hotspot fallback
+## Wi-Fi and hotspot
 
-`host/hotspot-pi` is an optional utility that runs on the Pi itself, outside
-the containers. At every boot it (`HOTSPOT_MODE=fallback`, the default):
+With the [Network](../03-modules/10-network.md) module, admins set what
+each Wi-Fi interface of the Pi does, on the Network screen: **join a Wi-Fi
+network** or **run a hotspot** (the Pi's own Wi-Fi, which phones and
+laptops join). Each interface does one job; with two (the Pi's own and a
+USB Wi-Fi stick) one runs the hotspot while the other joins your Wi-Fi.
+Cables are only shown.
 
-1. scans for your preferred Wi-Fi network,
-2. connects to it as a normal client if it is in range,
-3. otherwise opens its own Wi-Fi hotspot on the same interface.
-
-With `HOTSPOT_MODE=always` it opens the hotspot at every boot instead, and
-joins the preferred Wi-Fi on a second interface (`CLIENT_IFACE`, e.g. a USB
-Wi-Fi stick), if one is set. The [Outpost OS image](05-os-image.md) starts
-this way, and the Wi-Fi card on the Network screen sets these settings ([Choose the Wi-Fi](05-os-image.md#choose-the-wi-fi)).
-
-With `HOTSPOT_MODE=off` (**Stop** on the Network screen's Hotspot card) it
-joins the preferred Wi-Fi, if one is set (on `CLIENT_IFACE`, else
-`WIFI_IFACE`), and leaves the hotspot off, unless the Pi has no other
-connection at all (no cable, no Wi-Fi joined): then it opens the hotspot
-on `WIFI_IFACE` anyway, so the Pi can always be reached.
-**Start** on that card sets `always` again, on the interface chosen there
-([Hotspot: start and stop](../03-modules/10-network.md#hotspot-start-and-stop)).
-
-Phones and laptops can then join the hotspot and open Outpost at the
-Pi's address on that network. The hotspot uses NetworkManager's "shared"
-mode, which gives clients an address by DHCP; the Pi itself is usually
-`10.42.0.1` there (NetworkManager's default), so the web app is at
-`http://10.42.0.1:8080`.
+Phones and laptops on the hotspot open Outpost at the Pi's address on it:
+the hotspot uses NetworkManager's "shared" mode, which gives clients an
+address by DHCP; the Pi itself is usually `10.42.0.1` there, so the web
+app is at `https://10.42.0.1:8080` (or by name, see below).
 
 It needs Raspberry Pi OS Bookworm or newer (NetworkManager and `nmcli`).
 
-### Install
+### The Wi-Fi helper
+
+Outpost runs without root rights, so a small helper in `host/wifi` does
+the changes as root. `./install.sh` offers it with the Network module (it
+is in the list of steps that need sudo); install or update it any time:
 
 ```sh
-cd host/hotspot-pi
-sudo ./install-hotspot-fallback.sh
-sudo nano /etc/hotspot-fallback.env
+./manage.sh network install-helper
+# the same, by hand:
+sudo host/wifi/install-wifi.sh --data-dir "$PWD/data/network"
 ```
 
-The installer copies the script to `/usr/local/bin/hotspot-fallback.sh`,
-creates `/etc/hotspot-fallback.env` from the template (only if it does not
-exist yet, readable by root only) with a random hotspot password, which it
-prints, and enables `hotspot-fallback.service`. Fill in the other settings
-before you reboot:
+It installs `/usr/local/bin/outpost-wifi.sh` and:
 
-```ini
-WIFI_IFACE=wlan0
-HOTSPOT_MODE=fallback
-CLIENT_IFACE=
-PREFERRED_SSID="YourHomeWifi"
-PREFERRED_PASSWORD="homepassword"
-HOTSPOT_SSID="Outpost"
-HOTSPOT_PASSWORD="(random, set by the installer)"
-```
+- `outpost-wifi.path` and `outpost-wifi.service`: when core writes a
+  change (`wifi.request` in the Network folder), the helper checks every
+  value again and applies it. A change that fails, or that would leave
+  the Pi without any connection, is undone.
+- `outpost-wifi-boot.service`: the rescue hotspot (below) at every start.
+- a NetworkManager hook (`/etc/NetworkManager/dispatcher.d/90-outpost-wifi`)
+  that keeps the Network screen's view current.
+- `/etc/outpost-wifi.env` (root only): the Network folder and the rescue
+  hotspot's name and password.
 
-| Setting | Description |
-|---|---|
-| `WIFI_IFACE` | The Wi-Fi interface of the hotspot, used at boot (see `nmcli device status`). |
-| `HOTSPOT_MODE` | `fallback` (default): the hotspot only when the preferred network is out of range. `always`: the hotspot on `WIFI_IFACE` at every boot. `off`: no hotspot, unless the Pi has no other connection. |
-| `CLIENT_IFACE` | With `always`: the interface that joins the preferred network (another one than `WIFI_IFACE`). Empty: none joins. With `off`: the interface that joins it (empty: `WIFI_IFACE`). |
-| `PREFERRED_SSID` / `PREFERRED_PASSWORD` | The network to join when it is in range. Leave both empty for none: a Wi-Fi connection NetworkManager has of its own (e.g. set in Raspberry Pi Imager) is then kept, and the hotspot opens only without one. An empty password alone is an open network. |
-| `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | The hotspot to open otherwise (WPA2: 8 to 63 characters). The installer sets a random one; the hotspot refuses to start with an empty password or the old example value `hotspotpassword`. The name defaults to `Outpost`. |
+Each job is one NetworkManager profile, `outpost-wifi-<interface>` (joins a
+Wi-Fi) or `outpost-hotspot-<interface>` (runs a hotspot), which
+NetworkManager brings up by itself at every start. A Wi-Fi set up some
+other way (Raspberry Pi Imager, `nmcli`) is left alone while its interface
+is "not used" by Outpost.
 
-Test it without rebooting and watch what it does:
+The first install takes over the settings of the helpers of older
+versions (`host/hotspot-pi`'s `/etc/hotspot-fallback.env`: the hotspot and
+the preferred Wi-Fi become profiles of this helper, the hotspot's name and
+password the rescue hotspot's) and removes them, with the firewall table
+of the old device blocking (`host/network-guard`).
+
+### The rescue hotspot
+
+When the Pi has no connection at all a minute after a start (no cable, no
+Wi-Fi joined, no hotspot of its own), the helper opens the rescue hotspot
+on the first Wi-Fi interface that can run one, so the Pi can always be
+reached. Its name and password: `Outpost` and a random password the
+installer prints, unless you choose them:
 
 ```sh
-sudo systemctl start hotspot-fallback.service
-journalctl -u hotspot-fallback.service -f
+./manage.sh network install-helper --rescue-ssid Camp --rescue-password 'a long password'
 ```
 
-### Choose the interface
-
-If the Pi has more than one Wi-Fi adapter (for example the built-in one
-and a USB stick), start the script by hand in a terminal:
-
-```sh
-sudo hotspot-fallback.sh
-```
-
-It lists the Wi-Fi interfaces with their state, asks on which one to work
-(the default is `WIFI_IFACE`) and, if you pick another one, whether to
-save it in `/etc/hotspot-fallback.env` for the next boots.
-`sudo hotspot-fallback.sh --iface wlan1` uses an interface without asking.
-At boot (no terminal) the script always uses `WIFI_IFACE`.
-`sudo hotspot-fallback.sh --hotspot` skips the preferred Wi-Fi and opens
-the hotspot right away. `sudo hotspot-fallback.sh --apply` applies the
-settings now as at boot, without scanning first (it exits with 3 when the
-preferred Wi-Fi could not be joined).
-
-The script creates two NetworkManager connection profiles,
-`preferred-wifi` and `pi-hotspot`. It runs once per boot: if your Wi-Fi
-comes into range later, the Pi stays on the hotspot until the next boot or
-until you start the service again.
-`./install.sh --advanced` (with the Network module) asks whether the hotspot should be
-on or off, and on which Wi-Fi interface, and `./manage.sh network hotspot on|off` switches it any time. In the web app, admins start and stop the
-hotspot and choose its interface on the Network screen's Hotspot card
-([Hotspot: start and stop](../03-modules/10-network.md#hotspot-start-and-stop)),
-and switch the Pi between the hotspot and your Wi-Fi network on its Wi-Fi
-card ([Wi-Fi: hotspot or Wi-Fi network](../03-modules/10-network.md#wi-fi-hotspot-or-wi-fi-network)).
-Both write these settings, so they are kept at every boot.
-`./manage.sh network install-guard` also brings an installed
-`hotspot-fallback.sh` up to the checkout's version.
+It runs until that interface gets a job on the Network screen, or until
+the next start.
 
 If you connect to the Pi over SSH through Wi-Fi, keep in mind that the
-connection drops when the Pi switches to the hotspot.
+connection drops when you change the interface it uses.
 
 ### Uninstall
 
 ```sh
-cd host/hotspot-pi
-sudo ./uninstall-hotspot-fallback.sh           # keeps /etc/hotspot-fallback.env
-sudo ./uninstall-hotspot-fallback.sh --purge   # also deletes it (it holds your Wi-Fi passwords)
+sudo host/wifi/uninstall-wifi.sh           # the Wi-Fi keeps its profiles
+sudo host/wifi/uninstall-wifi.sh --purge   # also removes them and /etc/outpost-wifi.env
 ```
 
-It stops and disables the service, removes the script and the unit file,
-and deletes the two connection profiles.
+Without the helper the Network screen can't change anything and no
+rescue hotspot opens.
 
 ## A name for the hotspot
 
@@ -183,8 +147,8 @@ While the hotspot runs, the Pi announces the name in the two ways devices
 look up `.local` names: over mDNS (Avahi; iPhone, iPad, Mac, Windows 10
 and newer, Android 12 and newer, Linux) and through the hotspot's own DNS
 server (for devices that ask their DNS server instead). It follows the
-hotspot: switched on at boot, by `./manage.sh network hotspot on`, or by
-hand. Keep the port (`:8080`, or your `PORT`) in the address, unless the
+hotspots of Outpost's (a hotspot set on the Network screen, or the rescue
+hotspot); with two at once, the one that started last. Keep the port (`:8080`, or your `PORT`) in the address, unless the
 captive portal is on (below).
 
 Good to know:
@@ -252,14 +216,6 @@ Remove the name and the portal with
 `sudo host/hotspot-name/uninstall-hotspot-name.sh`
 (`./uninstall.sh` reminds you). Details: `host/hotspot-name/README.md` in
 the repository.
-
-## Who is on the hotspot
-
-The [Network](../03-modules/10-network.md) module lists the devices on the
-hotspot (MAC address, vendor, IP, signal) and blocks devices you don't
-want on it. Blocking and switching the hotspot (from `./install.sh` or
-`./manage.sh`) use a small host helper in `host/network-guard`,
-which `./install.sh` offers to install with the module.
 
 ## See also
 

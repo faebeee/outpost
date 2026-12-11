@@ -64,7 +64,7 @@ and plan missions (deleting a note or mission: their own).
 Only admins can open the screens of Outpost itself:
 [System](05-system.md), [Logs](06-logs.md), [Settings](08-settings.md), [Config](21-config.md), [Backup](22-backup.md),
 [Diagnostics](09-diagnostics.md), Users, [Sync](15-sync.md), [Setup](24-setup.md) and
-[Network](10-network.md) (the Pi's Wi-Fi and the devices on its hotspot). Admins reach them from the admin bar at the bottom of every
+[Network](10-network.md) (the Pi's interfaces and its Wi-Fi). Admins reach them from the admin bar at the bottom of every
 screen (see [Modules](README.md#admin-bar)); a user has no admin bar, does
 not see them on the home page, and opening one by its address shows
 `Admins only`. The status strip at the top (temperature, voltage, CPU,
@@ -201,8 +201,7 @@ is lost, Outpost asks for a new admin account again.
 - The login is a cookie in your browser that scripts on a page can't read
   and that is never sent by other websites.
 - Logging out, changing the password or deleting the account ends a login.
-- Anyone who can reach Outpost can try to log in. Use long passwords on an
-  open hotspot, and [Network](10-network.md) to block devices that
-  misbehave.
+- Anyone who can reach Outpost can try to log in. Use long passwords, and
+  give the hotspot a password on the [Network](10-network.md) screen.
 - Outpost serves plain HTTP. On a network you don't trust, someone could
   read the traffic, including the password when you log in.

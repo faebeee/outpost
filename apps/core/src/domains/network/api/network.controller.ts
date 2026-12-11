@@ -1,239 +1,99 @@
-import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Header, Headers, HttpCode, Ip, Param, Post, Put, Req } from '@nestjs/common';
-import { ActivityStore } from '../../../platform/activity/activity.store';
+import { Body, Controller, ForbiddenException, Get, Header, Headers, HttpCode, Param, Post, Put, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { ApiExcludeEndpoint, ApiHeader, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ActivityStore } from '../../../platform/activity/activity.store';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl } from '../../../platform/http/control-guard';
-import { NetworkService } from '../application/network.service';
-import { clientsText, statusText } from '../application/network-cli';
-import { BlockRequest, HotspotClient, HotspotState, HotspotSwitchRequest, NetworkStatus, SetDeviceNameRequest, WifiSetupRequest, WifiSetupState } from '../domain/network.dto';
 import { AdminOnly } from '../../../platform/http/security.guard';
-import { DeviceNamesStore, MAX_DEVICE_NAMES, normalizeMac } from '../infrastructure/device-names.store';
-
-/** "::ffff:10.42.0.5" -> "10.42.0.5" */
-const plainIp = (ip: string | undefined) => ip?.replace(/^::ffff:/, '');
-
-/** The scripts on the Pi (manage.sh, the local token from CORE_DATA_DIR/cli.token) only: 403 for every browser session, admins included. */
-function assertLocal(user: SessionUser | undefined): void {
-  if (user?.local !== true) throw new ForbiddenException('Only the scripts on the Pi can do this (./manage.sh network).');
-}
+import { NetworkService } from '../application/network.service';
+import { statusText } from '../application/network-cli';
+import { NetworkInterfaceDetail, NetworkState, SetCountryRequest, SetInterfaceRequest } from '../domain/network.dto';
 
 /**
  * Domain "network" (admins only: "admin": true in apps/network/module.json):
- * the Pi's Wi-Fi and the devices on its hotspot (core reads them with iw,
- * the DHCP leases and the ARP table) and blocking them. Blocks are control
- * actions like module start/stop: X-Pi-Monitor header and an admin. The
- * host helper host/network-guard enforces them in the firewall. The Wi-Fi
- * settings (hotspot or a Wi-Fi network, which interface, the country) go
- * through the same host helper, which checks every value again and puts the
- * previous settings back when the Wi-Fi can't be joined: the Network
- * screen's Wi-Fi card (Home warns admins while the hotspot is open). The
- * hotspot switch (start or stop, on which interface, kept for every start)
- * is the Hotspot card's and ./manage.sh network hotspot on|off's.
+ * the Pi's interfaces, and for each Wi-Fi interface its job, joining a Wi-Fi
+ * network or running a hotspot (one interface can run the hotspot while
+ * another joins a Wi-Fi). Core only writes the request; root's Wi-Fi helper
+ * (host/wifi) checks every value again, applies it a few seconds later and
+ * undoes a change that fails or would leave the Pi without a connection.
  */
 @ApiTags('network')
 @Controller('api/network')
+@AdminOnly()
 export class NetworkController {
   constructor(
     private readonly network: NetworkService,
-    private readonly names: DeviceNamesStore,
     private readonly activity: ActivityStore,
   ) {}
 
-  /** A device for the activity log: its MAC address and name. */
-  private device(mac: string): string {
-    const m = normalizeMac(mac) ?? mac;
-    const name = normalizeMac(mac) ? this.names.get(m) : null;
-    return name ? `${m} (${name})` : m;
+  /** Every interface (Wi-Fi first, then cables), the networks nearby, the country, a change being applied. */
+  @Get('interfaces')
+  interfaces(): NetworkState {
+    return this.network.state();
   }
 
-  /** A device with the name an admin gave it. */
-  private named = (c: HotspotClient): HotspotClient => ({ ...c, name: this.names.get(c.mac) });
-
-  /** The hotspot interface, counts and whether blocking is enforced. */
-  @Get('status')
-  status(): Promise<NetworkStatus> {
-    return this.network.status();
-  }
-
-  /** Every device connected now, blocked, or seen in the last 30 days; connected first. */
-  @Get('clients')
-  async clients(@Ip() ip: string): Promise<HotspotClient[]> {
-    return (await this.network.clients(plainIp(ip))).map(this.named);
-  }
-
-  /** Block a device by MAC: it gets disconnected and no traffic through the Pi. */
-  @Post('clients/:mac/block')
-  @HttpCode(200)
-  @ApiParam({ name: 'mac', example: 'b8:27:eb:11:22:33' })
-  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  async block(
-    @Param('mac') mac: string,
-    @Body() body: BlockRequest,
-    @Headers('x-pi-monitor') piMonitor: string | undefined,
-    @CurrentUser() user: SessionUser | undefined,
-    @Ip() ip: string,
-    @Req() req: Request,
-  ): Promise<HotspotClient> {
-    assertControl(piMonitor, user);
-    const c = this.named(await this.network.block(mac, body.note, plainIp(ip)));
-    this.activity.record(req, 'network.block', this.device(c.mac));
-    return c;
-  }
-
-  /** Let a blocked device back in. */
-  @Delete('clients/:mac/block')
-  @ApiParam({ name: 'mac', example: 'b8:27:eb:11:22:33' })
-  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  async unblock(
-    @Param('mac') mac: string,
-    @Headers('x-pi-monitor') piMonitor: string | undefined,
-    @CurrentUser() user: SessionUser | undefined,
-    @Ip() ip: string,
-    @Req() req: Request,
-  ): Promise<HotspotClient> {
-    assertControl(piMonitor, user);
-    const c = this.named(await this.network.unblock(mac, plainIp(ip)));
-    this.activity.record(req, 'network.unblock', this.device(c.mac));
-    return c;
-  }
-
-  /** Remove a device that is gone from the list (blocked devices: unblock first). */
-  @Delete('clients/:mac')
-  @HttpCode(204)
-  @ApiParam({ name: 'mac', example: 'b8:27:eb:11:22:33' })
-  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  async forget(
-    @Param('mac') mac: string,
-    @Headers('x-pi-monitor') piMonitor: string | undefined,
-    @CurrentUser() user: SessionUser | undefined,
-    @Req() req: Request,
-  ): Promise<void> {
-    assertControl(piMonitor, user);
-    const m = this.network.forget(mac);
-    this.activity.record(req, 'network.forget', this.device(m));
-    await this.names.set(m, null);
+  /** One Wi-Fi interface for its page, with its hotspot's password. 404: not a Wi-Fi interface. */
+  @Get('interfaces/:name')
+  @ApiParam({ name: 'name', example: 'wlan0' })
+  interface(@Param('name') name: string): NetworkInterfaceDetail {
+    return this.network.detail(name);
   }
 
   /**
-   * Give a device a name ("Anna's phone"), shown instead of its hostname or
-   * vendor; an empty name removes it. Kept by core, by MAC address, also
-   * for devices not seen right now.
+   * A Wi-Fi interface's job: join a network, run a hotspot, or off (left
+   * alone). Kept at every boot. The helper applies it within a minute and
+   * undoes it when it fails or would leave the Pi without any connection
+   * (the error in `error`). 409 without the helper or while a change applies.
    */
-  @Put('clients/:mac/name')
-  @HttpCode(204)
-  @ApiParam({ name: 'mac', example: 'b8:27:eb:11:22:33' })
-  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  async setName(
-    @Param('mac') mac: string,
-    @Body() body: SetDeviceNameRequest,
-    @Headers('x-pi-monitor') piMonitor: string | undefined,
-    @CurrentUser() user: SessionUser | undefined,
-    @Req() req: Request,
-  ): Promise<void> {
-    assertControl(piMonitor, user);
-    const m = normalizeMac(mac);
-    if (!m) throw new BadRequestException('Not a MAC address.');
-    const before = this.names.get(m);
-    if (!(await this.names.set(m, body.name ?? null))) throw new BadRequestException(`At most ${MAX_DEVICE_NAMES} devices can have a name.`);
-    const after = this.names.get(m);
-    if (after !== before) this.activity.record(req, 'network.name', after ? `${m} (${after})` : `${m} (was ${before})`);
-  }
-
-  // ----------------------------------------------------------- Wi-Fi settings
-
-  /** The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins. */
-  @Get('wifi-setup')
-  @AdminOnly()
-  wifiSetupState(): WifiSetupState {
-    return this.network.wifiSetup();
-  }
-
-  /**
-   * New Wi-Fi settings: which interface runs the hotspot and which joins a
-   * Wi-Fi (none for the hotspot: the Pi joins the Wi-Fi and opens the
-   * hotspot only when it is out of range), and the country. The host helper
-   * applies them a few seconds later and puts the previous settings back
-   * when the Wi-Fi can't be joined (409 without it). Admins.
-   */
-  @Post('wifi-setup')
+  @Put('interfaces/:name')
   @HttpCode(200)
-  @AdminOnly()
+  @ApiParam({ name: 'name', example: 'wlan0' })
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  wifiSetupApply(
-    @Body() body: WifiSetupRequest,
+  setInterface(
+    @Param('name') name: string,
+    @Body() body: SetInterfaceRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
     @Req() req: Request,
-  ): WifiSetupState {
+  ): NetworkState {
     assertControl(piMonitor, user);
-    const state = this.network.applyWifiSetup(body);
-    const what = [
-      body.hotspotInterface && `hotspot on ${body.hotspotInterface}`,
-      body.joinInterface && `${body.joinInterface} joins ${body.ssid ?? ''}`,
-      body.hotspotPassword && 'new hotspot password',
-    ]
-      .filter(Boolean)
-      .join(', ');
-    this.activity.record(req, 'network.wifi', what);
+    const state = this.network.setInterface(name, body);
+    this.activity.record(req, `network.${body.job}`, body.job === 'off' ? name : `${name}: ${body.ssid ?? ''}`);
     return state;
   }
 
-  /** Looks for Wi-Fi networks nearby again (with an interface that doesn't run the hotspot). Admins. */
-  @Post('wifi-setup/scan')
+  /** Looks for Wi-Fi networks nearby again (with the interfaces that don't run a hotspot). */
+  @Post('scan')
   @HttpCode(200)
-  @AdminOnly()
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  wifiSetupScan(@Headers('x-pi-monitor') piMonitor: string | undefined, @CurrentUser() user: SessionUser | undefined): WifiSetupState {
+  scan(@Headers('x-pi-monitor') piMonitor: string | undefined, @CurrentUser() user: SessionUser | undefined): NetworkState {
     assertControl(piMonitor, user);
-    return this.network.scanWifi();
+    return this.network.scan();
   }
 
-  /**
-   * Start the hotspot (on an interface: it moves there) or stop it. The host
-   * helper switches it a few seconds later; with the hotspot fallback
-   * installed it stays so at every start (off: it still opens when the Pi
-   * has no other connection), and stopping is refused while the hotspot is
-   * the Pi's only connection (the error in `status`). 409 without the
-   * helper. Admins; also ./manage.sh network hotspot on [IFACE]|off.
-   */
-  @Post('hotspot')
+  /** The Wi-Fi country: which channels and power the radios may use (required by law). */
+  @Put('country')
   @HttpCode(200)
-  @AdminOnly()
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  async switchHotspot(
-    @Body() body: HotspotSwitchRequest,
+  setCountry(
+    @Body() body: SetCountryRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
     @Req() req: Request,
-  ): Promise<HotspotState> {
+  ): NetworkState {
     assertControl(piMonitor, user);
-    const on = body.state === 'on';
-    const state = await this.network.switchHotspot(on, body.interface);
-    // the interface it runs on: the one chosen, else the one set up
-    const iface = on ? (body.interface ?? this.network.wifiSetup().hotspotInterface ?? 'wlan0') : '';
-    this.activity.record(req, on ? 'network.hotspotOn' : 'network.hotspotOff', iface);
+    const state = this.network.setCountry(body.country);
+    this.activity.record(req, 'network.country', body.country);
     return state;
   }
-
-  // ------------------------------------------------ the scripts on the Pi
 
   /** ./manage.sh network status, as text. Local token only. */
   @Get('cli/status')
   @Header('Content-Type', 'text/plain; charset=utf-8')
   @ApiExcludeEndpoint()
-  async cliStatus(@CurrentUser() user: SessionUser | undefined): Promise<string> {
-    assertLocal(user);
-    return statusText(await this.network.status());
-  }
-
-  /** ./manage.sh network clients, as text. Local token only. */
-  @Get('cli/clients')
-  @Header('Content-Type', 'text/plain; charset=utf-8')
-  @ApiExcludeEndpoint()
-  async cliClients(@CurrentUser() user: SessionUser | undefined): Promise<string> {
-    assertLocal(user);
-    return clientsText((await this.network.clients()).map(this.named));
+  cliStatus(@CurrentUser() user: SessionUser | undefined): string {
+    if (user?.local !== true) throw new ForbiddenException('Only the scripts on the Pi can do this (./manage.sh network).');
+    return statusText(this.network.state());
   }
 }

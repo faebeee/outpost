@@ -38,7 +38,7 @@ their screen and stopped with `./manage.sh stop`.
 | [Sync](apps/sync/README.md) (core) | `/sync` | `/api/sync` | | Share board posts, supplies, files, map regions and books with another outpost: paired devices over the network, or bundles on a USB drive. Admins only. |
 | [Maps](apps/maps/README.md) (core) | `/maps` | `/api/maps` | | Self-hosted vector maps: download a region once, then pan, zoom and search with no internet connection. |
 | [Assistant](apps/assistant/README.md) (core) | `/assistant` | `/api/assistant` | | Ask a language model through the Ollama installed on the Pi, without internet; only its models are listed. Shown once `./install.sh` found Ollama and you said yes. |
-| [Network](apps/network/README.md) (core) | `/network` | `/api/network` | | The Pi's Wi-Fi (hotspot or a Wi-Fi network, interfaces, country) and who is on the hotspot: MAC address, vendor (offline IEEE registry), IP, hostname, signal, traffic; block and unblock devices (through the host helper [`host/network-guard`](host/network-guard)). Admins only. |
+| [Network](apps/network/README.md) (core) | `/network` | `/api/network` | | The Pi's interfaces: each Wi-Fi interface joins a Wi-Fi network or runs a hotspot (both at once with two), kept across restarts, a rescue hotspot when the Pi has no connection; the Wi-Fi country (through the host helper [`host/wifi`](host/wifi)). Admins only. |
 | [Files](apps/files/README.md) (core) | `/files` | `/api/files` | | A shared folder for everyone on the Pi's network: upload, download, folders, rename; uploads and downloads stream through `/api/files/raw/`. |
 | [Board](apps/board/README.md) (core) | `/board` | `/api/board` | | Notice board: notices, needs, offers and check-ins; needs and offers can be marked done. |
 | [Chat](apps/chat/README.md) (core) | `/chat` | `/api/chat` | | Messages between the accounts of this outpost: one room for everyone and private conversations of two accounts. |
@@ -53,9 +53,10 @@ core serves the one web app ([`apps/web`](apps/web/README.md)), the one API
 (`/api/<domain>/`, Swagger UI at `/api/docs`) and the modules' raw files
 (`/svc/<module>/`: map tiles, kiwix articles).
 
-[`host/hotspot-pi`](host/hotspot-pi) is a host-level extra (no container):
-join a known Wi-Fi at boot or open a hotspot so phones can reach the Pi.
-[`host/hotspot-name`](host/hotspot-name/README.md) lets devices on that
+[`host/wifi`](host/wifi/README.md) is the Network module's host-level
+helper (no container): it applies what the Network screen sets per
+interface and opens a rescue hotspot when the Pi has no connection.
+[`host/hotspot-name`](host/hotspot-name/README.md) lets devices on a
 hotspot open Outpost at `http://outpost.local`, and shows them the
 welcome page as soon as they join (captive portal).
 [`host/usb-storage`](host/usb-storage) mounts a USB stick or SSD at every
@@ -220,9 +221,8 @@ documents every variable. The main ones:
 | `MAPS_DATA_DIR` | `./data/maps` | Map regions (GBs) and unfinished downloads. Point at the SSD. |
 | `MAPS_ASSETS_DIR` | `./data/maps-assets` | Map fonts and sprites (~100 MB). |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files chosen on the Library screen (MB to hundreds of GB). Point at the SSD. |
-| `NETWORK_DATA_DIR` | `./data/network` | Hotspot block list and devices seen (a few KB). |
+| `NETWORK_DATA_DIR` | `./data/network` | The Wi-Fi helper's requests and reports (a few KB). |
 | `TRANSLATE_DATA_DIR` | `./data/translate` | Translate's language models (40 to 140 MB per language). |
-| `NETWORK_IFACE` / `NETWORK_LEASES_PATH` | | Hotspot interface (empty: auto) and its DHCP leases folder. |
 | `FILES_DATA_DIR` | `./data/files` | The shared files (grows with every upload). Point at the SSD. |
 | `FILES_MAX_UPLOAD_MB` / `FILES_MIN_FREE_MB` | `4096` / `1024` | Largest upload; free space every upload must leave. |
 | `KNOWLEDGE_PORT` | `8082` | Internal (loopback) port of the Library's `kiwix-serve`. |

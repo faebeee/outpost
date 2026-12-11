@@ -73,8 +73,7 @@ it.
 
 ## "Only an admin can do this."
 
-**Cause:** starting and stopping modules, blocking devices, the hotspot
-switch, deleting files, posts and supplies, pinning posts and managing
+**Cause:** starting and stopping modules, changing the Wi-Fi, deleting files, posts and supplies, pinning posts and managing
 accounts are for admins only.
 **Fix:** ask an admin, or have an admin make your account an admin on the
 Users screen.
@@ -127,20 +126,23 @@ drive with the data was not mounted within two minutes.
 and its log with `journalctl --user -u outpost.service`. A module you
 switched off stays off.
 
-## The hotspot doesn't start after a power cut
+## The Wi-Fi change was undone
 
-**Cause:** `/etc/hotspot-fallback.env`, the hotspot's settings, came back
-empty, and the hotspot refuses to start without them
-(`journalctl -u hotspot-fallback.service` says `HOTSPOT_PASSWORD not set`).
-**Fix:** on the Outpost OS image, restart the Pi: before the hotspot
-starts, the image writes its default settings again (the hotspot open
-with the Network module) and Home asks for a password; then set the
-Wi-Fi again on the Network screen. To do it without a restart:
-`sudo outpost-firstboot --repair-hotspot && sudo systemctl restart
-hotspot-fallback.service`. A Pi set up from an older image needs
-`sudo outpost update` first. Without the image, copy
-`host/hotspot-pi/hotspot-fallback.env.example` there and fill it in (see
-[Network and hotspot](../02-installation/03-network-and-hotspot.md)).
+**Cause:** the Pi's Wi-Fi helper puts an interface back as it was when the
+new job fails (a wrong password, a Wi-Fi out of range, an interface that
+can't run a hotspot) or would leave the Pi without any connection. The
+interface's page on the Network screen says which.
+**Fix:** correct it and apply again; to give the only interface a new job,
+connect a cable or a second Wi-Fi interface first. What the helper did:
+`journalctl -u outpost-wifi.service` on the Pi.
+
+## The Pi can't be reached over Wi-Fi
+
+**Cause:** no interface joins a Wi-Fi in range and none runs a hotspot.
+**Fix:** restart the Pi and wait a minute: without any connection it opens
+the rescue hotspot (its name and password: `outpost-setup.txt` on an
+Outpost OS image, `/etc/outpost-wifi.env` on the Pi). Join it, open
+Outpost and set the Wi-Fi on the Network screen. Or connect a cable.
 
 ## An update says "Could not reach the git remote"
 

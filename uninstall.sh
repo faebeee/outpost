@@ -74,9 +74,9 @@ app_uninstall_hook() {
     log_ok "Removed the updates from the web app"
   fi
 }
-# The Network module's host helper (root, systemd) has its own uninstaller.
-if [[ -f /etc/systemd/system/outpost-network-guard.path ]]; then
-  EXTRA_STEPS+=("leaves the Network guard installed (remove it with: sudo host/network-guard/uninstall-network-guard.sh)")
+# The Network module's Wi-Fi helper (root, systemd) has its own uninstaller.
+if [[ -f /etc/systemd/system/outpost-wifi.path ]]; then
+  EXTRA_STEPS+=("leaves the Wi-Fi helper installed, so the Wi-Fi keeps working (remove it with: sudo host/wifi/uninstall-wifi.sh)")
 fi
 if [[ -f /etc/outpost-power-save.env ]]; then
   EXTRA_STEPS+=("leaves power saving installed (remove it with: sudo host/power-save/uninstall-power-save.sh)")

@@ -14,28 +14,22 @@
 #                                     every start: the addresses may change)
 #   outpost-firstboot --motd          the banner and a short status, after a
 #                                     login (/etc/update-motd.d/20-outpost)
-#   outpost-firstboot --repair-hotspot  before hotspot-fallback.service at
-#                                     every start (its drop-in): writes the
-#                                     image's hotspot settings again when
-#                                     /etc/hotspot-fallback.env has none
-#                                     (cut off by a power loss)
 #
 # Steps: the settings of outpost.conf (boot partition), the Wi-Fi country,
-# the hotspot first (always, whatever Wi-Fi the Pi has, before the long
-# install, so it is there even when the install fails: the hotspot
-# fallback, <name>.local and the captive portal; the Wi-Fi settings in the app
-# then choose which interface runs it and which joins a Wi-Fi), SSH on
-# (SSH=on, the default: the account set in Raspberry Pi Imager logs in over
-# the network, also when the install fails), lingering
-# for the outpost account, .env, ./install.sh --yes --processes as that
-# account (Node, the tools and the build are on the image already:
-# OUTPOST_OFFLINE_INSTALL=true refuses any download), the Network module's
-# guard (root) and the report: how to join the hotspot and where to open
-# Outpost. Nothing on it needs a screen: with the Network module the
-# hotspot starts open (no password, unless outpost.conf sets one) and the
-# first visit creates the admin account. The Wi-Fi is not part of that
-# setup: Home warns admins while the hotspot is open, and its password and
-# the Wi-Fi to join are set on the Network screen once Outpost runs.
+# the Wi-Fi first (before the long install, so the Pi can be reached even
+# when the install fails): the Wi-Fi helper (host/wifi) with its rescue
+# hotspot, the hotspot on WIFI_IFACE (HOTSPOT=on, the default; its
+# password from outpost.conf or made up, in outpost-setup.txt), a Wi-Fi to
+# join (WIFI_SSID), <name>.local and the captive portal; SSH on (SSH=on,
+# the default: the account set in Raspberry Pi Imager logs in over the
+# network, also when the install fails), lingering for the outpost
+# account, .env, ./install.sh --yes --processes as that account (Node, the
+# tools and the build are on the image already: OUTPOST_OFFLINE_INSTALL=true
+# refuses any download), the other host helpers (root) and the report: how
+# to join the hotspot and where to open Outpost. Nothing on it needs a
+# screen: the first visit creates the admin account, and the Network
+# screen then sets what each Wi-Fi interface does (join a Wi-Fi or run the
+# hotspot).
 set -euo pipefail
 
 OUTPOST_USER=outpost
@@ -45,7 +39,8 @@ STATE_DIR=/var/lib/outpost-image
 DONE_FILE="$STATE_DIR/firstboot.done"
 LOG_FILE=/var/log/outpost-firstboot.log
 ISSUE_FILE=/etc/issue.d/outpost.issue
-FALLBACK_ENV=/etc/hotspot-fallback.env
+WIFI_ENV=/etc/outpost-wifi.env
+WIFI_BIN=/usr/local/bin/outpost-wifi.sh
 BOOT_DIR=/boot/firmware
 [[ -d "$BOOT_DIR" ]] || BOOT_DIR=/boot
 CONF="$BOOT_DIR/outpost.conf"
@@ -239,9 +234,6 @@ prepare_env() {
     chown "$OUTPOST_USER:$OUTPOST_USER" "$DATA_DIR" || die "Cannot give $DATA_DIR to $OUTPOST_USER (a drive without owners, e.g. exFAT? mount it with uid=$OUTPOST_UID)."
     env_set OUTPOST_DATA_DIR "$DATA_DIR"
   fi
-  # the hotspot's interface, watched by the Network screen; empty: whichever
-  # runs it (the Wi-Fi settings in the app may move it to another one)
-  module_installed network && env_set NETWORK_IFACE "$WIFI_IFACE"
   return 0
 }
 
@@ -252,108 +244,103 @@ install_outpost() {
     ./install.sh --yes --processes --plain </dev/null
 }
 
-# write_fallback_env - the hotspot's settings (root only), once: a later
-# edit by hand is kept. HOTSPOT_MODE=always: the hotspot at every start
-# until the Wi-Fi settings in the app chose otherwise. A Wi-Fi
-# from outpost.conf is not joined yet: the Network screen offers it. Without a
-# password in outpost.conf the hotspot is open with the Network module (Home
-# warns admins until one is set on the Network screen, so the Pi is set up
-# without a screen); without the module nothing could set one, so it gets a
-# random one (in outpost-setup.txt and on the Pi's screen).
-write_fallback_env() {
-  local key="$HOTSPOT_PASSWORD" open=""
-  # an empty file (a power cut while it was written) counts as none
-  fallback_has_settings && return 0
-  [[ -e "$FALLBACK_ENV" ]] && log "WARNING: $FALLBACK_ENV has no settings: writing it again."
-  if [[ -z "$key" && ",$MODULES," == *",network,"* ]]; then
-    open=yes
-    log "The hotspot starts open until a password is set in the app (Network > Wi-Fi)."
-  elif [[ -z "$key" ]]; then
-    key="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom 2>/dev/null | head -c 12 || true)"
-    (( ${#key} == 12 )) || die "Could not make a hotspot password."
-    printf '%s\n' "$key" >"$STATE_DIR/hotspot-password.generated"
-    chmod 600 "$STATE_DIR/hotspot-password.generated"
-  fi
-  fallback_env_text "${WIFI_IFACE:-wlan0}" "$WIFI_SSID" "$WIFI_PASSWORD" "${HOTSPOT_SSID:-Outpost}" "$key" "$open" \
-    | write_durably "$FALLBACK_ENV"
-}
-
-# fallback_env_text IFACE SSID PASSWORD HOTSPOT_SSID HOTSPOT_PASSWORD OPEN -
-# hotspot-fallback's settings as the image starts it (HOTSPOT_MODE=always)
-fallback_env_text() {
-  printf '# Written by outpost-firstboot (Outpost OS image); see %s\n' "$ROOT_DIR/host/hotspot-pi/hotspot-fallback.env.example"
-  printf 'WIFI_IFACE=%s\n' "$1"
-  printf 'HOTSPOT_MODE=always\nCLIENT_IFACE=\n'
-  printf 'PREFERRED_SSID="%s"\nPREFERRED_PASSWORD="%s"\n' "$2" "$3"
-  printf 'HOTSPOT_SSID="%s"\nHOTSPOT_PASSWORD="%s"\nHOTSPOT_OPEN=%s\n' "$4" "$5" "$6"
-}
-
-# fallback_has_settings - /etc/hotspot-fallback.env holds at least one setting
-fallback_has_settings() {
-  [[ -f "$FALLBACK_ENV" && ! -L "$FALLBACK_ENV" ]] && grep -Eq '^[[:space:]]*[A-Z_]+=' "$FALLBACK_ENV"
-}
-
-# write_durably FILE - stdin into FILE (root only, 600) through a temporary
-# file next to it that is on disk before it takes the name: a power cut
-# leaves the old file or the new one, never an empty one
-write_durably() {
-  local tmp
-  tmp="$(mktemp "$1.XXXXXX")"
-  cat >"$tmp" || { rm -f "$tmp"; return 1; }
-  chmod 600 "$tmp"
-  sync "$tmp"
-  mv -f "$tmp" "$1"
-  sync "$(dirname "$1")"
-}
-
-# repair_hotspot - run before hotspot-fallback.service at every start (the
-# drop-in hotspot_helpers installs): when /etc/hotspot-fallback.env lost its
-# settings (cut off by a power loss), the image's defaults again, so the Pi
-# can still be reached without a screen: the hotspot open with the Network
-# module (Home warns admins until a password is set on the Network screen),
-# else a new random password (outpost-setup.txt, the Pi's screen). Before
-# the first start is done it writes the file itself.
-repair_hotspot() {
-  local iface key="" open=""
-  [[ -f "$DONE_FILE" ]] || return 0
-  fallback_has_settings && return 0
-  [[ ! -L "$FALLBACK_ENV" ]] || { log "WARNING: $FALLBACK_ENV is a symlink: not touched."; return 0; }
-  iface="$(env_get NETWORK_IFACE)"
-  if module_installed network; then
-    open=yes
+# net_dir - the Network module's data folder (absolute): .env's once
+# install.sh wrote it, before that where it will put it
+net_dir() {
+  local d
+  d="$(env_get NETWORK_DATA_DIR)"
+  if [[ -n "$d" && "$d" != ./data/network ]] || [[ -f "$DONE_FILE" ]]; then
+    abs_dir "${d:-./data/network}"
   else
-    key="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom 2>/dev/null | head -c 12 || true)"
-    (( ${#key} == 12 )) || { log "ERROR: could not make a hotspot password."; return 1; }
-    printf '%s\n' "$key" | write_durably "$STATE_DIR/hotspot-password.generated"
+    printf '%s\n' "${DATA_DIR:-$ROOT_DIR/data}/network"
   fi
-  fallback_env_text "${iface:-wlan0}" "" "" "Outpost" "$key" "$open" | write_durably "$FALLBACK_ENV"
-  log "WARNING: $FALLBACK_ENV had no settings (a power loss while it was written?): wrote the image's defaults again (hotspot ${open:+open}${key:+with a new password}). Set the Wi-Fi again on the Network screen."
 }
 
-# repair_dropin - hotspot-fallback.service runs repair_hotspot first; its
-# own unit stays host/hotspot-pi's (uninstall-hotspot-fallback.sh removes
-# the drop-in too)
-repair_dropin() {
-  local dir=/etc/systemd/system/hotspot-fallback.service.d
-  mkdir -p "$dir"
-  printf '%s\n' '# Written by outpost-firstboot (Outpost OS image): settings lost to a power cut are written again' \
-    '[Service]' 'ExecStartPre=-/usr/local/sbin/outpost-firstboot --repair-hotspot' >"$dir/outpost-repair.conf"
-  systemctl daemon-reload
+# wifi_helper [first] - the Wi-Fi helper (host/wifi), watching the Network
+# folder: each interface's job, the rescue hotspot at boot. The first start
+# passes the rescue hotspot's name and password (outpost.conf's hotspot,
+# else Outpost and a made-up password); later runs keep the installed ones
+# (and take over the helpers of older images, host/hotspot-pi and
+# host/network-guard).
+wifi_helper() {
+  local first="${1:-}" dir key
+  local -a args=()
+  dir="$(net_dir)"
+  if [[ ! -d "$dir" ]]; then
+    # made as the outpost account (folders root made would block install.sh);
+    # outpost.conf's DATA_DIR first, like prepare_env
+    if [[ -n "$DATA_DIR" && ! -d "$DATA_DIR" ]]; then
+      mkdir -p "$DATA_DIR" && chown "$OUTPOST_USER:$OUTPOST_USER" "$DATA_DIR" || true
+    fi
+    as_outpost mkdir -p "$dir" \
+      || { log "WARNING: could not create $dir: the Wi-Fi helper was not installed."; return 0; }
+  fi
+  if [[ "$first" == first ]]; then
+    key="$(hotspot_password)" || die "Could not make a hotspot password."
+    args=(--rescue-ssid "${HOTSPOT_SSID:-Outpost}" --rescue-password "$key")
+  fi
+  if "$ROOT_DIR/host/wifi/install-wifi.sh" --data-dir "$dir" ${args[@]+"${args[@]}"} >/dev/null; then
+    log "Wi-Fi helper installed"
+  else
+    log "WARNING: the Wi-Fi helper was not installed."
+  fi
 }
 
-# hotspot_helpers [first] - the hotspot fallback and its name
-# (<name>.local, the captive portal). The first start passes its settings
+# hotspot_password - outpost.conf's HOTSPOT_PASSWORD, else one made up once
+# (kept root-only in STATE_DIR, shown in outpost-setup.txt)
+hotspot_password() {
+  local gen="$STATE_DIR/hotspot-password.generated" key
+  if [[ -n "$HOTSPOT_PASSWORD" ]]; then printf '%s' "$HOTSPOT_PASSWORD"; return 0; fi
+  if [[ -s "$gen" ]]; then cat "$gen"; return 0; fi
+  key="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom 2>/dev/null | head -c 12 || true)"
+  (( ${#key} == 12 )) || return 1
+  printf '%s\n' "$key" >"$gen"
+  chmod 600 "$gen"
+  printf '%s' "$key"
+}
+
+# wifi_job IFACE MODE SSID PASSWORD - one interface's job, as the Network
+# screen sets it: through the helper's request (it checks the values, and
+# undoes a change that fails or leaves the Pi without a connection)
+wifi_job() {
+  local dir tmp
+  dir="$(net_dir)"
+  [[ -x "$WIFI_BIN" && -d "$dir" ]] || return 1
+  tmp="$(mktemp "$dir/.wifi.request.XXXXXX")"
+  printf 'ACTION=set\nIFACE=%s\nMODE=%s\nSSID=%s\nPASSWORD=%s\n' "$1" "$2" "$3" "$4" >"$tmp"
+  chmod 600 "$tmp"
+  mv -f "$tmp" "$dir/wifi.request"
+  # its path unit may take it first: the lock makes this wait for it
+  "$WIFI_BIN" --request >/dev/null 2>&1 || true
+  [[ "$(con_job "$1")" == "$2" ]]
+}
+
+# con_job IFACE - the job IFACE has now (hotspot, join or nothing)
+con_job() {
+  local names
+  names="$(nmcli -t -f NAME connection show 2>/dev/null || true)"
+  if grep -Fxq -- "outpost-hotspot-$1" <<< "$names"; then echo hotspot
+  elif grep -Fxq -- "outpost-wifi-$1" <<< "$names"; then echo join
+  fi
+}
+
+# other_wifi IFACE - the first Wi-Fi interface that is not IFACE
+other_wifi() {
+  local dev type
+  while IFS=: read -r dev type; do
+    [[ "$type" == wifi && "$dev" != "$1" ]] && { printf '%s' "$dev"; return 0; }
+  done <<< "$(nmcli -t -f DEVICE,TYPE device status 2>/dev/null || true)"
+  return 0
+}
+
+# hotspot_helpers [first] - the Wi-Fi helper and the hotspot's name
+# (<name>.local, the captive portal). The first start passes their settings
 # from outpost.conf; later runs keep the installed ones.
 hotspot_helpers() {
   local first="${1:-}" port="${2:-8080}"
   local -a args=()
-  if [[ "$first" == first ]]; then
-    write_fallback_env
-    args=(--name "${HOTSPOT_NAME:-outpost}" --portal "${PORTAL:-popup}")
-  fi
-  "$ROOT_DIR/host/hotspot-pi/install-hotspot-fallback.sh" >/dev/null
-  repair_dropin
-  log "Hotspot fallback installed"
+  [[ "$first" == first ]] && args=(--name "${HOTSPOT_NAME:-outpost}" --portal "${PORTAL:-popup}")
+  wifi_helper "$first"
   if [[ "$first" == first || -f /etc/outpost-hotspot-name.env ]]; then
     "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" ${args[@]+"${args[@]}"} --port "$port" >/dev/null
     log "Hotspot name and captive portal installed"
@@ -361,13 +348,16 @@ hotspot_helpers() {
 }
 
 # host_helpers [first] - what needs root, from the checkout's host/: the
-# hotspot helpers (at the first start open_hotspot installed them already,
-# before the install), the SSH switch, the Network module's guard. Every installer keeps
-# its current settings when re-run (later runs: after an update).
+# hotspot helpers (at the first start start_wifi installed them already,
+# before the install: here again, for the Network folder install.sh chose),
+# the SSH switch, the storage helper. Every installer keeps its current
+# settings when re-run (later runs: after an update).
 host_helpers() {
-  local first="${1:-}" port net_dir
+  local first="${1:-}" port
   port="$(env_get PORT)"; port="${port:-8080}"
-  if [[ "$first" != first && -f /etc/systemd/system/hotspot-fallback.service ]]; then
+  if [[ "$first" == first ]]; then
+    wifi_helper
+  elif [[ -f /etc/systemd/system/outpost-wifi.path || -f /etc/systemd/system/hotspot-fallback.service ]]; then
     hotspot_helpers "" "$port"
   fi
   console_path_unit
@@ -392,39 +382,17 @@ host_helpers() {
   else
     log "WARNING: the storage helper was not installed."
   fi
-  if module_installed network; then
-    net_dir="$(abs_dir "$(env_get NETWORK_DATA_DIR)")"
-    if [[ -d "$net_dir" ]]; then
-      "$ROOT_DIR/host/network-guard/install-network-guard.sh" --data-dir "$net_dir" >/dev/null
-      log "Network guard installed"
-    else
-      log "WARNING: $net_dir is missing: the Network guard was not installed."
-    fi
-  fi
 }
 
-# remember_networks - the Wi-Fi networks nearby, noted while the radio can
-# still scan (one that runs the hotspot can't): the Wi-Fi settings
-# lists them. Same file and format as networks() in
-# host/network-guard/outpost-network-hotspot.sh.
-remember_networks() {
-  local out
-  nmcli device wifi rescan >/dev/null 2>&1 || true
-  sleep 5
-  out="$(nmcli -t -e no -f SIGNAL,SECURITY,SSID device wifi list --rescan no 2>/dev/null || true)"
-  out="$(awk -F: 'NF >= 3 { ssid = $0; sub(/^[^:]*:[^:]*:/, "", ssid); if (ssid != "" && !(ssid in seen)) { seen[ssid] = 1; print } }' <<< "$(sort -t: -k1,1nr <<< "$out")" | head -n 40 || true)"
-  [[ -n "$out" ]] && printf '%s\n' "$out" >/var/lib/outpost-network/networks
-  return 0
-}
-
-# open_hotspot - the hotspot first of all, whatever Wi-Fi the Pi has (one
-# from Raspberry Pi Imager included): phones can join it while Outpost is
-# installed, and it is there even when the install fails (the report says
-# why). hotspot-fallback.service (HOTSPOT_MODE=always) opens it again at
-# every start, also while the first start is retried. With the Network
-# module the networks seen now are noted for the Network screen.
-open_hotspot() {
-  local i devices=""
+# start_wifi - the Wi-Fi first of all, before the install: the helper and
+# the rescue hotspot, then the jobs of outpost.conf. HOTSPOT=on: WIFI_IFACE
+# (default wlan0) runs the hotspot, also at every later start (whatever
+# Wi-Fi Raspberry Pi Imager set up); WIFI_SSID is joined on the other Wi-Fi
+# interface then (with HOTSPOT=off on WIFI_IFACE). HOTSPOT=off without a
+# connection after a minute: the rescue hotspot. Nothing here stops the
+# first start: the report says how to reach the Pi.
+start_wifi() {
+  local i devices="" iface="${WIFI_IFACE:-wlan0}" join key
   # this early NetworkManager may not know the Wi-Fi interface yet
   for i in $(seq 1 30); do
     devices="$(nmcli -t -f DEVICE,TYPE device status 2>/dev/null || true)"
@@ -433,23 +401,26 @@ open_hotspot() {
   done
   [[ "$devices" == *":wifi"* ]] || log "WARNING: NetworkManager shows no Wi-Fi interface (yet)."
   hotspot_helpers first "${PORT:-8080}"
-  if [[ ",$MODULES," == *",network,"* ]]; then
-    mkdir -p /var/lib/outpost-network
-    chmod 700 /var/lib/outpost-network
-    remember_networks
+  join="$iface"
+  if [[ "$HOTSPOT" == on ]]; then
+    key="$(hotspot_password)" || die "Could not make a hotspot password."
+    if [[ "$(con_job "$iface")" == hotspot ]] || wifi_job "$iface" hotspot "${HOTSPOT_SSID:-Outpost}" "$key"; then
+      log "Hotspot ${HOTSPOT_SSID:-Outpost} on $iface"
+    else
+      log "WARNING: the hotspot did not start on $iface (journalctl -u outpost-wifi)."
+    fi
+    join="$(other_wifi "$iface")"
   fi
-  if systemctl start hotspot-fallback.service; then
-    log "Hotspot started"
-  else
-    log "WARNING: the hotspot did not start (journalctl -u hotspot-fallback)."
+  if [[ -n "$WIFI_SSID" ]]; then
+    if [[ -z "$join" ]]; then
+      log "WARNING: no second Wi-Fi interface to join $WIFI_SSID while $iface runs the hotspot: set it on the Network screen."
+    elif [[ "$(con_job "$join")" == join ]] || wifi_job "$join" join "$WIFI_SSID" "$WIFI_PASSWORD"; then
+      log "Joining $WIFI_SSID on $join"
+    else
+      log "WARNING: could not join $WIFI_SSID on $join (journalctl -u outpost-wifi)."
+    fi
   fi
-}
-
-# report_wifi - the Network screen's view of the Wi-Fi (hotspot.json, the
-# Wi-Fi settings' interfaces and networks), once its helper is installed.
-report_wifi() {
-  local report_bin=/usr/local/bin/outpost-network-hotspot.sh
-  [[ -x "$report_bin" ]] && "$report_bin" --report >/dev/null 2>&1 || true
+  [[ "$HOTSPOT" == on ]] || "$WIFI_BIN" --boot >/dev/null 2>&1 || true
   return 0
 }
 
@@ -510,34 +481,55 @@ outpost_version() {
   { sed -n 's/^[^"]*"version":[[:space:]]*"\([^"]*\)".*/\1/p; s/.*{[^}]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT_DIR/package.json" 2>/dev/null || true; } | head -n 1
 }
 
-# fallback_value KEY - a value of /etc/hotspot-fallback.env, read as
-# hotspot-fallback.sh reads it: the line's rest, "..." or '...' removed
-fallback_value() {
-  local v
-  v="$(sed -n "s/^[[:space:]]*$1=//p" "$FALLBACK_ENV" 2>/dev/null | head -n 1 || true)"
-  v="${v%$'\r'}"
-  if [[ "$v" =~ ^\"(.*)\"[[:space:]]*$ || "$v" =~ ^\'(.*)\'[[:space:]]*$ ]]; then
-    v="${BASH_REMATCH[1]}"
-  fi
-  printf '%s' "$v"
+# hotspot_running - "<profile>:<device>" of the hotspot of Outpost's that
+# runs now (outpost-hotspot-<iface> or the rescue one), or nothing
+hotspot_running() {
+  local name dev
+  while IFS=: read -r name dev; do
+    [[ "$name" == outpost-hotspot-* || "$name" == outpost-rescue ]] && { printf '%s:%s' "$name" "$dev"; return 0; }
+  done <<< "$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null || true)"
+  return 0
 }
 
-# hotspot_device - the interface the hotspot runs on now, or nothing
+# hotspot_device - the interface a hotspot of Outpost's runs on now, or nothing
 hotspot_device() {
-  nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: '$1=="pi-hotspot" {print $2; exit}' || true
+  local h
+  h="$(hotspot_running)"
+  printf '%s' "${h#*:}"
+}
+
+# wifi_env KEY - a value of the Wi-Fi helper's settings (read, never sourced)
+wifi_env() {
+  [[ -f "$WIFI_ENV" && ! -L "$WIFI_ENV" ]] || return 0
+  sed -n "s/^$1=//p" "$WIFI_ENV" | head -n 1
+}
+
+# hotspot_wifi - "<name>\n<password>" of the hotspot that runs now, else of
+# the rescue hotspot (what opens when the Pi has no connection)
+hotspot_wifi() {
+  local h con
+  h="$(hotspot_running)"; con="${h%%:*}"
+  if [[ -n "$con" ]]; then
+    nmcli -s -g 802-11-wireless.ssid connection show "$con" 2>/dev/null || true
+    nmcli -s -g 802-11-wireless-security.psk connection show "$con" 2>/dev/null || true
+  else
+    wifi_env RESCUE_SSID; printf '\n'
+    wifi_env RESCUE_PASSWORD; printf '\n'
+  fi
 }
 
 # wifi_qr TYPE - a QR code a phone's camera scans to join the hotspot
-# (WIFI:T:WPA;S:<name>;P:<password>;;, WIFI:T:nopass;S:<name>;; while it
-# is open), drawn by qrencode: UTF8 (light blocks, for the console's
-# light-on-dark) or ANSIUTF8 (its own colours, for any terminal). Nothing
-# without qrencode or the hotspot's settings.
+# that runs (WIFI:T:WPA;S:<name>;P:<password>;;, WIFI:T:nopass;S:<name>;;
+# for an open one), drawn by qrencode: UTF8 (light blocks, for the
+# console's light-on-dark) or ANSIUTF8 (its own colours, for any terminal).
+# Nothing without qrencode or a hotspot running.
 wifi_qr() {
-  local ssid key
+  local ssid key info
   command -v qrencode >/dev/null 2>&1 || return 0
-  [[ -f "$FALLBACK_ENV" ]] || return 0
-  ssid="$(fallback_value HOTSPOT_SSID)"; ssid="${ssid:-Outpost}"
-  key="$(fallback_value HOTSPOT_PASSWORD)"
+  [[ -n "$(hotspot_device)" ]] || return 0
+  info="$(hotspot_wifi)"
+  ssid="$(sed -n 1p <<< "$info")"; key="$(sed -n 2p <<< "$info")"
+  [[ -n "$ssid" ]] || return 0
   if [[ -z "$key" ]]; then
     qrencode -t "$1" -m 2 -l L "WIFI:T:nopass;S:$(qr_escape "$ssid");;" 2>/dev/null || true
     return 0
@@ -557,10 +549,10 @@ qr_escape() {
 }
 
 # motd - after a login: the banner, whether Outpost runs, where to open it,
-# the hotspot, what is still due (an admin account, the hotspot's password).
+# the hotspot, what is still due (an admin account).
 # Quick (pam_motd waits for it).
 motd() {
-  local port state answer ip ips hotspot ssid open=""
+  local port state answer ip ips hotspot ssid
   port="$(env_get PORT)"; port="${port:-8080}"
   banner
   printf '\n'
@@ -578,14 +570,11 @@ motd() {
   printf '\n'
   hotspot="$(hotspot_device)"
   if [[ -n "$hotspot" ]]; then
-    ssid="$(fallback_value HOTSPOT_SSID)"
-    [[ -z "$(fallback_value HOTSPOT_PASSWORD)" ]] && open=", open: no password yet"
-    printf '  Hotspot:  %s on %s%s (scan the code below to join it)\n' "${ssid:-Outpost}" "$hotspot" "$open"
+    ssid="$(hotspot_wifi | sed -n 1p)"
+    printf '  Hotspot:  %s on %s (scan the code below to join it)\n' "${ssid:-Outpost}" "$hotspot"
   fi
   if [[ "$answer" == *'"setup":true'* ]]; then
     printf '  Setup:    no admin account yet: open Outpost to create it\n'
-  elif [[ -n "$open" ]]; then
-    printf '  Hotspot:  open: set its password in Outpost > Network > Wi-Fi\n'
   fi
   printf '  Commands: sudo outpost help\n\n'
   [[ -n "$hotspot" ]] && wifi_qr ANSIUTF8 | sed 's/^/  /'
@@ -595,7 +584,7 @@ motd() {
 # write_report [failed] - outpost-setup.txt on the boot partition and the
 # note on the Pi's screen (before the login prompt).
 write_report() {
-  local failed="${1:-}" port name ssid="" key="" ips text portal hotspot_port qr password
+  local failed="${1:-}" port name ssid="" ips text portal hotspot_port qr password info running=""
   port="$(env_get PORT)"; port="${port:-8080}"
   ips="$(ip -4 -o addr show scope global 2>/dev/null | awk '{sub(/\/.*/, "", $4); print $4}' | tr '\n' ' ')"
   if [[ -n "$failed" ]]; then
@@ -609,15 +598,11 @@ $(tail -n 25 "$LOG_FILE" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
     # each file may be missing (HOTSPOT=off): no value then, not a failure
     name="$(sed -n 's/^NAME=//p' /etc/outpost-hotspot-name.env 2>/dev/null | head -n 1 || true)"
     portal="$(sed -n 's/^PORTAL=//p' /etc/outpost-hotspot-name.env 2>/dev/null | head -n 1 || true)"
-    ssid="$(fallback_value HOTSPOT_SSID)"
-    [[ -f "$STATE_DIR/hotspot-password.generated" ]] && key="$(cat "$STATE_DIR/hotspot-password.generated")"
-    # open (the image's first start with the Network module): the Network screen sets
-    # one later; else the made-up one, or the one chosen
-    if [[ -f "$FALLBACK_ENV" && -z "$(fallback_value HOTSPOT_PASSWORD)" ]]; then
-      password="none: the hotspot is open until you set one (Network > Wi-Fi)"
-    else
-      password="${key:-the one you chose (outpost.conf or the Network screen)}"
-    fi
+    # the hotspot that runs, else the rescue one
+    [[ -n "$(hotspot_device)" ]] && running=yes
+    info="$(hotspot_wifi)"
+    ssid="$(sed -n 1p <<< "$info")"
+    password="$(sed -n 2p <<< "$info")"; password="${password:-none (an open hotspot)}"
     # the captive portal also answers on ports 80 and 443
     hotspot_port=""
     [[ "${portal:-off}" == off ]] && hotspot_port=":$port"
@@ -626,17 +611,23 @@ $(tail -n 25 "$LOG_FILE" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
 Open it from a phone or laptop:
 "
     if [[ -n "$ssid" ]]; then
+      if [[ -n "$running" ]]; then
+        text+="
+  1. Join the Pi's own Wi-Fi hotspot:"
+      else
+        text+="
+  1. Join the Pi's Wi-Fi hotspot (it opens at a start without any
+     other connection: no cable, no Wi-Fi joined):"
+      fi
       text+="
-  1. Join the Pi's own Wi-Fi hotspot:
        Wi-Fi name:  $ssid
        Password:    $password
      (a phone may show Outpost by itself once it has joined)
   2. Open https://${name:-outpost}.local$hotspot_port
      (the browser warns once about the Pi's own certificate: continue,
      or install it from the Connect screen)
-  3. Create the admin account. Once Outpost runs, set the hotspot's
-     password and whether the Pi also joins your Wi-Fi on the Network
-     screen (Network > Wi-Fi). Home reminds you while the hotspot is open.
+  3. Create the admin account. The Network screen then sets what each
+     Wi-Fi interface does: join your Wi-Fi or run the hotspot.
 "
     fi
     text+="
@@ -671,7 +662,7 @@ On the Pi: sudo outpost status | logs | users | update ... (sudo outpost help)
 $text"
   # the hotspot's QR code, only while it runs (the network helper writes the
   # note again when it starts or stops: outpost-banner.service)
-  if [[ -z "$failed" && -n "$ssid" && -n "$(hotspot_device)" ]]; then
+  if [[ -z "$failed" && -n "$ssid" && -n "$running" ]]; then
     qr="$(wifi_qr UTF8 | sed 's/^/  /')"
     [[ -n "$qr" ]] && text+="
 Scan to join the hotspot ${ssid}:
@@ -706,11 +697,12 @@ case "${1:-}" in
     exit 0
     ;;
   --repair-hotspot)
-    repair_hotspot
+    # older images' drop-in on hotspot-fallback.service (install-wifi.sh
+    # removes both): nothing to repair any more
     exit 0
     ;;
   "") ;;
-  -h|--help) sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown option: $1" >&2; exit 1 ;;
 esac
 
@@ -735,13 +727,13 @@ trap on_exit EXIT
 read_conf
 check_conf
 wifi_country
-[[ "$HOTSPOT" == on ]] && open_hotspot
+start_wifi
 enable_ssh
 user_manager
 prepare_env
 install_outpost
 host_helpers first
-report_wifi
+[[ -x "$WIFI_BIN" ]] && "$WIFI_BIN" --report >/dev/null 2>&1 || true
 write_report
 forget_passwords
 touch "$DONE_FILE"

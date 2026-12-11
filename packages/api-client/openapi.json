@@ -1905,9 +1905,9 @@
         ]
       }
     },
-    "/api/network/status": {
+    "/api/network/interfaces": {
       "get": {
-        "operationId": "networkStatus",
+        "operationId": "networkInterfaces",
         "parameters": [],
         "responses": {
           "200": {
@@ -1915,177 +1915,58 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NetworkStatus"
+                  "$ref": "#/components/schemas/NetworkState"
                 }
               }
             }
           }
         },
-        "summary": "The hotspot interface, counts and whether blocking is enforced.",
+        "summary": "Every interface (Wi-Fi first, then cables), the networks nearby, the country, a change being applied.",
         "tags": [
           "network"
         ]
       }
     },
-    "/api/network/clients": {
+    "/api/network/interfaces/{name}": {
       "get": {
-        "operationId": "networkClients",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/HotspotClient"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Every device connected now, blocked, or seen in the last 30 days; connected first.",
-        "tags": [
-          "network"
-        ]
-      }
-    },
-    "/api/network/clients/{mac}/block": {
-      "post": {
-        "operationId": "networkBlock",
+        "operationId": "networkInterface",
         "parameters": [
           {
-            "name": "mac",
+            "name": "name",
             "required": true,
             "in": "path",
             "schema": {
-              "example": "b8:27:eb:11:22:33",
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Pi-Monitor",
-            "in": "header",
-            "description": "must be \"1\" (CSRF guard)",
-            "required": true,
-            "schema": {
+              "example": "wlan0",
               "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BlockRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HotspotClient"
+                  "$ref": "#/components/schemas/NetworkInterfaceDetail"
                 }
               }
             }
           }
         },
-        "summary": "Block a device by MAC: it gets disconnected and no traffic through the Pi.",
+        "summary": "One Wi-Fi interface for its page, with its hotspot's password. 404: not a Wi-Fi interface.",
         "tags": [
           "network"
         ]
       },
-      "delete": {
-        "operationId": "networkUnblock",
-        "parameters": [
-          {
-            "name": "mac",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "b8:27:eb:11:22:33",
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Pi-Monitor",
-            "in": "header",
-            "description": "must be \"1\" (CSRF guard)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HotspotClient"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Let a blocked device back in.",
-        "tags": [
-          "network"
-        ]
-      }
-    },
-    "/api/network/clients/{mac}": {
-      "delete": {
-        "operationId": "networkForget",
-        "parameters": [
-          {
-            "name": "mac",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "b8:27:eb:11:22:33",
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Pi-Monitor",
-            "in": "header",
-            "description": "must be \"1\" (CSRF guard)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "summary": "Remove a device that is gone from the list (blocked devices: unblock first).",
-        "tags": [
-          "network"
-        ]
-      }
-    },
-    "/api/network/clients/{mac}/name": {
       "put": {
-        "operationId": "networkSetName",
+        "operationId": "networkSetInterface",
         "parameters": [
           {
-            "name": "mac",
+            "name": "name",
             "required": true,
             "in": "path",
             "schema": {
-              "example": "b8:27:eb:11:22:33",
+              "example": "wlan0",
               "type": "string"
             }
           },
@@ -2104,45 +1985,64 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetDeviceNameRequest"
+                "$ref": "#/components/schemas/SetInterfaceRequest"
               }
             }
           }
         },
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "summary": "Give a device a name (\"Anna's phone\"), shown instead of its hostname or\nvendor; an empty name removes it. Kept by core, by MAC address, also\nfor devices not seen right now.",
-        "tags": [
-          "network"
-        ]
-      }
-    },
-    "/api/network/wifi-setup": {
-      "get": {
-        "operationId": "networkWifiSetupState",
-        "parameters": [],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WifiSetupState"
+                  "$ref": "#/components/schemas/NetworkState"
                 }
               }
             }
           }
         },
-        "summary": "The Wi-Fi settings: hotspot or Wi-Fi network, the interfaces, the networks nearby, whether the first setup's step is due. Admins.",
+        "summary": "A Wi-Fi interface's job: join a network, run a hotspot, or off (left\nalone). Kept at every boot. The helper applies it within a minute and\nundoes it when it fails or would leave the Pi without any connection\n(the error in `error`). 409 without the helper or while a change applies.",
         "tags": [
           "network"
         ]
-      },
+      }
+    },
+    "/api/network/scan": {
       "post": {
-        "operationId": "networkWifiSetupApply",
+        "operationId": "networkScan",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Looks for Wi-Fi networks nearby again (with the interfaces that don't run a hotspot).",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/api/network/country": {
+      "put": {
+        "operationId": "networkSetCountry",
         "parameters": [
           {
             "name": "X-Pi-Monitor",
@@ -2159,7 +2059,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WifiSetupRequest"
+                "$ref": "#/components/schemas/SetCountryRequest"
               }
             }
           }
@@ -2170,87 +2070,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WifiSetupState"
+                  "$ref": "#/components/schemas/NetworkState"
                 }
               }
             }
           }
         },
-        "summary": "New Wi-Fi settings: which interface runs the hotspot and which joins a\nWi-Fi (none for the hotspot: the Pi joins the Wi-Fi and opens the\nhotspot only when it is out of range), and the country. The host helper\napplies them a few seconds later and puts the previous settings back\nwhen the Wi-Fi can't be joined (409 without it). Admins.",
-        "tags": [
-          "network"
-        ]
-      }
-    },
-    "/api/network/wifi-setup/scan": {
-      "post": {
-        "operationId": "networkWifiSetupScan",
-        "parameters": [
-          {
-            "name": "X-Pi-Monitor",
-            "in": "header",
-            "description": "must be \"1\" (CSRF guard)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WifiSetupState"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Looks for Wi-Fi networks nearby again (with an interface that doesn't run the hotspot). Admins.",
-        "tags": [
-          "network"
-        ]
-      }
-    },
-    "/api/network/hotspot": {
-      "post": {
-        "operationId": "networkSwitchHotspot",
-        "parameters": [
-          {
-            "name": "X-Pi-Monitor",
-            "in": "header",
-            "description": "must be \"1\" (CSRF guard)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HotspotSwitchRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HotspotState"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Start the hotspot (on an interface: it moves there) or stop it. The host\nhelper switches it a few seconds later; with the hotspot fallback\ninstalled it stays so at every start (off: it still opens when the Pi\nhas no other connection), and stopping is refused while the hotspot is\nthe Pi's only connection (the error in `status`). 409 without the\nhelper. Admins; also ./manage.sh network hotspot on [IFACE]|off.",
+        "summary": "The Wi-Fi country: which channels and power the radios may use (required by law).",
         "tags": [
           "network"
         ]
@@ -7631,11 +7457,11 @@
               "danger",
               "comms",
               "power",
-              "blocked",
               "medical",
               "place",
               "resource",
-              "landing"
+              "landing",
+              "blocked"
             ],
             "type": "string"
           },
@@ -7919,357 +7745,74 @@
           }
         }
       },
-      "BlockEnforcer": {
+      "NetworkInterface": {
         "type": "object",
         "properties": {
-          "installed": {
-            "type": "boolean",
-            "description": "the helper has reported at least once (it is installed)"
-          },
-          "appliedAt": {
-            "type": "number",
-            "nullable": true,
-            "description": "unix seconds of its last run"
-          },
-          "error": {
+          "name": {
             "type": "string",
-            "nullable": true,
-            "description": "its last run failed (e.g. nft missing)"
+            "description": "wlan0, eth0"
           },
-          "pending": {
-            "type": "boolean",
-            "description": "the block list changed and the helper has not applied it (yet)"
-          }
-        },
-        "required": [
-          "installed",
-          "appliedAt",
-          "error",
-          "pending"
-        ]
-      },
-      "HotspotState": {
-        "type": "object",
-        "properties": {
-          "active": {
-            "type": "boolean",
-            "description": "the hotspot runs now (the interface is in access-point mode)"
-          },
-          "helper": {
-            "type": "boolean",
-            "description": "the host helper is installed (it has reported at least once)"
-          },
-          "requested": {
-            "nullable": true,
-            "description": "the last switch asked for",
+          "type": {
+            "type": "string",
             "enum": [
-              "on",
-              "off"
-            ],
-            "type": "string"
-          },
-          "requestedAt": {
-            "type": "number",
-            "nullable": true,
-            "description": "unix seconds of that request"
-          },
-          "pending": {
-            "type": "boolean",
-            "description": "asked for, but the helper has not handled it (yet)"
-          },
-          "appliedAt": {
-            "type": "number",
-            "nullable": true,
-            "description": "unix seconds of the helper's last run"
-          },
-          "error": {
-            "type": "string",
-            "nullable": true,
-            "description": "the helper's last switch failed"
-          }
-        },
-        "required": [
-          "active",
-          "helper",
-          "requested",
-          "requestedAt",
-          "pending",
-          "appliedAt",
-          "error"
-        ]
-      },
-      "NetworkStatus": {
-        "type": "object",
-        "properties": {
-          "iwAvailable": {
-            "type": "boolean",
-            "description": "`iw` works (false: no Wi-Fi on this host, e.g. macOS)"
-          },
-          "interface": {
-            "type": "string",
-            "nullable": true,
-            "description": "the hotspot interface (NETWORK_IFACE, or the first in AP mode)"
-          },
-          "interfaceFound": {
-            "type": "boolean"
-          },
-          "mode": {
-            "type": "string",
-            "nullable": true,
-            "description": "\"ap\" while the hotspot runs, \"managed\" while the Pi is a Wi-Fi client"
-          },
-          "ssid": {
-            "type": "string",
-            "nullable": true
-          },
-          "channel": {
-            "type": "number",
-            "nullable": true
-          },
-          "connected": {
-            "type": "number",
-            "description": "devices associated right now"
-          },
-          "blocked": {
-            "type": "number"
-          },
-          "vendorPrefixes": {
-            "type": "number",
-            "description": "entries in the offline vendor database"
-          },
-          "leasesReadable": {
-            "type": "boolean",
-            "description": "the DHCP leases folder is mounted (IP and hostname)"
-          },
-          "enforcer": {
-            "$ref": "#/components/schemas/BlockEnforcer"
-          },
-          "hotspot": {
-            "$ref": "#/components/schemas/HotspotState"
-          }
-        },
-        "required": [
-          "iwAvailable",
-          "interface",
-          "interfaceFound",
-          "mode",
-          "ssid",
-          "channel",
-          "connected",
-          "blocked",
-          "vendorPrefixes",
-          "leasesReadable",
-          "enforcer",
-          "hotspot"
-        ]
-      },
-      "StationInfo": {
-        "type": "object",
-        "properties": {
-          "signalDbm": {
-            "type": "number",
-            "nullable": true
-          },
-          "signalAvgDbm": {
-            "type": "number",
-            "nullable": true
-          },
-          "connectedSeconds": {
-            "type": "number",
-            "nullable": true
-          },
-          "inactiveMs": {
-            "type": "number",
-            "nullable": true,
-            "description": "ms since the last frame from the device"
-          },
-          "rxBytes": {
-            "type": "number",
-            "nullable": true,
-            "description": "bytes received from the device"
-          },
-          "txBytes": {
-            "type": "number",
-            "nullable": true,
-            "description": "bytes sent to the device"
-          },
-          "rxBitrate": {
-            "type": "string",
-            "nullable": true
-          },
-          "txBitrate": {
-            "type": "string",
-            "nullable": true
-          },
-          "authorized": {
-            "type": "boolean",
-            "nullable": true
-          }
-        },
-        "required": [
-          "signalDbm",
-          "signalAvgDbm",
-          "connectedSeconds",
-          "inactiveMs",
-          "rxBytes",
-          "txBytes",
-          "rxBitrate",
-          "txBitrate",
-          "authorized"
-        ]
-      },
-      "HotspotClient": {
-        "type": "object",
-        "properties": {
-          "mac": {
-            "type": "string",
-            "description": "lower case, colon separated"
-          },
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "description": "the name an admin gave the device (Network screen); null if none"
-          },
-          "ip": {
-            "type": "string",
-            "nullable": true
-          },
-          "hostname": {
-            "type": "string",
-            "nullable": true,
-            "description": "the name the device sent with its DHCP request"
-          },
-          "vendor": {
-            "type": "string",
-            "nullable": true,
-            "description": "manufacturer from the IEEE registry; null if unknown or randomized"
-          },
-          "randomized": {
-            "type": "boolean",
-            "description": "a private (locally administered) address: phones use one per network"
-          },
-          "connected": {
-            "type": "boolean",
-            "description": "associated with the hotspot right now"
-          },
-          "blocked": {
-            "type": "boolean"
-          },
-          "enforced": {
-            "type": "boolean",
-            "description": "the block is in the firewall (the host helper applied it)"
-          },
-          "note": {
-            "type": "string",
-            "nullable": true
-          },
-          "blockedAt": {
-            "type": "number",
-            "nullable": true,
-            "description": "unix seconds"
-          },
-          "firstSeen": {
-            "type": "number",
-            "nullable": true,
-            "description": "unix seconds"
-          },
-          "lastSeen": {
-            "type": "number",
-            "nullable": true,
-            "description": "unix seconds"
-          },
-          "leaseExpires": {
-            "type": "number",
-            "nullable": true,
-            "description": "unix seconds; null for no live lease"
-          },
-          "you": {
-            "type": "boolean",
-            "description": "the browser that asked is this device (same IP)"
-          },
-          "station": {
-            "nullable": true,
-            "description": "only while connected",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/StationInfo"
-              }
+              "wifi",
+              "ethernet"
             ]
-          }
-        },
-        "required": [
-          "mac",
-          "name",
-          "ip",
-          "hostname",
-          "vendor",
-          "randomized",
-          "connected",
-          "blocked",
-          "enforced",
-          "note",
-          "blockedAt",
-          "firstSeen",
-          "lastSeen",
-          "leaseExpires",
-          "you",
-          "station"
-        ]
-      },
-      "BlockRequest": {
-        "type": "object",
-        "properties": {
-          "note": {
-            "type": "string",
-            "description": "why it is blocked, shown in the list",
-            "maxLength": 100
-          }
-        }
-      },
-      "SetDeviceNameRequest": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "description": "the device's name, up to 40 characters; null or empty removes it",
-            "maxLength": 40
-          }
-        }
-      },
-      "WifiInterface": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "wlan0"
           },
           "state": {
             "type": "string",
-            "description": "connected, disconnected, unavailable, ..."
+            "description": "NetworkManager's state: connected, disconnected, unavailable, ..."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "connected (also: running a hotspot)"
           },
           "connection": {
             "type": "string",
             "nullable": true,
-            "description": "the profile it runs, e.g. pi-hotspot; null when none"
+            "description": "the NetworkManager profile it runs now (an Outpost one, or e.g. Raspberry Pi Imager's)"
           },
-          "hotspot": {
-            "type": "boolean",
-            "description": "it runs the hotspot now"
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "description": "its IPv4 address"
           },
-          "ap": {
+          "canHotspot": {
             "type": "boolean",
             "nullable": true,
-            "description": "it can run a hotspot (access-point mode; many USB Wi-Fi sticks can't); null: unknown"
+            "description": "Wi-Fi: it can run a hotspot (access-point mode; many USB sticks can't); null: unknown or a cable"
+          },
+          "job": {
+            "type": "string",
+            "nullable": true,
+            "description": "Wi-Fi: its job set on the Network screen; off: none (the interface is left alone); null: a cable",
+            "enum": [
+              "join",
+              "off",
+              "hotspot"
+            ]
+          },
+          "ssid": {
+            "type": "string",
+            "nullable": true,
+            "description": "the network it joins or the hotspot's name (job join or hotspot)"
+          },
+          "rescue": {
+            "type": "boolean",
+            "description": "the rescue hotspot runs on it (opened at boot because the Pi had no connection)"
           }
         },
         "required": [
           "name",
+          "type",
           "state",
+          "connected",
           "connection",
-          "hotspot",
-          "ap"
+          "address",
+          "canHotspot",
+          "job",
+          "ssid",
+          "rescue"
         ]
       },
       "WifiNetwork": {
@@ -8284,7 +7827,7 @@
           },
           "secure": {
             "type": "boolean",
-            "description": "needs a password"
+            "description": "has a password"
           }
         },
         "required": [
@@ -8293,21 +7836,58 @@
           "secure"
         ]
       },
-      "WifiSetupState": {
+      "RescueHotspot": {
+        "type": "object",
+        "properties": {
+          "ssid": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "nullable": true,
+            "description": "the interface it runs on now; null: not running"
+          }
+        },
+        "required": [
+          "ssid",
+          "device"
+        ]
+      },
+      "NetworkState": {
         "type": "object",
         "properties": {
           "helper": {
             "type": "boolean",
-            "description": "the host helper (host/network-guard) has reported"
+            "description": "the Wi-Fi helper (host/wifi) has reported; without it nothing can be changed"
           },
           "applying": {
             "type": "boolean",
-            "description": "a choice was sent and the host helper has not applied it yet"
+            "description": "a change was sent and the helper has not answered it yet"
+          },
+          "applyingInterface": {
+            "type": "string",
+            "nullable": true,
+            "description": "the interface that change is for"
+          },
+          "reportedAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "unix seconds of the helper's last report (the Pi's clock)"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "the last change failed: why (it was undone)"
+          },
+          "errorInterface": {
+            "type": "string",
+            "nullable": true,
+            "description": "the interface that error is about"
           },
           "interfaces": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/WifiInterface"
+              "$ref": "#/components/schemas/NetworkInterface"
             }
           },
           "networks": {
@@ -8316,136 +7896,91 @@
               "$ref": "#/components/schemas/WifiNetwork"
             }
           },
-          "hotspotInterface": {
-            "type": "string",
-            "nullable": true,
-            "description": "the interface of the hotspot now (its settings)"
-          },
-          "hotspotMode": {
-            "nullable": true,
-            "description": "always: runs at every start; fallback: only when the joined Wi-Fi is out of range; off: stopped on the Hotspot card (opens only when the Pi has no other connection)",
-            "enum": [
-              "off",
-              "always",
-              "fallback"
-            ],
-            "type": "string"
-          },
-          "hotspotSsid": {
-            "type": "string",
-            "nullable": true
-          },
-          "hotspotOpen": {
-            "type": "boolean",
-            "description": "the hotspot has no password (the Outpost OS image starts it open; Home warns admins): the next choice must set one"
-          },
-          "joinInterface": {
-            "type": "string",
-            "nullable": true,
-            "description": "the interface that joins a Wi-Fi, and its name (a saved password stays on the Pi)"
-          },
-          "joinSsid": {
-            "type": "string",
-            "nullable": true
-          },
           "country": {
             "type": "string",
             "nullable": true,
-            "description": "the Wi-Fi country set on the Pi (two letters); null: none (the channels allowed everywhere)"
+            "description": "the Wi-Fi country (two letters); null: none set (only the channels allowed everywhere)"
           },
           "hostname": {
             "type": "string",
             "nullable": true,
-            "description": "the Pi's host name: <hostname>.local on the joined Wi-Fi"
+            "description": "the Pi's host name (http://<hostname>.local)"
           },
-          "port": {
-            "type": "number",
-            "description": "Outpost's port (PORT): http://<hostname>.local:<port> on the joined Wi-Fi"
-          },
-          "appliedAt": {
-            "type": "number",
-            "nullable": true,
-            "description": "unix seconds of the host helper's last report"
-          },
-          "error": {
-            "type": "string",
-            "nullable": true,
-            "description": "what went wrong with the last choice"
+          "rescue": {
+            "$ref": "#/components/schemas/RescueHotspot"
           }
         },
         "required": [
           "helper",
           "applying",
+          "applyingInterface",
+          "reportedAt",
+          "error",
+          "errorInterface",
           "interfaces",
           "networks",
-          "hotspotInterface",
-          "hotspotMode",
-          "hotspotSsid",
-          "hotspotOpen",
-          "joinInterface",
-          "joinSsid",
           "country",
           "hostname",
-          "port",
-          "appliedAt",
-          "error"
+          "rescue"
         ]
       },
-      "WifiSetupRequest": {
+      "NetworkInterfaceDetail": {
         "type": "object",
         "properties": {
-          "hotspotInterface": {
-            "type": "string",
-            "nullable": true,
-            "description": "the interface that runs the hotspot; null: only as a fallback of the joined one",
-            "pattern": "^[A-Za-z0-9._-]{1,15}$"
+          "interface": {
+            "$ref": "#/components/schemas/NetworkInterface"
           },
-          "joinInterface": {
+          "hotspotPassword": {
             "type": "string",
             "nullable": true,
-            "description": "the interface that joins a Wi-Fi; null: none",
-            "pattern": "^[A-Za-z0-9._-]{1,15}$"
+            "description": "the hotspot's password (job hotspot; admins only, like the whole module); null: open or none"
+          },
+          "state": {
+            "$ref": "#/components/schemas/NetworkState"
+          }
+        },
+        "required": [
+          "interface",
+          "hotspotPassword",
+          "state"
+        ]
+      },
+      "SetInterfaceRequest": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "enum": [
+              "join",
+              "hotspot",
+              "off"
+            ]
           },
           "ssid": {
             "type": "string",
-            "description": "the Wi-Fi to join",
+            "description": "the network to join, or the hotspot's name (join, hotspot): 1 to 32 bytes",
             "maxLength": 32
           },
           "password": {
             "type": "string",
-            "description": "its password (WPA2: 8 to 63 characters); empty: saved or open",
+            "description": "its password: empty for an open network; 8 to 63 characters (or 64 hex digits to join)",
             "maxLength": 64
-          },
-          "hotspotPassword": {
-            "type": "string",
-            "description": "a new password for the hotspot (WPA2: 8 to 63 letters, digits or\npunctuation, no double quote); required while it is open (hotspotOpen),\nempty: kept as it is",
-            "maxLength": 63
-          },
-          "country": {
-            "type": "string",
-            "description": "the Wi-Fi country (ISO 3166 code, e.g. CH): which channels the radios may use; empty: left as it is",
-            "pattern": "^([A-Z]{2})?$"
-          }
-        }
-      },
-      "HotspotSwitchRequest": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "on",
-              "off"
-            ]
-          },
-          "interface": {
-            "type": "string",
-            "description": "the Wi-Fi interface to run it on (only with \"on\")",
-            "pattern": "^[A-Za-z0-9._-]{1,15}$"
           }
         },
         "required": [
-          "state"
+          "job"
+        ]
+      },
+      "SetCountryRequest": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "required": [
+          "country"
         ]
       },
       "FilesStatus": {
@@ -9653,9 +9188,9 @@
             "type": "string",
             "enum": [
               "missing",
-              "installed",
               "available",
               "downloading",
+              "installed",
               "queued"
             ]
           }
@@ -12006,8 +11541,8 @@
             "enum": [
               "missing",
               "failed",
-              "installed",
               "downloading",
+              "installed",
               "queued",
               "partial"
             ]
@@ -12528,7 +12063,6 @@
               "system.disk",
               "system.temp",
               "system.memory",
-              "network.hotspotOpen",
               "supplies.expired",
               "supplies.water",
               "supplies.expiring",

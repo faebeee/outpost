@@ -21,7 +21,6 @@ import { Route as FilesRouteImport } from './routes/files'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as MapsRouteImport } from './routes/maps'
 import { Route as MissionsRouteImport } from './routes/missions'
-import { Route as NetworkRouteImport } from './routes/network'
 import { Route as NotesRouteImport } from './routes/notes'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SuppliesRouteImport } from './routes/supplies'
@@ -35,6 +34,8 @@ import { Route as InfoSplatRouteImport } from './routes/info.$'
 import { Route as LibraryIndexRouteImport } from './routes/library.index'
 import { Route as LibraryCatalogRouteImport } from './routes/library.catalog'
 import { Route as LibraryReadRouteImport } from './routes/library.read'
+import { Route as NetworkIndexRouteImport } from './routes/network.index'
+import { Route as NetworkIfaceRouteImport } from './routes/network.$iface'
 import { Route as SetupIndexRouteImport } from './routes/setup.index'
 import { Route as SetupAssistantRouteImport } from './routes/setup.assistant'
 import { Route as SetupLibraryRouteImport } from './routes/setup.library'
@@ -99,11 +100,6 @@ const MapsRoute = MapsRouteImport.update({
 const MissionsRoute = MissionsRouteImport.update({
   id: '/missions',
   path: '/missions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NetworkRoute = NetworkRouteImport.update({
-  id: '/network',
-  path: '/network',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotesRoute = NotesRouteImport.update({
@@ -171,6 +167,16 @@ const LibraryReadRoute = LibraryReadRouteImport.update({
   path: '/library/read',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NetworkIndexRoute = NetworkIndexRouteImport.update({
+  id: '/network/',
+  path: '/network/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NetworkIfaceRoute = NetworkIfaceRouteImport.update({
+  id: '/network/$iface',
+  path: '/network/$iface',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SetupIndexRoute = SetupIndexRouteImport.update({
   id: '/setup/',
   path: '/setup/',
@@ -210,7 +216,6 @@ export interface FileRoutesByFullPath {
   '/logs': typeof LogsRoute
   '/maps': typeof MapsRoute
   '/missions': typeof MissionsRoute
-  '/network': typeof NetworkRoute
   '/notes': typeof NotesRoute
   '/settings': typeof SettingsRoute
   '/supplies': typeof SuppliesRoute
@@ -222,12 +227,14 @@ export interface FileRoutesByFullPath {
   '/info/$': typeof InfoSplatRoute
   '/library/catalog': typeof LibraryCatalogRoute
   '/library/read': typeof LibraryReadRoute
+  '/network/$iface': typeof NetworkIfaceRoute
   '/setup/assistant': typeof SetupAssistantRoute
   '/setup/library': typeof SetupLibraryRoute
   '/setup/maps': typeof SetupMapsRoute
   '/setup/translate': typeof SetupTranslateRoute
   '/info/': typeof InfoIndexRoute
   '/library/': typeof LibraryIndexRoute
+  '/network/': typeof NetworkIndexRoute
   '/setup/': typeof SetupIndexRoute
 }
 export interface FileRoutesByTo {
@@ -243,7 +250,6 @@ export interface FileRoutesByTo {
   '/logs': typeof LogsRoute
   '/maps': typeof MapsRoute
   '/missions': typeof MissionsRoute
-  '/network': typeof NetworkRoute
   '/notes': typeof NotesRoute
   '/settings': typeof SettingsRoute
   '/supplies': typeof SuppliesRoute
@@ -255,12 +261,14 @@ export interface FileRoutesByTo {
   '/info/$': typeof InfoSplatRoute
   '/library/catalog': typeof LibraryCatalogRoute
   '/library/read': typeof LibraryReadRoute
+  '/network/$iface': typeof NetworkIfaceRoute
   '/setup/assistant': typeof SetupAssistantRoute
   '/setup/library': typeof SetupLibraryRoute
   '/setup/maps': typeof SetupMapsRoute
   '/setup/translate': typeof SetupTranslateRoute
   '/info': typeof InfoIndexRoute
   '/library': typeof LibraryIndexRoute
+  '/network': typeof NetworkIndexRoute
   '/setup': typeof SetupIndexRoute
 }
 export interface FileRoutesById {
@@ -277,7 +285,6 @@ export interface FileRoutesById {
   '/logs': typeof LogsRoute
   '/maps': typeof MapsRoute
   '/missions': typeof MissionsRoute
-  '/network': typeof NetworkRoute
   '/notes': typeof NotesRoute
   '/settings': typeof SettingsRoute
   '/supplies': typeof SuppliesRoute
@@ -289,12 +296,14 @@ export interface FileRoutesById {
   '/info/$': typeof InfoSplatRoute
   '/library/catalog': typeof LibraryCatalogRoute
   '/library/read': typeof LibraryReadRoute
+  '/network/$iface': typeof NetworkIfaceRoute
   '/setup/assistant': typeof SetupAssistantRoute
   '/setup/library': typeof SetupLibraryRoute
   '/setup/maps': typeof SetupMapsRoute
   '/setup/translate': typeof SetupTranslateRoute
   '/info/': typeof InfoIndexRoute
   '/library/': typeof LibraryIndexRoute
+  '/network/': typeof NetworkIndexRoute
   '/setup/': typeof SetupIndexRoute
 }
 export interface FileRouteTypes {
@@ -312,7 +321,6 @@ export interface FileRouteTypes {
     | '/logs'
     | '/maps'
     | '/missions'
-    | '/network'
     | '/notes'
     | '/settings'
     | '/supplies'
@@ -324,12 +332,14 @@ export interface FileRouteTypes {
     | '/info/$'
     | '/library/catalog'
     | '/library/read'
+    | '/network/$iface'
     | '/setup/assistant'
     | '/setup/library'
     | '/setup/maps'
     | '/setup/translate'
     | '/info/'
     | '/library/'
+    | '/network/'
     | '/setup/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -345,7 +355,6 @@ export interface FileRouteTypes {
     | '/logs'
     | '/maps'
     | '/missions'
-    | '/network'
     | '/notes'
     | '/settings'
     | '/supplies'
@@ -357,12 +366,14 @@ export interface FileRouteTypes {
     | '/info/$'
     | '/library/catalog'
     | '/library/read'
+    | '/network/$iface'
     | '/setup/assistant'
     | '/setup/library'
     | '/setup/maps'
     | '/setup/translate'
     | '/info'
     | '/library'
+    | '/network'
     | '/setup'
   id:
     | '__root__'
@@ -378,7 +389,6 @@ export interface FileRouteTypes {
     | '/logs'
     | '/maps'
     | '/missions'
-    | '/network'
     | '/notes'
     | '/settings'
     | '/supplies'
@@ -390,12 +400,14 @@ export interface FileRouteTypes {
     | '/info/$'
     | '/library/catalog'
     | '/library/read'
+    | '/network/$iface'
     | '/setup/assistant'
     | '/setup/library'
     | '/setup/maps'
     | '/setup/translate'
     | '/info/'
     | '/library/'
+    | '/network/'
     | '/setup/'
   fileRoutesById: FileRoutesById
 }
@@ -412,7 +424,6 @@ export interface RootRouteChildren {
   LogsRoute: typeof LogsRoute
   MapsRoute: typeof MapsRoute
   MissionsRoute: typeof MissionsRoute
-  NetworkRoute: typeof NetworkRoute
   NotesRoute: typeof NotesRoute
   SettingsRoute: typeof SettingsRoute
   SuppliesRoute: typeof SuppliesRoute
@@ -424,12 +435,14 @@ export interface RootRouteChildren {
   InfoSplatRoute: typeof InfoSplatRoute
   LibraryCatalogRoute: typeof LibraryCatalogRoute
   LibraryReadRoute: typeof LibraryReadRoute
+  NetworkIfaceRoute: typeof NetworkIfaceRoute
   SetupAssistantRoute: typeof SetupAssistantRoute
   SetupLibraryRoute: typeof SetupLibraryRoute
   SetupMapsRoute: typeof SetupMapsRoute
   SetupTranslateRoute: typeof SetupTranslateRoute
   InfoIndexRoute: typeof InfoIndexRoute
   LibraryIndexRoute: typeof LibraryIndexRoute
+  NetworkIndexRoute: typeof NetworkIndexRoute
   SetupIndexRoute: typeof SetupIndexRoute
 }
 
@@ -517,13 +530,6 @@ declare module '@tanstack/react-router' {
       path: '/missions'
       fullPath: '/missions'
       preLoaderRoute: typeof MissionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/network': {
-      id: '/network'
-      path: '/network'
-      fullPath: '/network'
-      preLoaderRoute: typeof NetworkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notes': {
@@ -617,6 +623,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryReadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/network/': {
+      id: '/network/'
+      path: '/network'
+      fullPath: '/network/'
+      preLoaderRoute: typeof NetworkIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/network/$iface': {
+      id: '/network/$iface'
+      path: '/network/$iface'
+      fullPath: '/network/$iface'
+      preLoaderRoute: typeof NetworkIfaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/setup/': {
       id: '/setup/'
       path: '/setup'
@@ -668,7 +688,6 @@ const rootRouteChildren: RootRouteChildren = {
   LogsRoute: LogsRoute,
   MapsRoute: MapsRoute,
   MissionsRoute: MissionsRoute,
-  NetworkRoute: NetworkRoute,
   NotesRoute: NotesRoute,
   SettingsRoute: SettingsRoute,
   SuppliesRoute: SuppliesRoute,
@@ -680,12 +699,14 @@ const rootRouteChildren: RootRouteChildren = {
   InfoSplatRoute: InfoSplatRoute,
   LibraryCatalogRoute: LibraryCatalogRoute,
   LibraryReadRoute: LibraryReadRoute,
+  NetworkIfaceRoute: NetworkIfaceRoute,
   SetupAssistantRoute: SetupAssistantRoute,
   SetupLibraryRoute: SetupLibraryRoute,
   SetupMapsRoute: SetupMapsRoute,
   SetupTranslateRoute: SetupTranslateRoute,
   InfoIndexRoute: InfoIndexRoute,
   LibraryIndexRoute: LibraryIndexRoute,
+  NetworkIndexRoute: NetworkIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
 }
 export const routeTree = rootRouteImport

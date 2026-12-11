@@ -191,4 +191,4 @@ radio_configure() {
   (`applyPendingRestore`, before any store loads) and writes
   `restore/result.json`, which the script reports.
 - Every installer has an uninstaller that reverses it, also for host
-  utilities like `host/hotspot-pi`.
+  utilities like `host/wifi`.

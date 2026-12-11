@@ -1,0 +1,10 @@
+[Unit]
+Description=Outpost Network: watch the Network screen's Wi-Fi requests
+
+[Path]
+# written by install-wifi.sh: <NETWORK_DATA_DIR>/wifi.request
+PathChanged=@REQUEST@
+Unit=outpost-wifi.service
+
+[Install]
+WantedBy=multi-user.target

@@ -57,10 +57,10 @@ if runtime_systemd; then unset OUTPOST_UPDATE_SPAWN; else export OUTPOST_UPDATE_
 export HOST_ROOT=/
 # the modules' folders are the host's *_DIR paths (module-dirs.ts falls
 # back to them); compose's in-container paths must not leak in
-unset MAPS_PATH MAPS_ASSETS_PATH KNOWLEDGE_PATH NETWORK_PATH TRANSLATE_PATH NETWORK_LEASES
+unset MAPS_PATH MAPS_ASSETS_PATH KNOWLEDGE_PATH NETWORK_PATH TRANSLATE_PATH
 
-# .runtime's tools; iw is in /usr/sbin on Debian, which a user's PATH and a
-# systemd user unit often lack
+# .runtime's tools; /usr/sbin (nmcli's and the like on Debian), which a
+# user's PATH and a systemd user unit often lack
 export PATH="$RUNTIME_DIR/bin:$RUNTIME_DIR/node/bin:$PATH:/usr/sbin:/sbin"
 [[ -x "$RUNTIME_DIR/bin/pmtiles" ]] && export PMTILES_BIN="$RUNTIME_DIR/bin/pmtiles"
 [[ -x "$RUNTIME_DIR/bin/kiwix-serve" ]] && export KIWIX_SERVE_BIN="$RUNTIME_DIR/bin/kiwix-serve"

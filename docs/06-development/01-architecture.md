@@ -17,7 +17,8 @@ browser ──> core :8080
             └─ /svc/<module>/*   a module's raw files (maps: core itself;
                                  library: passed to kiwix-serve)
 core ──spawn──> kiwix-serve :8082 (127.0.0.1, KNOWLEDGE_PORT)
-core ──execFile──> pmtiles (map downloads) · kiwix-manage (library.xml) · iw (hotspot)
+core ──execFile──> pmtiles (map downloads) · kiwix-manage (library.xml)
+core ──NETWORK_DATA_DIR/wifi.request──> root's Wi-Fi helper (host/wifi, nmcli)
 core ──libpod REST──> the user's podman.socket (its own container's state)
 ```
 
@@ -28,8 +29,7 @@ core ──libpod REST──> the user's podman.socket (its own container's stat
 - The browser only ever sees one origin: no CORS, no ports in links.
 - Core uses host networking (`network_mode: host`). The rootless bridge
   network can get stuck after the host's network changes, and host
-  networking avoids that; the Network domain also needs the host's Wi-Fi
-  (`iw`, `/proc/net/arp`).
+  networking avoids that.
 
 ## Core: platform and domains
 

@@ -7,9 +7,8 @@ that join show Outpost's welcome page by themselves, and the name works
 without the port (`http://outpost.local`). Host-level (root, systemd), no
 container.
 
-`./install.sh` offers it together with the Network module's host helper;
-it can also be installed on its own, e.g. next to
-[`host/hotspot-pi`](../hotspot-pi).
+`./install.sh` offers it together with the Network module's Wi-Fi helper
+([`host/wifi`](../wifi)), whose hotspots it names.
 
 ## Install
 
@@ -20,8 +19,6 @@ sudo host/hotspot-name/install-hotspot-name.sh --portal popup   # the captive po
 ```
 
 Re-run it to change the name; without `--name` it keeps the current one.
-`--connection PROFILE` names the hotspot's NetworkManager profile if it is
-not `pi-hotspot` (the one `host/hotspot-pi` and the Network module use).
 `--portal popup|quiet|off` sets the captive portal (default: the current
 mode, else `off`; `./install.sh` and `./manage.sh network portal` pass
 `popup`), `--port PORT` Outpost's `PORT` from `.env` (default 8080), where
@@ -41,18 +38,19 @@ published both ways while the hotspot runs:
 The NetworkManager dispatcher hook
 `/etc/NetworkManager/dispatcher.d/90-outpost-hotspot-name` runs
 `/usr/local/bin/outpost-hotspot-name.sh` whenever a connection goes up or
-down. For the hotspot profile it writes the hotspot's address to the hosts
-file (dnsmasq watches the folder, no restart needed) and starts the mDNS
-service on "up", and stops it on "down". So the name follows the hotspot:
-the Network screen's Hotspot card, `./manage.sh network hotspot on|off`,
-`host/hotspot-pi` at boot, or a
-manual `nmcli connection up pi-hotspot`.
+down. For a hotspot of Outpost's (`host/wifi`'s profiles
+`outpost-hotspot-<interface>` and `outpost-rescue`) it writes the hotspot's
+address to the hosts file (dnsmasq watches the folder, no restart needed)
+and starts the mDNS service on "up"; on "down" it follows another of them
+that still runs, else stops the service. So the name follows the hotspots
+set on the Network screen and the rescue hotspot; with two at once, the
+one that started last.
 
 Files:
 
 | File | What |
 |---|---|
-| `/etc/outpost-hotspot-name.env` | `NAME=`, `CONNECTION=`, `PORTAL=` and `PORT=` (written by the installer) |
+| `/etc/outpost-hotspot-name.env` | `NAME=`, `PORTAL=` and `PORT=` (written by the installer) |
 | `/usr/local/bin/outpost-hotspot-name.sh` | the logic |
 | `/etc/NetworkManager/dispatcher.d/90-outpost-hotspot-name` | calls it on up/down |
 | `/etc/systemd/system/outpost-hotspot-name.service` | the mDNS announcement (not enabled, started by the hook) |

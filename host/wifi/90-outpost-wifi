@@ -1,0 +1,8 @@
+#!/bin/sh
+# NetworkManager dispatcher (installed by install-wifi.sh): the Network
+# screen's report follows every connection going up or down, in the
+# background (the dispatcher waits for its scripts).
+case "$2" in
+    up | down) /usr/local/bin/outpost-wifi.sh --report >/dev/null 2>&1 & ;;
+esac
+exit 0

@@ -33,17 +33,16 @@ A screen whose feature an admin turned off (Config) is left out.
 |---|---|---|
 | Users | the accounts and their roles | `n` new, `p` password, `r` role, Enter: the account's logins (`x` log one out, `X` all), `D` delete |
 | Activity | the activity log, newest first; older pages load while scrolling | `r` newest |
-| Network | the hotspot, the Wi-Fi settings, the devices on the hotspot (only with the Network module) | `w` Wi-Fi settings, `s` scan, `b` block / unblock, `N` name, `f` forget |
+| Network | every interface and its job, the country, the rescue hotspot (only with the Network module) | Enter: a Wi-Fi interface's job (join a Wi-Fi, run a hotspot, not used), `s` scan, `c` country |
 | Sync | this outpost's name, its pairing code, paired and nearby outposts, the running sync | `R` rename, `c` new code, `C` withdraw it, `a` pair by address (Enter on a nearby one), `s` sync now, `t` automatic, `D` unpair, `x` cancel |
 | System | updates and the backup | `u` check, `b` back up, `B` with the shared files |
 | Diagnostics | every check, the worst first | Enter details and fix, `r` again |
 | Logs | core's and the modules' logs, followed live | Enter follow, ↑↓ PgUp PgDn scroll, `G` follow again, `f` level |
 
-The Wi-Fi settings (hotspot or a Wi-Fi network, interfaces, country) are the
-web app's, with the same checks: the form says what happens to existing
-connections before it applies, and an SSH session over the Wi-Fi being changed
-may drop (the host helper puts the old settings back if the Wi-Fi can't be
-joined). Installing an update, restoring a backup and choosing what a paired
+An interface's job is the web app's, with the same checks: an SSH session
+over the interface being changed may drop (the Wi-Fi helper puts it back
+as it was if the change fails or leaves the Pi without a connection).
+Installing an update, restoring a backup and choosing what a paired
 outpost gets stay with `./update.sh`, `./manage.sh restore` and the web app. Board,
 Chat, Supplies, Missions and Modules update live (Socket.IO).
 

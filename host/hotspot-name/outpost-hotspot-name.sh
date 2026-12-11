@@ -31,14 +31,16 @@
 #
 # Run by NetworkManager's dispatcher (90-outpost-hotspot-name) as
 #   outpost-hotspot-name.sh IFACE ACTION
-# with CONNECTION_ID and IP4_ADDRESS_0 in the environment: on "up" of the
-# hotspot profile it writes the hosts file and starts the mDNS service, on
-# "down" it stops the service. The installer runs it with --apply to bring
-# it in line with the hotspot's current state.
+# with CONNECTION_ID and IP4_ADDRESS_0 in the environment: on "up" of one of
+# Outpost's hotspots (host/wifi's profiles outpost-hotspot-<iface> and
+# outpost-rescue) it writes the hosts file and starts the mDNS service; on
+# "down" it follows another hotspot that still runs, else stops the
+# service. With two hotspots the name follows the one that came up last.
+# The installer runs it with --apply to bring it in line with the
+# hotspots' current state.
 #
-# Config: /etc/outpost-hotspot-name.env (NAME=..., CONNECTION=<NetworkManager
-# profile>, default pi-hotspot; PORTAL=popup|quiet|off, default off;
-# PORT=<Outpost's PORT>, default 8080).
+# Config: /etc/outpost-hotspot-name.env (NAME=...; PORTAL=popup|quiet|off,
+# default off; PORT=<Outpost's PORT>, default 8080).
 #
 # Usage: sudo outpost-hotspot-name.sh --apply
 #        outpost-hotspot-name.sh IFACE up|down   (NetworkManager dispatcher)
@@ -67,8 +69,6 @@ fi
 
 [[ -f "$ENV_FILE" ]] || { log "ERROR: $ENV_FILE not found."; exit 1; }
 NAME="$(sed -n 's/^NAME=//p' "$ENV_FILE" | head -n 1)"
-CON="$(sed -n 's/^CONNECTION=//p' "$ENV_FILE" | head -n 1)"
-CON="${CON:-pi-hotspot}"
 PORTAL="$(sed -n 's/^PORTAL=//p' "$ENV_FILE" | head -n 1)"
 PORTAL="${PORTAL:-off}"
 PORT="$(sed -n 's/^PORT=//p' "$ENV_FILE" | head -n 1)"
@@ -197,20 +197,31 @@ up() {
         # restart: the address may have changed
         systemctl restart --no-block "$SERVICE"
     fi
-    log "Hotspot '$CON' on $iface: $NAME.local is $ip."
+    log "Hotspot on $iface: $NAME.local is $ip."
 }
 
 down() {
     systemctl stop --no-block "$SERVICE" 2>/dev/null || true
     rm -f "$RUN_ENV"
     portal_down
-    log "Hotspot '$CON' is down: $NAME.local is no longer announced."
+    log "No hotspot runs: $NAME.local is no longer announced."
 }
 
-# apply - bring the announcement in line with the hotspot's current state
+# ours NAME - one of Outpost's hotspot profiles (host/wifi)
+ours() { [[ "$1" == outpost-hotspot-* || "$1" == outpost-rescue ]]; }
+
+# hotspot_device - the interface one of Outpost's hotspots runs on now
+hotspot_device() {
+    local name dev
+    while IFS=: read -r name dev; do
+        ours "$name" && { printf '%s' "$dev"; return 0; }
+    done <<< "$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null || true)"
+}
+
+# apply - bring the announcement in line with the hotspots' current state
 apply() {
     local dev
-    dev="$(nmcli -g GENERAL.DEVICES connection show --active "$CON" 2>/dev/null | head -n 1 || true)"
+    dev="$(hotspot_device)"
     if [[ -n "$dev" ]]; then
         up "$dev" ""
     else
@@ -231,7 +242,7 @@ case "$ACTION" in
     up | down) ;;
     *) exit 0 ;;
 esac
-[[ "${CONNECTION_ID:-}" == "$CON" ]] || exit 0
+ours "${CONNECTION_ID:-}" || exit 0
 
 if [[ "$ACTION" == up ]]; then
     # IP4_ADDRESS_0 is "10.42.0.1/24 0.0.0.0"
@@ -239,5 +250,6 @@ if [[ "$ACTION" == up ]]; then
     addr="${addr%% *}"
     up "$IFACE" "${addr%%/*}"
 else
-    down
+    # another hotspot may still run
+    apply
 fi

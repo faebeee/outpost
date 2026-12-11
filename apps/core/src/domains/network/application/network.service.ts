@@ -1,107 +1,80 @@
-import { Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ModulesService } from '../../../platform/modules/modules.service';
-import { MODULE_BINS, MODULE_DIRS } from '../../../platform/storage/module-dirs';
-import type { HotspotClient, HotspotState, NetworkStatus, WifiSetupRequest, WifiSetupState } from '../domain/network.dto';
-import { iwRunner } from '../infrastructure/sources';
-import { Network } from './network';
+import { MODULE_DIRS } from '../../../platform/storage/module-dirs';
+import type { NetworkInterfaceDetail, NetworkState, SetInterfaceRequest } from '../domain/network.dto';
+import { WifiStore } from '../infrastructure/wifi.store';
+import { checkSet, hotspotPassword, type HotspotWifi, networkState, runningHotspot, wifiInterface } from './wifi';
 
 /**
- * Domain "network" inside core (the module is chosen in install.sh, MODULES,
- * but has no container): 404 while it is not installed, like every module.
- * The Network itself is built on first use, so core leaves the data folder
- * alone on an outpost without the module.
+ * Domain "network" inside core (the module is chosen in install.sh, MODULES):
+ * the Pi's interfaces and each Wi-Fi interface's job (join a network or run
+ * a hotspot), through root's Wi-Fi helper (host/wifi). 404 while the module
+ * is not installed; the store is made on first use, so core leaves the data
+ * folder alone on an outpost without the module.
  */
 @Injectable()
-export class NetworkService implements OnApplicationBootstrap, OnApplicationShutdown {
+export class NetworkService {
   private readonly logger = new Logger('Network');
-  private net: Network | null = null;
+  private wifi: WifiStore | null = null;
 
   constructor(private readonly modules: ModulesService) {}
-
-  /** At start: blocked.macs is brought in line with the list (e.g. after a restore). */
-  onApplicationBootstrap(): void {
-    if (!this.modules.isInstalled('network')) return;
-    try {
-      this.network();
-    } catch (err) {
-      this.logger.warn(`data folder ${MODULE_DIRS.network}: ${(err as Error).message}`);
-    }
-  }
-
-  onApplicationShutdown(): void {
-    try {
-      this.net?.flush();
-    } catch {
-      /* best effort */
-    }
-  }
 
   installed(): boolean {
     return this.modules.isInstalled('network');
   }
 
-  /** The module's state, or 404 while it is not installed. */
-  network(): Network {
+  private store(): WifiStore {
     if (!this.installed()) {
       throw new NotFoundException({ statusCode: 404, message: 'Network is not installed: run ./install.sh.', module: 'network' });
     }
-    this.net ??= new Network({
-      dataDir: MODULE_DIRS.network,
-      iface: (process.env.NETWORK_IFACE ?? '').trim(),
-      leasesDir: MODULE_DIRS.leases,
-      ouiDir: MODULE_BINS.ouiDir,
-      arpPath: '/proc/net/arp',
-      iw: iwRunner(MODULE_BINS.iw),
-    });
-    return this.net;
+    this.wifi ??= new WifiStore(MODULE_DIRS.network);
+    return this.wifi;
   }
 
-  async status(): Promise<NetworkStatus> {
-    return this.network().status();
+  state(): NetworkState {
+    const store = this.store();
+    const report = store.report();
+    return networkState(report, store.requestState(report));
   }
 
-  async clients(clientIp?: string): Promise<HotspotClient[]> {
-    return this.network().clients(clientIp);
+  /** One Wi-Fi interface with its hotspot's password (admins: the whole module is theirs). */
+  detail(name: string): NetworkInterfaceDetail {
+    const state = this.state();
+    const found = wifiInterface(state, name);
+    return { interface: found, hotspotPassword: found.job === 'hotspot' ? hotspotPassword(this.store().secrets(), found.name) : null, state };
   }
 
-  async block(mac: string, note: string | undefined, clientIp?: string): Promise<HotspotClient> {
-    return this.network().block(mac, note, clientIp);
+  /** Sends NAME's new job to the helper. */
+  setInterface(name: string, body: SetInterfaceRequest): NetworkState {
+    const req = checkSet(name, body, this.state());
+    this.store().request(req);
+    this.logger.log(`${name}: ${body.job}${body.job !== 'off' && body.ssid ? ` '${body.ssid}'` : ''} requested`);
+    return this.state();
   }
 
-  async unblock(mac: string, clientIp?: string): Promise<HotspotClient> {
-    return this.network().unblock(mac, clientIp);
+  /** Asks the helper to look for networks nearby. */
+  scan(): NetworkState {
+    const state = this.state();
+    if (!state.helper) throw new ConflictException('The Wi-Fi helper is not installed on the Pi: ./manage.sh network install-helper.');
+    if (state.applying) throw new ConflictException('A change is being applied: try again in a moment.');
+    this.store().request({ ACTION: 'scan' });
+    return this.state();
   }
 
-  /** Removes a device from the history; its normalized MAC. */
-  forget(mac: string): string {
-    return this.network().forget(mac);
+  setCountry(country: string): NetworkState {
+    const state = this.state();
+    if (!state.helper) throw new ConflictException('The Wi-Fi helper is not installed on the Pi: ./manage.sh network install-helper.');
+    if (state.applying) throw new ConflictException('A change is being applied: try again in a moment.');
+    if (!/^[A-Z]{2}$/.test(country) || country === '00') throw new BadRequestException('The Wi-Fi country is two letters, e.g. CH.');
+    this.store().request({ ACTION: 'country', COUNTRY: country });
+    return this.state();
   }
 
-  async switchHotspot(on: boolean, iface?: string): Promise<HotspotState> {
-    const h = await this.network().switchHotspot(on, iface);
-    this.logger.log(`hotspot ${on ? 'on' : 'off'}${iface ? ` (${iface})` : ''} requested`);
-    return h;
-  }
-
-  wifiSetup(): WifiSetupState {
-    return this.network().wifiSetup();
-  }
-
-  applyWifiSetup(body: WifiSetupRequest): WifiSetupState {
-    const state = this.network().applyWifiSetup(body);
-    this.logger.log(`Wi-Fi setup requested: hotspot ${body.hotspotInterface || '(fallback only)'}, join ${body.joinInterface || '(none)'}`);
-    return state;
-  }
-
-  scanWifi(): WifiSetupState {
-    return this.network().scanWifi();
-  }
-
-  /** The hotspot's network name and password (host helper's report); null when not installed or not reported. */
-  hotspotWifi(): { ssid: string; password: string | null } | null {
+  /** The hotspot people join now (Connect's QR code); null when not installed or none runs. */
+  hotspotWifi(): HotspotWifi | null {
     if (!this.installed()) return null;
     try {
-      return this.network().hotspotWifi();
+      return runningHotspot(this.store().secrets(), this.state());
     } catch {
       return null;
     }

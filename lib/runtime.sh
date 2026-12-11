@@ -7,8 +7,7 @@
 # the modules (bin/: pmtiles, kiwix-serve, kiwix-manage), each downloaded
 # from tools.lock's pinned version and checked against its SHA-256; the
 # build stamp; on hosts without a systemd user manager the pid and log
-# file. iw and the IEEE vendor list (Network) come from the system's
-# packages. Core is run by lib/run-core.sh: through the systemd user unit
+# file. Core is run by lib/run-core.sh: through the systemd user unit
 # outpost.service (Restart=on-failure, hardened when the host allows it),
 # otherwise in the background with a pid file.
 #
@@ -209,27 +208,6 @@ runtime_install_all_tools() {
   runtime_install_pmtiles && runtime_install_kiwix
 }
 
-# runtime_host_packages - what Network needs from the system: iw and the IEEE
-# vendor list (Debian: ieee-data). Asks before installing; without them the
-# Network screen says what is missing.
-runtime_host_packages() {
-  is_installed network || return 0
-  [[ "$(runtime_os)" == linux ]] || return 0
-  local need=() pm
-  has_cmd iw || [[ -x /usr/sbin/iw || -x /sbin/iw ]] || need+=(iw)
-  [[ -d /usr/share/ieee-data ]] || need+=(ieee-data)
-  [[ ${#need[@]} -eq 0 ]] && return 0
-  pm="$(package_manager)"
-  if runtime_offline "installing ${need[*]}"; then
-    log_warn "Network needs ${need[*]}; the Network screen says what is missing."
-  elif [[ -n "$pm" ]] && ui_confirm "Network needs ${need[*]}. Install with $pm now (sudo)?" y; then
-    ui_run "Installing ${need[*]}" pkg_install "${need[@]}" || log_warn "Could not install ${need[*]}; the Network screen will say what is missing."
-  else
-    log_warn "Network needs ${need[*]} (e.g. sudo apt-get install ${need[*]})."
-  fi
-  return 0
-}
-
 # runtime_build_stamp - the commit and local changes the build is from.
 runtime_build_stamp() {
   local head changes
@@ -274,7 +252,6 @@ runtime_prepare() {
   runtime_supported || return 1
   ui_run "Getting Node.js $(lock_get NODE_VERSION)" runtime_install_node || return 1
   ui_run "Getting the modules' tools" runtime_install_tools || return 1
-  runtime_host_packages
   if ! runtime_build_current && runtime_prebuilt_source; then
     ui_run "Downloading Outpost $PREBUILT_VERSION, ready-made" runtime_fetch_prebuilt \
       || log_warn "The ready-made build could not be used (above): building here instead."

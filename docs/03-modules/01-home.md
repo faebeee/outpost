@@ -80,12 +80,6 @@ it: under-voltage, a disk 85 % full (red from 95 %), the CPU at 70 °C (red
 from 80 °C) and memory 90 % in use. These open the [System](05-system.md)
 screen. Modules that don't run are in the status bar instead.
 
-With the Network module, admins also see `The hotspot is open: anyone
-nearby can join it` (amber) while the Pi's hotspot has no password, as
-the Outpost OS image starts it. It opens the Wi-Fi card on the
-[Network](10-network.md#wi-fi-hotspot-or-wi-fi-network) screen, where
-you set one.
-
 ## System
 
 How healthy the outpost's computer is: one badge (`HEALTHY`, `WATCH` or

@@ -80,8 +80,7 @@ apps/translate/          # text translation on the Pi, served by core (domain tr
 packages/ui/             # @outpost/ui: Outpost design system (DESIGN.md)
 packages/api-client/     # @outpost/api-client: generated from core's OpenAPI
 packages/maps-shared/    # @outpost/maps-shared: map types and limits for the web app
-host/hotspot-pi/         # host-level utility, no container (see below)
-host/network-guard/      # host-level: enforces the network module's block list (root)
+host/wifi/               # host-level: the Network module's Wi-Fi helper, each interface's job + the rescue hotspot (nmcli, root)
 host/hotspot-name/       # host-level: <name>.local and the captive portal on the hotspot (avahi + dnsmasq + nft, root)
 host/usb-storage/        # host-level: automount a USB drive (fstab + udev)
 host/power-save/         # host-level: Bluetooth, unused services, LEDs, screen, disk spin-down (root)
@@ -122,8 +121,8 @@ data/                    # gitignored default home of every *_DIR
   `out/json/`, then `turbo run build` on `out/full/`. Keep the root
   `.dockerignore` excluding every data directory, `node_modules` and `dist`.
 
-Host-level utilities without a container (e.g. `host/hotspot-pi`, a systemd
-networking fallback) are documented on their own terms. One rule applies to
+Host-level utilities without a container (e.g. `host/wifi`, the Network
+module's Wi-Fi helper) are documented on their own terms. One rule applies to
 them too: **every installer has an uninstaller** that reverses it, following
 the "never silently delete user data" rules of `uninstall.sh`.
 
@@ -140,7 +139,8 @@ browser ──> core :8080 (http:// and https:// on the same port)
             └─ /svc/<module>/*   a module's raw files (maps: core itself;
                                  library: passed to kiwix-serve)
 core ──spawn──> kiwix-serve :8082 (Library, 127.0.0.1, KNOWLEDGE_PORT)
-core ──execFile──> pmtiles (map downloads) · kiwix-manage · iw (hotspot)
+core ──execFile──> pmtiles (map downloads) · kiwix-manage
+core ──NETWORK_DATA_DIR/wifi.request──> root's host/wifi (Network: nmcli)
 core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
 ```
 
@@ -173,7 +173,7 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   never hard-code a container path). A native program a module needs runs
   as core's child process on `MODULES_BIND_ADDRESS` (127.0.0.1), never
   exposed on its own (the Library's `kiwix-serve`), or is called with
-  `execFile`, never through a shell (`pmtiles`, `kiwix-manage`, `iw`);
+  `execFile`, never through a shell (`pmtiles`, `kiwix-manage`);
   core's image carries them, checksum-pinned (`apps/core/Dockerfile`,
   stage `tools`). The browser only ever talks to one origin: no CORS, no
   ports in links.
@@ -343,25 +343,24 @@ guide: `docs/03-modules/14-users.md`.
     reports for `./manage.sh network`) checks `SessionUser.local` and
     refuses every browser session, admins included, and stays out of the
     OpenAPI document (`@ApiExcludeEndpoint()`; `GET /api/network/cli/*`).
-    The hotspot switch (`POST /api/network/hotspot`: start, stop, on which
-    interface; the Network screen's Hotspot card and `./manage.sh network
-    hotspot`) and the Wi-Fi
-    settings (`/api/network/wifi-setup`: hotspot or a Wi-Fi network, the
-    interfaces, the country, the hotspot's password) are an admin's, like the whole Network module
-    (`"admin": true`): core only writes the request, root's
-    `outpost-network-hotspot.sh` checks every value again and puts the
-    previous settings back when the Wi-Fi can't be joined. Both are kept
-    at every boot (`HOTSPOT_MODE` in `/etc/hotspot-fallback.env`:
-    `always`, `fallback` or `off`); the helper refuses to stop the hotspot
-    while it is the Pi's only connection, and `off` still opens it at boot
-    when the Pi has no other one, so the Pi can't be locked out. They are not
-    part of the first setup (Home's first steps have no Wi-Fi step): while
-    the hotspot is open, Home's attention list shows admins
-    `network.hotspotOpen` (amber, linking to `/network`). The image's
-    hotspot starts open (`HOTSPOT_OPEN=yes` in `/etc/hotspot-fallback.env`,
-    with the Network module and no `HOTSPOT_PASSWORD` in `outpost.conf`),
-    so it is set up without a screen; while it is open (`hotspotOpen`) core
-    and the helper refuse a choice without a hotspot password;
+    Each Wi-Fi interface's job (`PUT /api/network/interfaces/:name`: join
+    a Wi-Fi, run a hotspot, or off; the Network screen's interface pages,
+    `/network/$iface`) and the Wi-Fi country (`PUT /api/network/country`)
+    are an admin's, like the whole Network module (`"admin": true`): core
+    only writes `wifi.request` (600) in `NETWORK_DATA_DIR`; root's
+    `outpost-wifi.sh` (`host/wifi`, a path unit) moves it out of that
+    folder before reading it (the folder is the account's: it never
+    follows a symlink there, and writes its reports with `set -C`, `chown
+    -h` and a rename), checks every value again and puts the interface back
+    as it was when the job fails or leaves the Pi without any connection.
+    A job is a NetworkManager profile (`outpost-wifi-<iface>`,
+    `outpost-hotspot-<iface>`), so it is kept at every boot; with no
+    connection a minute after a start the helper opens the rescue hotspot
+    (`outpost-rescue`, `/etc/outpost-wifi.env`), so the Pi can't be locked
+    out. They are not part of the first setup (Home's first steps have no
+    Wi-Fi step); the image's hotspot has a password from the start
+    (`HOTSPOT_PASSWORD` in `outpost.conf`, else a made-up one in
+    `outpost-setup.txt`);
   - a check followed by an `await` and then a write must check again after
     the `await` (`UsersStore.create`: the first-run setup and duplicate
     names), and a rate limit counts an attempt when it starts;
@@ -852,9 +851,9 @@ then sources `lib/common.sh` (and what else it needs).
   it, through `load_env`/`get_env`: **never `source` a config file** (`.env`,
   `/etc/*.env`). `load_env` reads `KEY=VALUE` lines literally; root's
   scripts parse their config with an allow-list of keys
-  (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
+  (`read_conf` in `image/files/outpost-firstboot`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `chat.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `storage/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `routes.json`, `console.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `storage/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `activity.json`, `journal.json`, `places.json`, `routes.json`, `console.json`, `ssh/`, `update-run/`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
   `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`,
   `TRANSLATE_DATA_DIR`).

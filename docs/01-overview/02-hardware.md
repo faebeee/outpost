@@ -71,9 +71,10 @@ your user to the device's group, usually `video`).
 ## Wi-Fi and hotspot
 
 Phones and laptops reach Outpost over the network the Pi is on: your
-home Wi-Fi, Ethernet, or a hotspot the Pi opens itself. When there is no
-known Wi-Fi around (outdoors, during an outage), the optional
-`host/hotspot-pi` utility makes the Pi open its own Wi-Fi hotspot at boot.
+home Wi-Fi, Ethernet, or a hotspot the Pi opens itself. With the Network
+module each Wi-Fi interface joins a Wi-Fi or runs a hotspot; a USB Wi-Fi
+stick adds a second interface, so the Pi can do both at once. When the Pi
+has no connection at all at a start, it opens a rescue hotspot.
 See [Network and hotspot](../02-installation/03-network-and-hotspot.md).
 
 ## See also

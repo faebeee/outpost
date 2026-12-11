@@ -1,88 +1,24 @@
-/* Network: layout only, tokens only (components from @outpost/ui). */
+/* The Network screen and its interface pages: layout only, tokens only (components from @outpost/ui). */
 
-.net {
-  gap: var(--space-5);
+.network .network-form {
+  display: flex;
+  max-width: 560px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
 }
 
-.net-section {
+.network .network-form .field {
+  align-self: stretch;
+}
+
+.network-iface .seg button {
+  flex: 1;
+}
+
+.network-nearby {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
-
-.net-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.net-section-head .h2 {
-  margin: 0;
-}
-
-.net-count {
-  color: var(--fg3);
-}
-
-.net-section > .help {
-  margin: 0;
-}
-
-.net-list > li {
-  background: var(--s1);
-}
-
-.net-list .row-main {
-  min-width: 0;
-}
-
-.net-vendor {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.net-list .row-chevron {
-  flex: none;
-  color: var(--fg3);
-  transition: transform 120ms;
-}
-
-.net-list .is-open .row-chevron {
-  transform: rotate(90deg);
-}
-
-.net-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-3) var(--space-4) calc(var(--space-3) + 40px + var(--space-3));
-  border-top: 1px solid var(--line);
-}
-
-.net-detail[hidden] {
-  display: none;
-}
-
-.net-actions {
-  gap: var(--space-3);
-}
-
-.net-buttons {
-  display: flex;
-  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-2);
-  align-items: flex-end;
-}
-
-.net-note {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-@media (max-width: 480px) {
-  .net-detail {
-    padding-left: var(--space-3);
-  }
 }

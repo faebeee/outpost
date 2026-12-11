@@ -23,7 +23,9 @@ folders (`MAPS_DATA_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`). The
 Library needs one program of its own, `kiwix-serve`: core runs it as a
 child process that listens only on `127.0.0.1` (the Pi itself), port
 `8082`, and forwards to it. Core's image carries every tool the modules
-need (`kiwix-serve`, `pmtiles` for map downloads, `iw` for the hotspot).
+need (`kiwix-serve`, `pmtiles` for map downloads). The Wi-Fi is changed by
+a small helper on the Pi that runs as root (`host/wifi`): core only writes
+what an admin chose.
 
 The other screens (Files, Board, Supplies, Notes, Missions, System, Logs,
 ...) are always there.
