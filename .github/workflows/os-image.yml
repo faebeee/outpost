@@ -74,7 +74,14 @@ jobs:
           # cosign (as the runner) writes its bundle next to the image
           sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/out"
           cd "$RUNNER_TEMP/out"
-          cosign sign-blob --yes --bundle "$IMAGE_NAME.img.xz.sigstore.json" "$IMAGE_NAME.img.xz"
+          # Sigstore's transparency log (Rekor) answers 500 now and then: try
+          # three times. A retry is harmless (a new, independent signature).
+          for try in 1 2 3; do
+            if cosign sign-blob --yes --bundle "$IMAGE_NAME.img.xz.sigstore.json" "$IMAGE_NAME.img.xz"; then break; fi
+            if [ "$try" = 3 ]; then exit 1; fi
+            echo "::warning::cosign failed (try $try of 3), again in $((try * 30)) s"
+            sleep $((try * 30))
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: outpost-os-${{ github.sha }}
