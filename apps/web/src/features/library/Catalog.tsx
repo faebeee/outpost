@@ -167,7 +167,7 @@ export function Catalog() {
 
   return (
     <>
-      <SyncStatus sync={sync} />
+      <SyncStatus sync={sync} canRetry />
 
       <StarterSet
         books={data.starter.map((k) => byKey.get(k)).filter((b): b is CatalogBook => !!b)}

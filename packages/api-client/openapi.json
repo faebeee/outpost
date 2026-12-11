@@ -3202,7 +3202,7 @@
             }
           }
         },
-        "summary": "Download missing selected books now (update: also newer versions). Runs in the background.",
+        "summary": "Download missing selected books now (update: also newer versions). Runs in the background. Admins only.",
         "tags": [
           "library"
         ]
@@ -3320,7 +3320,7 @@
             }
           }
         },
-        "summary": "Replace the selection: books no longer selected are deleted, newly\nselected ones download in the background (a running sync restarts).\nAnyone may add books; dropping one deletes it, so only an admin may.",
+        "summary": "Replace the selection: books no longer selected are deleted, newly\nselected ones download in the background (a running sync restarts).\nAdmins only (the Setup screen): the books are the outpost's, users read them.",
         "tags": [
           "library"
         ]

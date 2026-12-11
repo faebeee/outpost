@@ -24,6 +24,7 @@ import {
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl, assertCsrf } from '../../../platform/http/control-guard';
+import { AdminOnly } from '../../../platform/http/security.guard';
 import { DownloadService } from '../application/download.service';
 import { JobsService } from '../application/jobs.service';
 import { RegionSearchService } from '../application/region-search.service';
@@ -70,6 +71,7 @@ export class MapsController {
 
   /** Start the first-run setup (pmtiles, fonts, sprites, catalogue). */
   @Post('setup')
+  @AdminOnly()
   @HttpCode(202)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   setup(@Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
@@ -83,6 +85,7 @@ export class MapsController {
   }
 
   @Delete('regions/:name')
+  @AdminOnly()
   @HttpCode(204)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   async deleteRegion(
@@ -102,6 +105,7 @@ export class MapsController {
 
   /** Candidate boundaries for a new region (Geofabrik index, Nominatim). */
   @Get('places')
+  @AdminOnly()
   async places(@Query('q') q: string): Promise<PlacesResponse> {
     const query = (typeof q === 'string' ? q : '').trim();
     if (query.length < 2) throw new BadRequestException('search for at least two characters');
@@ -111,6 +115,7 @@ export class MapsController {
 
   /** Estimate a download; it waits in "awaiting-confirmation". */
   @Post('downloads')
+  @AdminOnly()
   @HttpCode(202)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   createDownload(
@@ -125,6 +130,7 @@ export class MapsController {
   }
 
   @Post('downloads/:id/confirm')
+  @AdminOnly()
   @HttpCode(200)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   confirmDownload(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
@@ -134,12 +140,14 @@ export class MapsController {
 
   /** Unfinished downloads (paused, failed, interrupted by a restart). */
   @Get('downloads')
+  @AdminOnly()
   async partialDownloads(): Promise<PartialDownloadsResponse> {
     return { downloads: await this.downloads.list() };
   }
 
   /** Go on with an unfinished download from where it stopped. */
   @Post('downloads/:name/resume')
+  @AdminOnly()
   @HttpCode(202)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   resumeDownload(@Param('name') name: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
@@ -149,6 +157,7 @@ export class MapsController {
 
   /** Delete an unfinished download and everything it fetched. */
   @Delete('downloads/:name')
+  @AdminOnly()
   @HttpCode(204)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   async discardDownload(@Param('name') name: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<void> {
@@ -168,6 +177,7 @@ export class MapsController {
 
   /** Pause a running download: what it fetched is kept for a resume. */
   @Post('jobs/:id/pause')
+  @AdminOnly()
   @HttpCode(200)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   pauseJob(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
@@ -180,6 +190,7 @@ export class MapsController {
    * cancelled download deletes what it fetched.
    */
   @Delete('jobs/:id')
+  @AdminOnly()
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   cancelJob(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
     assertCsrf(piMonitor);

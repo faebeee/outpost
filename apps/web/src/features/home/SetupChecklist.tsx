@@ -15,8 +15,8 @@ const STEP: Record<StepId, { icon: string; to: string; hash?: string }> = {
   accounts: { icon: "users", to: "/users" },
   storage: { icon: "storage", to: "/config", hash: "storage" },
   connect: { icon: "qr", to: "/connect" },
-  maps: { icon: "map", to: "/maps" },
-  library: { icon: "library", to: "/library/catalog" },
+  maps: { icon: "map", to: "/setup/maps" },
+  library: { icon: "library", to: "/setup/library" },
   supplies: { icon: "crate", to: "/supplies" },
   backup: { icon: "storage", to: "/backup" },
 };

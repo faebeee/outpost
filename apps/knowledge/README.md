@@ -6,7 +6,8 @@ survival, reference) that are useful to have *without* internet access,
 served over your LAN through core at `/library` (module label "Library").
 
 - **Nothing is downloaded at install.** Once Outpost runs, you choose the
-  books on the Library screen ("Choose books", `/library/catalog`): a
+  books in Setup > Library (`/setup/library`, admins only; core refuses
+  the selection and the sync to other accounts): a
   curated list plus any other Kiwix book by name. Only what you tick is
   downloaded; unticking an installed book deletes it
 - Everything runs in core (no container of its own): catalog lookup,
@@ -29,7 +30,7 @@ served over your LAN through core at `/library` (module label "Library").
   size and the free space). Core checks free space before each download
   and skips a ZIM that doesn't fit.
 
-Open `http://<pi-ip>:8080/library`, choose books and apply. Core
+Open `http://<pi-ip>:8080/setup/library` as an admin, choose books and apply. Core
 downloads them in the background and serves each one as soon as it is
 complete. After a restart it resumes unfinished downloads of the selection
 (`KNOWLEDGE_AUTO_SYNC`).
@@ -64,7 +65,8 @@ own home page is there too (no custom index).
 
 ## Choosing books
 
-"Choose books" (`/library/catalog`, `features/library/Catalog.tsx`) lists
+Setup > Library (`/setup/library`, `features/library/Catalog.tsx`; the old
+`/library/catalog` redirects there) lists
 the curated books by topic with their approximate size and state
 (installed, downloading, queued, not downloaded), the free space on the
 library disk, and a field to add any other book by its Kiwix name: the ZIM

@@ -17,6 +17,7 @@ export function Screen({
   module,
   title,
   actions,
+  back,
   context,
   bleed = false,
   children,
@@ -25,6 +26,8 @@ export function Screen({
   module: string;
   title: ReactNode;
   actions?: ReactNode;
+  /** before the title: a way back to the screen above (a Setup page: back to Setup) */
+  back?: ReactNode;
   /** the .context line under the header (e.g. map zoom and coordinates) */
   context?: ReactNode;
   /** full-bleed content (maps) instead of the padded grid */
@@ -42,6 +45,7 @@ export function Screen({
   return (
     <>
       <header className="header">
+        {back}
         <div className="header-title">
           <span className="label">{label}</span>
           <h1 className="h1">{title}</h1>

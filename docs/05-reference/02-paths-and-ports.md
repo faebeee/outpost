@@ -27,9 +27,10 @@ what the login screen needs (see [API](03-api.md#login-and-control-headers)).
 |---|---|---|---|
 | Home | `/` | | core |
 | Maps | `/maps` | `maps` | core (`MAPS_DATA_DIR`, `MAPS_ASSETS_DIR`, places in `CORE_DATA_DIR/places.json`, planned routes in `routes.json`) |
-| Library | `/library`, `/library/catalog`, `/library/read` | `knowledge` | core (`KNOWLEDGE_CONTENT_DIR`) and the `kiwix-serve` it runs |
+| Library | `/library`, `/library/read` (`/library/catalog` leads to `/setup/library`) | `knowledge` | core (`KNOWLEDGE_CONTENT_DIR`) and the `kiwix-serve` it runs |
 | Network | `/network` | `network` | core (`NETWORK_DATA_DIR`, `iw`, the DHCP leases) |
 | Translate | `/translate` | `translate` | core (`TRANSLATE_DATA_DIR`, the Bergamot engine in a worker thread) |
+| Setup | `/setup`, `/setup/maps`, `/setup/library`, `/setup/translate`, `/setup/assistant` | `setup` | the modules' domains (admins only) |
 | Assistant | `/assistant` | `assistant` | the host's Ollama (`ASSISTANT_OLLAMA_URL`); the chat over Socket.IO `/assistant` |
 | Files | `/files` | `files` | core (`FILES_DATA_DIR`) |
 | Board | `/board` | `board` | core (`CORE_DATA_DIR/board.json`) |

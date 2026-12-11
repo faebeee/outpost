@@ -24,6 +24,7 @@ import "./assistant.css";
 import { useT, type T } from "../../app/i18n";
 import { moduleMessages } from "../modules/messages";
 import { assistantMessages } from "./messages";
+import { setupMessages } from "../setup/messages";
 
 type AT = T<(typeof assistantMessages)["en"]>;
 
@@ -309,34 +310,93 @@ function Message({
 /** No model on the Pi yet: how an admin adds one. */
 function NoModels() {
   const t = useT(assistantMessages);
+  const ts = useT(setupMessages);
   const { isAdmin } = useMe();
   return (
     <div className="empty assistant-none">
       <Illustration name="generic" />
       <p className="empty-title">{t("noModels")}</p>
-      <p>{isAdmin ? t("addOne") : t("askAdmin")}</p>
-      <pre className="assistant-cmd">
-        <code>ollama pull qwen2.5:1.5b</code>
-      </pre>
-      <table className="table assistant-suggest">
-        <thead>
-          <tr>
-            <th>{t("model")}</th>
-            <th>{t("size")}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {SUGGESTED.map((s) => (
-            <tr key={s.name}>
-              <td className="data">{s.name}</td>
-              <td className="data">{bytes(s.size)}</td>
-              <td>{t(s.hint)}</td>
+      <p>{ts("noModelsUser")}</p>
+      {isAdmin && (
+        <Link to="/setup/assistant" className="btn btn-primary">
+          <Icon name="download" />
+          {ts("openSetup")}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** Setup > Assistant (admins, read only): Ollama's models, and how to add one on the Pi. */
+export function AssistantModelsSetup() {
+  const t = useT(assistantMessages);
+  const ts = useT(setupMessages);
+  const models = useAssistantModels({ query: { refetchInterval: 60_000 } });
+  const status = useAssistantStatus({ query: { refetchInterval: 30_000 } });
+  const list = models.data ?? [];
+  return (
+    <div className="assistant">
+      <p className="help">{ts("assistantReadOnly")}</p>
+      {models.error && (
+        <Banner tone="crit" title={t("noAnswer")}>
+          {models.error.message}
+        </Banner>
+      )}
+      {status.data && (
+        <p className="label">
+          {[t("models", { count: status.data.models }), status.data.loaded ? t("inMemory", { name: status.data.loaded }) : null, status.data.version ? `Ollama ${status.data.version}` : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
+      {list.length > 0 && (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>{t("model")}</th>
+                <th>{t("size")}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((m) => (
+                <tr key={m.name}>
+                  <td className="data">{m.name}</td>
+                  <td className="data">{bytes(m.size)}</td>
+                  <td>{[m.family, m.parameterSize, m.quantization].filter(Boolean).join(" · ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="empty assistant-none">
+        {list.length === 0 && <p className="empty-title">{t("noModels")}</p>}
+        <p>{t("addOne")}</p>
+        <pre className="assistant-cmd">
+          <code>ollama pull qwen2.5:1.5b</code>
+        </pre>
+        <table className="table assistant-suggest">
+          <thead>
+            <tr>
+              <th>{t("model")}</th>
+              <th>{t("size")}</th>
+              <th />
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="label">{t("piSpeed")}</p>
+          </thead>
+          <tbody>
+            {SUGGESTED.map((s) => (
+              <tr key={s.name}>
+                <td className="data">{s.name}</td>
+                <td className="data">{bytes(s.size)}</td>
+                <td>{t(s.hint)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="label">{t("piSpeed")}</p>
+      </div>
     </div>
   );
 }

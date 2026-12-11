@@ -4,7 +4,7 @@ import type { Request } from 'express';
 import { assertAdmin, assertCsrf } from './control-guard';
 
 const NO_CSRF = 'outpost:no-csrf';
-const ADMIN_ONLY = 'outpost:admin-only';
+export const ADMIN_ONLY = 'outpost:admin-only';
 
 /**
  * The routes of this handler or controller are called by other programs,

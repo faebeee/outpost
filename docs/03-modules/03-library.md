@@ -6,8 +6,8 @@ Wikipedia. They are Kiwix books (ZIM files). Once downloaded, you can read
 and search them with no internet. Open it with Library in the module nav
 (`/library`).
 
-Nothing is downloaded when you install Outpost. You choose the books
-yourself.
+Nothing is downloaded when you install Outpost. An admin chooses the
+books, in [Setup](24-setup.md) > Library; everyone reads them here.
 
 ## The library screen
 
@@ -18,14 +18,17 @@ The screen shows:
 - **Books**: every installed book with its language, number of articles,
   date and size. `TITLES ONLY` means the book has no full-text index, so
   search finds it by title only. Tap a book to read it.
-- The CHOOSE BOOKS button, to add or remove books.
+- For admins, CHOOSE BOOKS IN SETUP, which opens Setup > Library. While
+  books download, everyone sees the progress here.
 
 The context line shows the number of books, their total size and the date
 of the newest one.
 
 ## Choosing books
 
-Press CHOOSE BOOKS. At the top, the **starter set** banner ticks WikiMed,
+Books are chosen by admins, in Setup > Library (admin bar; the old address
+`/library/catalog` leads there). Other accounts can't add or delete books
+(core refuses it). At the top, the **starter set** banner ticks WikiMed,
 Military medicine, NHS Medicines A-Z and CD3WD (first aid, medicines and
 water, about 2.4 GB) in one go (TICK ALL); it goes away once the Pi keeps
 all four. Below it, ALL lists the curated books by topic and ON THIS BOX
@@ -43,8 +46,7 @@ stands:
 | `WILL DOWNLOAD` | You have just ticked it; downloads once you apply |
 | `WILL BE DELETED` | Installed, and you have unticked it |
 
-1. Tick the books you want. Untick an installed book to delete it (admins
-   only: for other accounts the books this box keeps can't be unticked).
+1. Tick the books you want. Untick an installed book to delete it.
    Each topic's heading counts the ticked books and their size.
 2. As soon as you change something, a bar at the bottom shows how many
    books will be downloaded and about how much, how many deleted, and how
@@ -105,7 +107,7 @@ medical books first.
 
 ## Updates and pruning
 
-In CHOOSE BOOKS, press CHECK FOR NEWER VERSIONS to download newer versions
+In Setup > Library, press CHECK FOR NEWER VERSIONS to download newer versions
 of your installed books. The Library switches to the newest version as soon
 as it is complete. The old file stays on disk until you prune it.
 

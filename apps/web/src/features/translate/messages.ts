@@ -24,8 +24,6 @@ export const translateMessages = defineMessages({
     loading: "Loading the languages",
     cantRead: "Can't read the languages",
     noLanguages: "No languages yet",
-    adminFirst: "Download the languages you need below; each takes 40 to 140 MB. After that, translations work without internet.",
-    askAdmin: "An admin downloads the languages on this screen first. After that, translations work without internet.",
     languages: "Languages",
     languagesHelp:
       "Each language translates to and from English; two other languages are translated through English. Downloads need internet once.",
@@ -82,8 +80,6 @@ export const translateMessages = defineMessages({
     loading: "Lade die Sprachen",
     cantRead: "Die Sprachen können nicht gelesen werden",
     noLanguages: "Noch keine Sprachen",
-    adminFirst: "Lade unten die Sprachen herunter, die du brauchst; jede braucht 40 bis 140 MB. Danach funktionieren Übersetzungen ohne Internet.",
-    askAdmin: "Zuerst lädt ein Admin auf diesem Bildschirm die Sprachen herunter. Danach funktionieren Übersetzungen ohne Internet.",
     languages: "Sprachen",
     languagesHelp:
       "Jede Sprache übersetzt von und nach Englisch; zwei andere Sprachen werden über Englisch übersetzt. Downloads brauchen einmal Internet.",
@@ -140,8 +136,6 @@ export const translateMessages = defineMessages({
     loading: "Chargement des langues",
     cantRead: "Impossible de lire les langues",
     noLanguages: "Pas encore de langues",
-    adminFirst: "Téléchargez ci-dessous les langues dont vous avez besoin ; chacune prend de 40 à 140 Mo. Ensuite, les traductions fonctionnent sans internet.",
-    askAdmin: "Un admin télécharge d'abord les langues sur cet écran. Ensuite, les traductions fonctionnent sans internet.",
     languages: "Langues",
     languagesHelp:
       "Chaque langue se traduit depuis et vers l'anglais ; deux autres langues sont traduites via l'anglais. Les téléchargements demandent internet une fois.",
@@ -198,8 +192,6 @@ export const translateMessages = defineMessages({
     loading: "Carico le lingue",
     cantRead: "Impossibile leggere le lingue",
     noLanguages: "Ancora nessuna lingua",
-    adminFirst: "Scarica qui sotto le lingue che ti servono; ognuna occupa da 40 a 140 MB. Dopo, le traduzioni funzionano senza internet.",
-    askAdmin: "Prima un admin scarica le lingue in questa schermata. Dopo, le traduzioni funzionano senza internet.",
     languages: "Lingue",
     languagesHelp:
       "Ogni lingua si traduce da e verso l'inglese; due altre lingue vengono tradotte tramite l'inglese. I download richiedono internet una volta.",

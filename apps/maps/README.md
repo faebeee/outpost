@@ -4,8 +4,10 @@ Self-hosted vector map tiles with a browser viewer. Download a region once, then
 pan and zoom with no internet connection.
 
 Part of outpost: installed with the root `./install.sh` (pick `maps`) and
-reached at `/maps` on `PORT` (8080). Add a region from the UI: setup, search,
-download and delete all happen in the browser. See the root README for
+reached at `/maps` on `PORT` (8080). Admins add regions in the browser, in
+Setup > Maps (`/setup/maps`, `apps/web/src/features/setup/SetupMaps.tsx`):
+setup, search, download and delete; core refuses them to other accounts
+(`@AdminOnly()`). `/maps` shows the regions and a running download to everyone. See the root README for
 install, start and uninstall.
 
 Maps is **served by core itself**: there is no maps container. This folder
@@ -85,7 +87,7 @@ Maps screen (`POST /api/maps/setup`) does the same on demand.
 
 ## Adding regions
 
-Open the panel (layers button on the map), press **ADD REGION** and search for
+In Setup > Maps, press **ADD REGION** and search for
 a city, state or country. Names resolve against the Geofabrik catalog first
 (exact administrative borders, 554 entries); anything it doesn't cover falls
 back to OpenStreetMap's Nominatim, so ambiguous names come back as a list:

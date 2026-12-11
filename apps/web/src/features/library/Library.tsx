@@ -8,6 +8,8 @@ import { SearchResults } from "./SearchResults";
 import { SyncStatus, syncBadge, useSync } from "./SyncStatus";
 import "./library.css";
 import { formatNumber, useT } from "../../app/i18n";
+import { useMe } from "../../app/auth";
+import { setupMessages } from "../setup/messages";
 import { libraryMessages } from "./messages";
 
 export type LibrarySearch = { q?: string; scope?: string; start?: number };
@@ -168,6 +170,9 @@ function BookList({
   badge: ReturnType<typeof syncBadge>;
 }) {
   const t = useT(libraryMessages);
+  const ts = useT(setupMessages);
+  // the books are chosen by admins, in Setup > Library
+  const { isAdmin } = useMe();
   return (
     <section className="lib-section" aria-labelledby="lib-books-title">
       <div className="lib-section-head">
@@ -181,10 +186,12 @@ function BookList({
             </Badge>
           )}
           <span className="label">{t("installedCount", { count: books.length })}</span>
-          <Link to="/library/catalog" className="btn btn-sm">
-            <Icon name="download" />
-            {t("chooseBooks")}
-          </Link>
+          {isAdmin && (
+            <Link to="/setup/library" className="btn btn-sm">
+              <Icon name="download" />
+              {ts("manageBooks")}
+            </Link>
+          )}
         </span>
       </div>
       {books.length ? (
@@ -218,11 +225,11 @@ function BookList({
         <div className="empty">
           <Icon name="library" />
           <h3 className="empty-title">{syncing ? t("downloadingFirst") : t("noBooksYet")}</h3>
-          <p>{syncing ? t("appearsSoon") : t("chooseHelp")}</p>
-          {!syncing && (
-            <Link to="/library/catalog" className="btn btn-primary">
+          <p>{syncing ? t("appearsSoon") : ts("noBooksUser")}</p>
+          {!syncing && isAdmin && (
+            <Link to="/setup/library" className="btn btn-primary">
               <Icon name="download" />
-              {t("chooseBooks")}
+              {ts("manageBooks")}
             </Link>
           )}
         </div>

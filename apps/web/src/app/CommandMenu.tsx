@@ -93,8 +93,9 @@ function useTargets(): Target[] {
     for (const m of installed) {
       out.push({ key: m.id, label: m.label, group: m.nav === "system" ? t("system") : t("module"), icon: m.icon, words: m.description, go: { to: m.path } });
     }
-    if (installed.some((m) => m.id === "library")) {
-      out.push({ key: "library-catalog", label: t("libraryCatalog"), group: t("library"), icon: "download", words: `${t("catalogWords")} books download add zim`, go: { to: "/library/catalog" } });
+    // the book catalog is an admin's, in Setup > Library
+    if (isAdmin && installed.some((m) => m.id === "knowledge")) {
+      out.push({ key: "library-catalog", label: t("libraryCatalog"), group: t("library"), icon: "download", words: `${t("catalogWords")} books download add zim`, go: { to: "/setup/library" } });
     }
     if (installed.some((m) => m.id === "info")) {
       for (const e of docs.data?.entries ?? []) {

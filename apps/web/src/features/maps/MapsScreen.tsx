@@ -1,43 +1,36 @@
 import {
-  getMapsPartialDownloadsQueryKey,
   getMapsRegionsQueryKey,
   getMapsStatusQueryKey,
-  mapsDeleteRegion,
-  useMapsPartialDownloads,
   useMapsRegions,
   useMapsStatus,
   type Job,
-  type PlaceCandidate,
   type Poi,
-  type Region,
   type RegionsResponse,
 } from "@outpost/api-client";
 import { coords, toast } from "@outpost/ui/outpost.js";
 import { bytes } from "../../app/format";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { getMissionsWaypointsQueryKey, useMissionsWaypoints } from "@outpost/api-client";
 import { useSocketEvent } from "../../app/realtime";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LngLatBounds, type Map as MapLibreMap } from "../../app/maplibre";
 import { Screen } from "../../app/Screen";
 import { useMe } from "../../app/auth";
-import { Banner, HoldButton, Icon, Illustration, useThemeMode } from "../../ui/outpost";
+import { Banner, Icon, Illustration, useThemeMode } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useFeatureOn, useModule } from "../modules/useModules";
-import { AddRegion, JobBadge } from "./AddRegion";
+import { JobBadge } from "./AddRegion";
 import { JobView } from "./JobView";
-import { formatBuild, isJobFinished, pmtilesUrl, toBbox, type Bbox } from "./lib";
+import { isJobFinished, toBbox, type Bbox } from "./lib";
 import { MapView, type Cursor, type Fix, type RegionFocus } from "./MapView";
-import { PartialDownloads } from "./PartialDownloads";
+import { RegionRow } from "./RegionRow";
+import { setupMessages } from "../setup/messages";
 import "./maps.css";
-import { formatNumber, useT, type T } from "../../app/i18n";
+import { formatNumber, useT } from "../../app/i18n";
 import { mapsMessages } from "./messages";
-
-type MT = T<(typeof mapsMessages)["en"]>;
 import { PoiDialog, type PoiDraft } from "./PoiDialog";
 import { HAZARDS, KIND_ICON, KIND_LABEL, kindOf } from "./placeKinds";
-import { SetupGate } from "./SetupGate";
 import { useJob } from "./useJob";
 import { usePois } from "./usePois";
 import { useRoutes } from "./useRoutes";
@@ -49,11 +42,12 @@ import { useConfirm } from "../../app/Dialog";
 /** Side panel next to the map from this width; a bottom sheet below it. */
 const WIDE = "(min-width: 720px)";
 
-type PanelView = "regions" | "places" | "routes" | "add";
+type PanelView = "regions" | "places" | "routes";
 
 /**
- * Offline maps: the downloaded regions on one map, saved places and the
- * add-region flow (search, detail level, estimate, confirm, progress).
+ * Offline maps: the downloaded regions on one map, saved places and
+ * planned routes. Regions are downloaded and deleted by admins in Setup >
+ * Maps (SetupMaps); here a running download only shows its progress.
  */
 const SHOW_MISSIONS_KEY = "outpost-maps-missions";
 function readShowMissions(): boolean {
@@ -67,12 +61,12 @@ function readShowMissions(): boolean {
 export function MapsScreen({ place, route }: { place?: string; route?: string } = {}) {
   const t = useT(mapsMessages);
   const tr = useT(routeMessages);
+  const ts = useT(setupMessages);
   const qc = useQueryClient();
   const theme = useThemeMode();
   const running = isRunning(useModule("maps"));
 
   const regionsQuery = useMapsRegions({ query: { enabled: running } });
-  const partialsQuery = useMapsPartialDownloads({ query: { enabled: running } });
   const statusQuery = useMapsStatus({ query: { enabled: running } });
   const regions = regionsQuery.data?.regions ?? null;
   const status = statusQuery.data ?? null;
@@ -82,10 +76,7 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
   const [fix, setFix] = useState<Fix | null>(null);
   const [view, setView] = useState<PanelView>("regions");
   const [panelOpen, setPanelOpen] = useState(() => window.matchMedia(WIDE).matches);
-  const [preview, setPreview] = useState<PlaceCandidate | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const { isAdmin } = useMe();
-  const [regionError, setRegionError] = useState<string | null>(null);
   // Every region renders at once, so the panel only frames one; it does not
   // select one. The timestamp lets the same row be clicked twice.
   const [regionFocus, setRegionFocus] = useState<RegionFocus | null>(null);
@@ -182,7 +173,6 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
     await Promise.all([
       qc.refetchQueries({ queryKey: getMapsRegionsQueryKey() }),
       qc.refetchQueries({ queryKey: getMapsStatusQueryKey() }),
-      qc.refetchQueries({ queryKey: getMapsPartialDownloadsQueryKey() }),
     ]);
     return qc.getQueryData<RegionsResponse>(getMapsRegionsQueryKey())?.regions ?? [];
   }, [qc]);
@@ -195,7 +185,6 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
           const added = next.find((r) => r.name === job.region?.name);
           if (added) setRegionFocus({ bbox: toBbox(added.bbox), at: Date.now() });
           setView("regions");
-          setPreview(null);
           toast(t("cachedToast", { label: job.region.label }));
         } else if (job.type === "import" && job.state === "done") {
           // a region copied from another outpost by sync
@@ -206,23 +195,11 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
     [refresh, t],
   );
 
-  const { job, track } = useJob(running, onJobFinished);
+  const { job } = useJob(running, onJobFinished);
 
   const downloading = !!job && (job.type === "download" || job.type === "import") && !isJobFinished(job);
   const totalBytes = regions?.reduce((sum, r) => sum + r.bytes, 0) ?? 0;
 
-
-  async function remove(region: Region) {
-    setPendingDelete(null);
-    setRegionError(null);
-    try {
-      await mapsDeleteRegion(region.name);
-      await refresh();
-      toast(t("deletedToast", { label: region.label }));
-    } catch (err) {
-      setRegionError((err as Error).message);
-    }
-  }
 
   // POIs are global, so the panel shows the ones inside the current viewport.
   const visiblePois = useMemo(() => {
@@ -265,11 +242,6 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
     void navigate({ to: "/maps", search: {}, replace: true });
   }, [place, pois.pois, navigate]);
 
-  const closeAdd = useCallback(() => {
-    setView("regions");
-    setPreview(null);
-  }, []);
-
   // ------------------------------------------------------------- body ---
 
   let body: ReactNode;
@@ -301,8 +273,20 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
       </div>
     );
   } else if (!status.ready) {
-    title = t("setup");
-    body = <SetupGate status={status} job={job} onJobStarted={track} />;
+    // the first-run setup is an admin's, in Setup > Maps
+    body = (
+      <div className="empty">
+        <Illustration name="maps" />
+        <p className="empty-title">{ts("mapsNotReadyTitle")}</p>
+        <p>{ts("mapsNotReadyUser")}</p>
+        {isAdmin && (
+          <Link to="/setup/maps" className="btn btn-primary">
+            <Icon name="download" />
+            {ts("openSetup")}
+          </Link>
+        )}
+      </div>
+    );
   } else {
     bleed = true;
     const showPanel = panelOpen || regions.length === 0;
@@ -313,14 +297,6 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
         <aside id="maps-panel" className="map-panel" aria-label={t("regionsAndPlaces")} hidden={!showPanel}>
           {routeDraft ? (
             <RouteEditor draft={routeDraft} onDraft={setRouteDraft} onSave={saveDraft} onCancel={() => void cancelDraft()} />
-          ) : panelView === "add" ? (
-            <AddRegion
-              job={job}
-              onJobStarted={track}
-              onJobDismissed={() => track(null)}
-              onPreview={setPreview}
-              onClose={closeAdd}
-            />
           ) : (
             <>
               <div className="map-panel-head is-tabs">
@@ -380,34 +356,15 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
                         <JobBadge job={job} />
                       </div>
                       <JobView job={job} />
-                      {job.type === "import" ? (
-                        <p className="help">{t("copiedBySync")}</p>
-                      ) : (
-                        <button type="button" className="btn btn-block" onClick={() => setView("add")}>
-                          {t("openDownload")}
-                        </button>
-                      )}
+                      <p className="help">{job.type === "import" ? t("copiedBySync") : ts("downloadRunning")}</p>
                     </div>
-                  )}
-
-                  <PartialDownloads
-                    downloads={partialsQuery.data?.downloads ?? []}
-                    busy={!!job && !isJobFinished(job)}
-                    onResumed={track}
-                    onChanged={() => void qc.refetchQueries({ queryKey: getMapsPartialDownloadsQueryKey() })}
-                  />
-
-                  {regionError && (
-                    <Banner tone="crit" title={t("cantDelete")}>
-                      {regionError}
-                    </Banner>
                   )}
 
                   {regions.length === 0 ? (
                     <div className="empty">
                       <Illustration name="maps" />
                       <p className="empty-title">{t("noRegions")}</p>
-                      <p>{t("noRegionsBody")}</p>
+                      <p>{ts("noRegionsUser")}</p>
                     </div>
                   ) : (
                     <>
@@ -418,11 +375,7 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
                             key={r.name}
                             t={t}
                             region={r}
-                            confirming={pendingDelete === r.name}
                             onFocus={() => setRegionFocus({ bbox: toBbox(r.bbox), at: Date.now() })}
-                            canDelete={isAdmin}
-                            onAskDelete={() => setPendingDelete(pendingDelete === r.name ? null : r.name)}
-                            onDelete={() => void remove(r)}
                           />
                         ))}
                       </ul>
@@ -502,12 +455,14 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
                 </div>
               )}
 
-              <div className="map-panel-actions">
+              <div className="map-panel-actions" hidden={panelView === "regions" && !isAdmin}>
                 {panelView === "regions" ? (
-                  <button type="button" className="btn btn-primary btn-block" onClick={() => setView("add")}>
-                    <Icon name="plus" />
-                    {downloading ? t("showDownload") : t("addRegion")}
-                  </button>
+                  isAdmin && (
+                    <Link to="/setup/maps" className="btn btn-block">
+                      <Icon name="download" />
+                      {ts("manageRegions")}
+                    </Link>
+                  )
                 ) : panelView === "routes" ? (
                   <button
                     type="button"
@@ -536,7 +491,6 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
         <MapView
           regions={regions}
           theme={theme}
-          preview={preview?.preview}
           regionFocus={regionFocus}
           onCursor={setCursor}
           onBounds={setBounds}
@@ -564,11 +518,7 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
 
   const context = bleed ? (
     <>
-      {preview ? (
-        <span>{t("preview", { label: preview.label })}</span>
-      ) : (
-        regions && <span>{regions.length ? t("regions", { count: regions.length }) : t("noRegionsShort")}</span>
-      )}
+      {regions && <span>{regions.length ? t("regions", { count: regions.length }) : t("noRegionsShort")}</span>}
       {fix && <span>GNSS ±{Math.round(fix.accuracy)} M</span>}
       {cursor && (
         <>
@@ -610,69 +560,5 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
         />
       )}
     </Screen>
-  );
-}
-
-function RegionRow({
-  t,
-  region: r,
-  confirming,
-  canDelete,
-  onFocus,
-  onAskDelete,
-  onDelete,
-}: {
-  t: MT;
-  region: Region;
-  confirming: boolean;
-  /** only an admin deletes a region (shared data) */
-  canDelete: boolean;
-  onFocus: () => void;
-  onAskDelete: () => void;
-  onDelete: () => void;
-}) {
-  return (
-    <li>
-      <div className="row-actions">
-        <button type="button" className="row" onClick={onFocus} aria-label={t("zoomTo", { label: r.label })}>
-          <span className="monogram" aria-hidden="true">
-            Z{r.maxzoom}
-          </span>
-          <span className="row-main">
-            <span className="row-title">{r.label}</span>
-            <span className="row-meta">
-              Z{r.minzoom}–{r.maxzoom} · {t("build", { build: formatBuild(r.build) })}
-            </span>
-          </span>
-          <span className="row-value">{bytes(r.bytes)}</span>
-        </button>
-        <a
-          className="btn btn-icon"
-          href={pmtilesUrl(r.name)}
-          download
-          title={t("exportFile", { name: r.name })}
-          aria-label={t("exportLabel", { label: r.label })}
-        >
-          <Icon name="download" />
-        </a>
-        <button
-          type="button"
-          className="btn btn-icon"
-          aria-label={t(confirming ? "keep" : "delete", { label: r.label })}
-          title={canDelete ? undefined : t("onlyAdmin")}
-          aria-expanded={confirming}
-          disabled={!canDelete}
-          onClick={onAskDelete}
-        >
-          <Icon name={confirming ? "close" : "trash"} />
-        </button>
-      </div>
-      {confirming && (
-        <div className="region-confirm">
-          <p className="help">{t("removes", { size: bytes(r.bytes) })}</p>
-          <HoldButton label={t("delete", { label: r.label })} onConfirm={onDelete} className="btn-block" />
-        </div>
-      )}
-    </li>
   );
 }

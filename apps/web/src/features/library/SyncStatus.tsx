@@ -81,7 +81,8 @@ export function useStartSync() {
   return { start, busy, error };
 }
 
-export function SyncStatus({ sync }: { sync: LibrarySync | undefined }) {
+/** `canRetry`: the retry button (admins: core refuses a sync to everyone else). */
+export function SyncStatus({ sync, canRetry = false }: { sync: LibrarySync | undefined; canRetry?: boolean }) {
   const t = useT(libraryMessages);
   const running = sync?.state === "running";
   const retry = useStartSync();
@@ -128,10 +129,12 @@ export function SyncStatus({ sync }: { sync: LibrarySync | undefined }) {
         tone="cau"
         title={sync.result === "problems" ? t("lastProblems") : t("lastInterrupted")}
         action={
-          <button type="button" className="btn" disabled={retry.busy} onClick={() => void retry.start()}>
-            <Icon name="refresh" />
-            {t("retry")}
-          </button>
+          canRetry ? (
+            <button type="button" className="btn" disabled={retry.busy} onClick={() => void retry.start()}>
+              <Icon name="refresh" />
+              {t("retry")}
+            </button>
+          ) : undefined
         }
       >
         {sync.message ?? ""}

@@ -27,7 +27,9 @@ update keeps your choice.
 
 ## Models
 
-The screen lists only the models that are in Ollama. They are managed with
+The screen lists only the models that are in Ollama. Admins see them in
+[Setup](24-setup.md) > Assistant too, with their size and kind, and the
+suggestions below: read only, since Ollama keeps them. They are managed with
 Ollama's own command on the Pi:
 
 | Command | What it does |

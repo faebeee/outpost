@@ -35,6 +35,11 @@ import { Route as InfoSplatRouteImport } from './routes/info.$'
 import { Route as LibraryIndexRouteImport } from './routes/library.index'
 import { Route as LibraryCatalogRouteImport } from './routes/library.catalog'
 import { Route as LibraryReadRouteImport } from './routes/library.read'
+import { Route as SetupIndexRouteImport } from './routes/setup.index'
+import { Route as SetupAssistantRouteImport } from './routes/setup.assistant'
+import { Route as SetupLibraryRouteImport } from './routes/setup.library'
+import { Route as SetupMapsRouteImport } from './routes/setup.maps'
+import { Route as SetupTranslateRouteImport } from './routes/setup.translate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -166,6 +171,31 @@ const LibraryReadRoute = LibraryReadRouteImport.update({
   path: '/library/read',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SetupIndexRoute = SetupIndexRouteImport.update({
+  id: '/setup/',
+  path: '/setup/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupAssistantRoute = SetupAssistantRouteImport.update({
+  id: '/setup/assistant',
+  path: '/setup/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupLibraryRoute = SetupLibraryRouteImport.update({
+  id: '/setup/library',
+  path: '/setup/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupMapsRoute = SetupMapsRouteImport.update({
+  id: '/setup/maps',
+  path: '/setup/maps',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupTranslateRoute = SetupTranslateRouteImport.update({
+  id: '/setup/translate',
+  path: '/setup/translate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -192,8 +222,13 @@ export interface FileRoutesByFullPath {
   '/info/$': typeof InfoSplatRoute
   '/library/catalog': typeof LibraryCatalogRoute
   '/library/read': typeof LibraryReadRoute
+  '/setup/assistant': typeof SetupAssistantRoute
+  '/setup/library': typeof SetupLibraryRoute
+  '/setup/maps': typeof SetupMapsRoute
+  '/setup/translate': typeof SetupTranslateRoute
   '/info/': typeof InfoIndexRoute
   '/library/': typeof LibraryIndexRoute
+  '/setup/': typeof SetupIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -220,8 +255,13 @@ export interface FileRoutesByTo {
   '/info/$': typeof InfoSplatRoute
   '/library/catalog': typeof LibraryCatalogRoute
   '/library/read': typeof LibraryReadRoute
+  '/setup/assistant': typeof SetupAssistantRoute
+  '/setup/library': typeof SetupLibraryRoute
+  '/setup/maps': typeof SetupMapsRoute
+  '/setup/translate': typeof SetupTranslateRoute
   '/info': typeof InfoIndexRoute
   '/library': typeof LibraryIndexRoute
+  '/setup': typeof SetupIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -249,8 +289,13 @@ export interface FileRoutesById {
   '/info/$': typeof InfoSplatRoute
   '/library/catalog': typeof LibraryCatalogRoute
   '/library/read': typeof LibraryReadRoute
+  '/setup/assistant': typeof SetupAssistantRoute
+  '/setup/library': typeof SetupLibraryRoute
+  '/setup/maps': typeof SetupMapsRoute
+  '/setup/translate': typeof SetupTranslateRoute
   '/info/': typeof InfoIndexRoute
   '/library/': typeof LibraryIndexRoute
+  '/setup/': typeof SetupIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -279,8 +324,13 @@ export interface FileRouteTypes {
     | '/info/$'
     | '/library/catalog'
     | '/library/read'
+    | '/setup/assistant'
+    | '/setup/library'
+    | '/setup/maps'
+    | '/setup/translate'
     | '/info/'
     | '/library/'
+    | '/setup/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -307,8 +357,13 @@ export interface FileRouteTypes {
     | '/info/$'
     | '/library/catalog'
     | '/library/read'
+    | '/setup/assistant'
+    | '/setup/library'
+    | '/setup/maps'
+    | '/setup/translate'
     | '/info'
     | '/library'
+    | '/setup'
   id:
     | '__root__'
     | '/'
@@ -335,8 +390,13 @@ export interface FileRouteTypes {
     | '/info/$'
     | '/library/catalog'
     | '/library/read'
+    | '/setup/assistant'
+    | '/setup/library'
+    | '/setup/maps'
+    | '/setup/translate'
     | '/info/'
     | '/library/'
+    | '/setup/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -364,8 +424,13 @@ export interface RootRouteChildren {
   InfoSplatRoute: typeof InfoSplatRoute
   LibraryCatalogRoute: typeof LibraryCatalogRoute
   LibraryReadRoute: typeof LibraryReadRoute
+  SetupAssistantRoute: typeof SetupAssistantRoute
+  SetupLibraryRoute: typeof SetupLibraryRoute
+  SetupMapsRoute: typeof SetupMapsRoute
+  SetupTranslateRoute: typeof SetupTranslateRoute
   InfoIndexRoute: typeof InfoIndexRoute
   LibraryIndexRoute: typeof LibraryIndexRoute
+  SetupIndexRoute: typeof SetupIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -552,6 +617,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryReadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/setup/': {
+      id: '/setup/'
+      path: '/setup'
+      fullPath: '/setup/'
+      preLoaderRoute: typeof SetupIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup/assistant': {
+      id: '/setup/assistant'
+      path: '/setup/assistant'
+      fullPath: '/setup/assistant'
+      preLoaderRoute: typeof SetupAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup/library': {
+      id: '/setup/library'
+      path: '/setup/library'
+      fullPath: '/setup/library'
+      preLoaderRoute: typeof SetupLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup/maps': {
+      id: '/setup/maps'
+      path: '/setup/maps'
+      fullPath: '/setup/maps'
+      preLoaderRoute: typeof SetupMapsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup/translate': {
+      id: '/setup/translate'
+      path: '/setup/translate'
+      fullPath: '/setup/translate'
+      preLoaderRoute: typeof SetupTranslateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -580,8 +680,13 @@ const rootRouteChildren: RootRouteChildren = {
   InfoSplatRoute: InfoSplatRoute,
   LibraryCatalogRoute: LibraryCatalogRoute,
   LibraryReadRoute: LibraryReadRoute,
+  SetupAssistantRoute: SetupAssistantRoute,
+  SetupLibraryRoute: SetupLibraryRoute,
+  SetupMapsRoute: SetupMapsRoute,
+  SetupTranslateRoute: SetupTranslateRoute,
   InfoIndexRoute: InfoIndexRoute,
   LibraryIndexRoute: LibraryIndexRoute,
+  SetupIndexRoute: SetupIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

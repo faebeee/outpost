@@ -49,8 +49,9 @@ export class LibraryController {
     return this.libraryFiles.syncView();
   }
 
-  /** Download missing selected books now (update: also newer versions). Runs in the background. */
+  /** Download missing selected books now (update: also newer versions). Runs in the background. Admins only. */
   @Post('sync')
+  @AdminOnly()
   @HttpCode(202)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   async startSync(@Body() body: StartSyncRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<LibrarySync> {
@@ -85,9 +86,10 @@ export class LibraryController {
   /**
    * Replace the selection: books no longer selected are deleted, newly
    * selected ones download in the background (a running sync restarts).
-   * Anyone may add books; dropping one deletes it, so only an admin may.
+   * Admins only (the Setup screen): the books are the outpost's, users read them.
    */
   @Put('selection')
+  @AdminOnly()
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   async select(
     @Body() body: SelectionRequest,

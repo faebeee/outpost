@@ -57,14 +57,13 @@ theme button. It opens a dialog with:
 ## Admins and users
 
 Users can do everything you need day to day: open and use the apps (Maps,
-Library, Network, Assistant, Files, Board, Supplies, Notes, Missions, Info), download
-map regions and books, save places, upload and rename files, post on the
+Library, Translate, Assistant, Files, Board, Supplies, Notes, Missions, Info), save places, upload and rename files, post on the
 Board, edit posts and mark them done, add and change supplies, write notes
 and plan missions (deleting a note or mission: their own).
 
 Only admins can open the screens of Outpost itself:
 [System](05-system.md), [Logs](06-logs.md), [Settings](08-settings.md), [Config](21-config.md), [Backup](22-backup.md),
-[Diagnostics](09-diagnostics.md), Users, [Sync](15-sync.md) and
+[Diagnostics](09-diagnostics.md), Users, [Sync](15-sync.md), [Setup](24-setup.md) and
 [Network](10-network.md) (the Pi's Wi-Fi and the devices on its hotspot). Admins reach them from the admin bar at the bottom of every
 screen (see [Modules](README.md#admin-bar)); a user has no admin bar, does
 not see them on the home page, and opening one by its address shows
@@ -76,9 +75,9 @@ Only admins can also do the control actions:
 - start and stop modules: START on the module gate, the containers card
   on [System](05-system.md), the features on [Config](21-config.md),
 - delete or replace shared files and folders on [Files](11-files.md),
-- delete map regions on [Maps](02-maps.md), and remove books from the
-  [Library](03-library.md) selection (adding books and downloading new
-  regions is open to everyone),
+- choose, download and delete the data of the modules on
+  [Setup](24-setup.md): map regions, library books and translation
+  languages (the module screens show them to everyone, without changes),
 - pin posts on the [Board](12-board.md), and edit or delete other
   people's posts,
 - delete other people's notes and missions, and switch their sharing with

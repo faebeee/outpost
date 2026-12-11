@@ -288,7 +288,7 @@ export const getLibraryStartSyncUrl = () => {
 }
 
 /**
- * @summary Download missing selected books now (update: also newer versions). Runs in the background.
+ * @summary Download missing selected books now (update: also newer versions). Runs in the background. Admins only.
  */
 export const libraryStartSync = async (startSyncRequest: StartSyncRequest, options?: Parameters<typeof apiFetch>[1]): Promise<LibrarySync> => {
 
@@ -339,7 +339,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LibraryStartSyncMutationError = ErrorType<unknown>
     export type LibraryStartSyncMutationVariables = {data: StartSyncRequest}
 
-    /** @summary Download missing selected books now (update: also newer versions). Runs in the background. */
+    /** @summary Download missing selected books now (update: also newer versions). Runs in the background. Admins only. */
 export const useLibraryStartSync = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof libraryStartSync>>, TError,LibraryStartSyncMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -632,7 +632,7 @@ export const getLibrarySelectUrl = () => {
 /**
  * @summary Replace the selection: books no longer selected are deleted, newly
 selected ones download in the background (a running sync restarts).
-Anyone may add books; dropping one deletes it, so only an admin may.
+Admins only (the Setup screen): the books are the outpost's, users read them.
  */
 export const librarySelect = async (selectionRequest: SelectionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<LibraryCatalog> => {
 
@@ -686,7 +686,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     /**
  * @summary Replace the selection: books no longer selected are deleted, newly
 selected ones download in the background (a running sync restarts).
-Anyone may add books; dropping one deletes it, so only an admin may.
+Admins only (the Setup screen): the books are the outpost's, users read them.
  */
 export const useLibrarySelect = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof librarySelect>>, TError,LibrarySelectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}

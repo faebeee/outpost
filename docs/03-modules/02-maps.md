@@ -1,14 +1,14 @@
 # Maps
 
-Maps shows vector maps that are stored on the Pi. You download a region
-(a city, a state or a country) once while you have internet. After that
-you can pan and zoom it with no internet at all. Open it with Maps in the
-module nav (`/maps`).
+Maps shows vector maps that are stored on the Pi. An admin downloads a
+region (a city, a state or a country) once while the Pi has internet, in
+[Setup](24-setup.md) > Maps. After that everyone can pan and zoom it with
+no internet at all. Open it with Maps in the module nav (`/maps`).
 
 ## One-time setup
 
-The first time you open Maps you may see `ONE-TIME SETUP` with a
-`NEEDS INTERNET` badge. Maps needs three things on disk before it can
+Until it is done, Maps says that maps are not set up yet. Admins find
+`ONE-TIME SETUP` with a `NEEDS INTERNET` badge in Setup > Maps. Maps needs three things on disk before it can
 download regions: the extraction tool, the map fonts and sprites, and the
 region catalog. Each shows `READY` or `TO DO`. The extraction tool comes
 with Outpost.
@@ -45,7 +45,12 @@ light map with Daylight and Paper, the dark map with every other theme
 
 ## Downloading a region
 
-1. Open the panel, stay on the REGIONS tab and press ADD REGION.
+Regions are downloaded by admins, in Setup > Maps (admin bar); other
+accounts can't (core refuses it). Setup > Maps shows the same map with the
+regions there, so you see what is covered. While a download runs, Maps
+shows its progress to everyone.
+
+1. In Setup > Maps press ADD REGION.
 2. Type a city, state or country (at least two letters), for example
    `Berlin`. Searching needs internet. Matching places appear as a list.
 3. Pick the right one. It is outlined on the map.
@@ -87,7 +92,7 @@ so a download never has to start from zero again:
 - **CANCEL AND DELETE** (hold to confirm) stops it and deletes what it
   downloaded. Starting the region again then downloads everything anew.
 
-Downloads that did not finish are listed on the Regions tab under
+Downloads that did not finish are listed in Setup > Maps under
 UNFINISHED DOWNLOADS, marked Paused, Failed or Interrupted (by a restart),
 with how much is downloaded. RESUME goes on with one; the trash button
 deletes it (hold to confirm). A resumed download always continues with the
@@ -109,10 +114,10 @@ size. Tap a row to zoom the map to that region.
 
 - **Export** (download icon): saves the region as a `.pmtiles` file, for
   example to use in QGIS or on another device.
-- **Delete** (bin icon): opens a confirmation that says how much space it
-  frees. Hold DELETE `<REGION>` for 3 seconds (or hold Space or Enter).
-  Release early to cancel. The area stops working offline. Saved places
-  are kept. Admins only: for other accounts the button is disabled.
+- **Delete** (bin icon, Setup > Maps only): opens a confirmation that says
+  how much space it frees. Hold DELETE `<REGION>` for 3 seconds (or hold
+  Space or Enter). Release early to cancel. The area stops working offline.
+  Saved places are kept.
 
 To update a region to newer map data, delete it and download it again.
 
@@ -251,7 +256,7 @@ moved and edited on the Missions screen, not here.
 ## Search
 
 Maps has no offline search for streets or addresses. The place search in
-ADD REGION finds areas to download and needs internet. To find something
+Setup > Maps > ADD REGION finds areas to download and needs internet. To find something
 on the map offline, save it as a place and use the PLACES tab.
 
 ## Offline behaviour

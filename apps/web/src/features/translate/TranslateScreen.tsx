@@ -9,6 +9,7 @@ import {
   type TranslateLanguages,
 } from "@outpost/api-client";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { useMe } from "../../app/auth";
 import { useConfirm } from "../../app/Dialog";
@@ -20,6 +21,7 @@ import { ModuleGate } from "../modules/ModuleGate";
 import { moduleMessages } from "../modules/messages";
 import { isRunning, useModule } from "../modules/useModules";
 import { translateMessages } from "./messages";
+import { setupMessages } from "../setup/messages";
 import "./translate.css";
 
 type TT = T<(typeof translateMessages)["en"]>;
@@ -47,7 +49,7 @@ function languageName(locale: Locale): (code: string) => string {
   };
 }
 
-/** Translate: text translation on the Pi (Bergamot), and the languages for admins. */
+/** Translate: text translation on the Pi (Bergamot). The languages are an admin's, in Setup > Translate (TranslateLanguagesSetup). */
 export function TranslateScreen() {
   const title = useT(moduleMessages)("label.translate");
   const t = useT(translateMessages);
@@ -65,6 +67,7 @@ export function TranslateScreen() {
 
 function Translate() {
   const t = useT(translateMessages);
+  const ts = useT(setupMessages);
   const { isAdmin } = useMe();
   const langs = useTranslateLanguages({
     query: {
@@ -97,10 +100,23 @@ function Translate() {
         <div className="empty">
           <Illustration name="generic" />
           <p className="empty-title">{t("noLanguages")}</p>
-          <p>{isAdmin ? t("adminFirst") : t("askAdmin")}</p>
+          <p>{ts("noLanguagesUser")}</p>
+          {isAdmin && (
+            <Link to="/setup/translate" className="btn btn-primary">
+              <Icon name="download" />
+              {ts("manageLanguages")}
+            </Link>
+          )}
         </div>
       )}
-      {isAdmin && <Languages data={data} />}
+      {usable && isAdmin && (
+        <div className="translate-actions">
+          <Link to="/setup/translate" className="btn btn-ghost btn-sm">
+            <Icon name="download" />
+            {ts("manageLanguages")}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
@@ -289,6 +305,34 @@ const STATE_BADGE: Record<TranslateLanguage["state"], "ok" | "info" | "cau" | "c
   failed: "crit",
   missing: "off",
 };
+
+/** Setup > Translate (admins): the languages, the engine's state, download and delete. */
+export function TranslateLanguagesSetup() {
+  const t = useT(translateMessages);
+  const langs = useTranslateLanguages({
+    query: {
+      refetchInterval: (q) => (q.state.data?.languages.some((l) => l.state === "downloading" || l.state === "queued") ? 2_000 : 60_000),
+    },
+  });
+  if (langs.error) {
+    return (
+      <Banner tone="crit" title={t("cantRead")}>
+        {langs.error.message}
+      </Banner>
+    );
+  }
+  if (!langs.data) return <p className="label">{t("loading")}…</p>;
+  return (
+    <div className="translate">
+      {!langs.data.engine && (
+        <Banner tone="crit" title={t("failed")}>
+          {t("noEngine")}
+        </Banner>
+      )}
+      <Languages data={langs.data} />
+    </div>
+  );
+}
 
 /** Admins: download and delete languages. */
 function Languages({ data }: { data: TranslateLanguages }) {

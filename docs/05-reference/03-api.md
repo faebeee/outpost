@@ -89,15 +89,15 @@ Socket.IO namespaces `/system`, `/logs` and `/sync`: every module whose manifest
 | Method | Path | What it does |
 |---|---|---|
 | `GET` | `maps/status` | What the first-run setup still has to do |
-| `POST` | `maps/setup` | Start the first-run setup (pmtiles, fonts, sprites, catalogue) |
+| `POST` | `maps/setup` | Start the first-run setup (pmtiles, fonts, sprites, catalogue). Admins only |
 | `GET` | `maps/regions` | The downloaded regions |
-| `DELETE` | `maps/regions/:name` | Delete a region |
-| `GET` | `maps/places?q=` | Candidate boundaries for a new region (Geofabrik index, Nominatim) |
-| `POST` | `maps/downloads` | Estimate a download; the job waits in `awaiting-confirmation` |
-| `POST` | `maps/downloads/:id/confirm` | Confirm a download |
+| `DELETE` | `maps/regions/:name` | Delete a region. Admins only |
+| `GET` | `maps/places?q=` | Candidate boundaries for a new region (Geofabrik index, Nominatim). Admins only |
+| `POST` | `maps/downloads` | Estimate a download; the job waits in `awaiting-confirmation`. Admins only, like every change of `maps/downloads` and `maps/jobs` |
+| `POST` | `maps/downloads/:id/confirm` | Confirm a download. Admins only |
 | `GET` | `maps/jobs` | Every job |
 | `GET` | `maps/jobs/:id` | One job |
-| `DELETE` | `maps/jobs/:id` | Cancel a running job, or decline one waiting for confirmation |
+| `DELETE` | `maps/jobs/:id` | Cancel a running job, or decline one waiting for confirmation. Admins only |
 | `GET` | `maps/pois?bbox=` | Saved places, optionally in a bounding box |
 | `POST` | `maps/pois` | Save a place |
 | `PATCH` | `maps/pois/:id` | Change a saved place |
@@ -110,9 +110,9 @@ Socket.IO namespaces `/system`, `/logs` and `/sync`: every module whose manifest
 |---|---|---|
 | `GET` | `library/books` | Every installed book, by title |
 | `GET` | `library/catalog` | The books on offer, which are selected and which are installed |
-| `PUT` | `library/selection` | Replace the selection: unselected books are deleted, new ones download in the background |
+| `PUT` | `library/selection` | Replace the selection: unselected books are deleted, new ones download in the background. Admins only |
 | `GET` | `library/sync` | Whether selected books are being downloaded, and how far |
-| `POST` | `library/sync` | Download missing selected books now (or newer versions); runs in the background |
+| `POST` | `library/sync` | Download missing selected books now (or newer versions); runs in the background. Admins only |
 | `GET` | `library/search?q=&bookId=&lang=&start=&pageLength=` | Full-text search in one book (`bookId`) or every book of one language (`lang`) |
 
 ## files

@@ -63,6 +63,7 @@ apps/files/              # the shared folder, served by core (domain files)
 apps/supplies/           # the supplies list, served by core (domain supplies)
 apps/board/              # the notice board, served by core (domain board)
 apps/backup/             # backup, restore, install package: a screen served by core, admins only (domain system)
+apps/setup/              # the data of the modules (map regions, books, languages, Assistant models): a screen served by core, admins only
 apps/config/             # the feature switches (Board, Chat, ...): a screen served by core, admins only
 apps/chat/               # chat between accounts: a room and private conversations (domain chat)
 apps/users/              # the accounts screen, served by core (domain users, admins only)
@@ -397,6 +398,16 @@ guide: `docs/03-modules/14-users.md`.
   subtree) needs the right to delete each of them. Shared data without an
   owner (files, map regions, library books) is deleted or replaced by
   admins only.
+- **The data of the modules** (map regions, library books, translation
+  languages: what a module downloads to work offline) is chosen,
+  downloaded, updated and deleted by admins only, on the Setup screen
+  (`/setup`, `apps/web/src/features/setup/`, one page per module). Its
+  changing routes are `@AdminOnly()` (`platform/http/data-admin-only.spec.ts`
+  lists them); reading it and a download's progress stay open to every
+  account. The module's own screen shows the data without anything that
+  changes it: an empty state says an admin adds it in Setup, with a link
+  for admins. A new module that downloads data gets a Setup page and a card
+  on the overview (`SetupScreen.tsx`).
 - **Checks on by default** (`platform/http/security.guard.ts`, a global
   guard): every state-changing call (not GET/HEAD/OPTIONS) needs the
   `X-Pi-Monitor: 1` header (CSRF), unless its controller is marked
@@ -529,7 +540,7 @@ small.
    - `admin`: optional, `true` makes the screen admins only and puts it in
      the admin bar (`AdminBar` in `apps/web/src/app/Nav.tsx`, shown to
      admins only) instead of the module nav (System, Logs,
-     Settings, Config, Diagnostics, Users): hidden from users' nav and tiles
+     Settings, Config, Diagnostics, Users, Setup): hidden from users' nav and tiles
      (`adminOnly` in `/api/modules`), its route wrapped in `<AdminOnly>`
      (`apps/web/src/app/AdminOnly.tsx`), and core refuses `/api/<id>/...`
      and the Socket.IO namespace `/<id>` to non-admins (`authMiddleware`,

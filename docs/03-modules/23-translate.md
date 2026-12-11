@@ -34,8 +34,8 @@ language.
 
 ## Languages
 
-Admins download the languages at the bottom of the screen; the Pi needs
-internet once for that. Each language takes 40 to 140 MB, most about
+Admins download the languages in [Setup](24-setup.md) > Translate (admin
+bar); the Pi needs internet once for that. Each language takes 40 to 140 MB, most about
 70 MB (both directions, to and from English). The list comes from Mozilla:
 the same models Firefox uses for its translations, 57 languages besides
 English, among them Arabic, Chinese (simplified and traditional), Dutch,
@@ -55,7 +55,8 @@ A language marked **One direction** can be translated only into English or
 only from it (a download was stopped half way): download it again.
 
 Every account can translate; only admins download and delete languages
-(the [activity log](14-users.md) notes who did).
+(the [activity log](14-users.md) notes who did). Until a language is
+downloaded, Translate says that an admin adds the languages in Setup.
 
 ## Where the models are
 

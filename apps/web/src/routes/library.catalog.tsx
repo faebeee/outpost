@@ -1,32 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Screen } from "../app/Screen";
-import { Catalog, CatalogContext } from "../features/library/Catalog";
-import { ModuleGate } from "../features/modules/ModuleGate";
-import { Icon } from "../ui/outpost";
-import { useT } from "../app/i18n";
-import { libraryMessages } from "../features/library/messages";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** The book catalog moved to Setup > Library (admins); old links and bookmarks land there. */
 export const Route = createFileRoute("/library/catalog")({
-  component: CatalogScreen,
+  beforeLoad: () => {
+    throw redirect({ to: "/setup/library" });
+  },
 });
-
-/** Library: choose which books to download (and which to delete). */
-function CatalogScreen() {
-  const t = useT(libraryMessages);
-  return (
-    <Screen
-      module="knowledge"
-      title={t("chooseBooks")}
-      context={<CatalogContext />}
-      actions={
-        <Link to="/library" className="btn btn-icon" aria-label={t("backToLibrary")} title={t("library")}>
-          <Icon name="back" />
-        </Link>
-      }
-    >
-      <ModuleGate id="knowledge">
-        <Catalog />
-      </ModuleGate>
-    </Screen>
-  );
-}

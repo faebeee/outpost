@@ -1,0 +1,13 @@
+{
+  "id": "setup",
+  "num": 21,
+  "label": "Setup",
+  "icon": "download",
+  "description": "The data of the modules: map regions, library books, translation languages and the Assistant's models. Admins only.",
+  "service": "core",
+  "path": "/setup/",
+  "dirs": [],
+  "optional": false,
+  "admin": true,
+  "nav": "system"
+}
