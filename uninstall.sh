@@ -78,6 +78,10 @@ app_uninstall_hook() {
 if [[ -f /etc/systemd/system/outpost-wifi.path ]]; then
   EXTRA_STEPS+=("leaves the Wi-Fi helper installed, so the Wi-Fi keeps working (remove it with: sudo host/wifi/uninstall-wifi.sh)")
 fi
+# what the Network module of older versions installed (host/hotspot-pi, host/network-guard)
+if [[ -f /etc/systemd/system/hotspot-fallback.service || -f /etc/systemd/system/outpost-network-guard.path ]]; then
+  EXTRA_STEPS+=("leaves the old Network helpers installed (remove them with: sudo host/wifi/uninstall-old-network.sh)")
+fi
 if [[ -f /etc/outpost-power-save.env ]]; then
   EXTRA_STEPS+=("leaves power saving installed (remove it with: sudo host/power-save/uninstall-power-save.sh)")
 fi

@@ -105,6 +105,7 @@ why.
 ```bash
 ./manage.sh network status                    # every interface and its job
 ./manage.sh network install-helper            # (re)install the Wi-Fi helper (sudo)
+./manage.sh network cleanup [--purge]         # remove what the old Network module left (sudo)
 ./manage.sh network hotspot-name              # open Outpost at outpost.local on a hotspot (sudo)
 ./manage.sh network portal [popup|quiet|off]  # the captive portal on a hotspot (sudo)
 ```

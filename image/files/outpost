@@ -10,7 +10,7 @@
 #   outpost update [--check]           ./update.sh (needs internet), then the host helpers
 #   outpost uninstall                  ./uninstall.sh
 #   outpost setup                      how to open Outpost (the first start's report)
-#   outpost network hotspot-name|portal|install-helper ...   as root
+#   outpost network hotspot-name|portal|install-helper|cleanup ...   as root
 set -euo pipefail
 
 OUTPOST_USER=outpost
@@ -75,6 +75,12 @@ case "$1" in
         dir="$(env_get NETWORK_DATA_DIR)"; [[ "$dir" == /* ]] || dir="$ROOT_DIR/${dir#./}"
         shift 2
         "$ROOT_DIR/host/wifi/install-wifi.sh" --data-dir "$dir" "$@"
+        ;;
+      cleanup)
+        dir="$(env_get NETWORK_DATA_DIR)"; [[ "$dir" == /* ]] || dir="$ROOT_DIR/${dir#./}"
+        core="$(env_get CORE_DATA_DIR)"; core="${core:-./data/core}"; [[ "$core" == /* ]] || core="$ROOT_DIR/${core#./}"
+        shift 2
+        "$ROOT_DIR/host/wifi/uninstall-old-network.sh" --data-dir "$dir" --core-dir "$core" "$@"
         ;;
       hotspot-name)
         port="$(env_get PORT)"

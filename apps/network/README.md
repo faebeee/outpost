@@ -73,6 +73,7 @@ reported or another change is being applied.
 ```bash
 ./manage.sh network status            # every interface and its job
 ./manage.sh network install-helper    # (re)install the Wi-Fi helper (sudo)
+./manage.sh network cleanup [--purge] # remove the old module's helpers and data (sudo)
 ./manage.sh network hotspot-name [NAME]
 ./manage.sh network portal [popup|quiet|off]
 ```

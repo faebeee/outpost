@@ -21,7 +21,7 @@ under **Unreleased**.
 
 ### Removed
 
-- Network's list of devices on the hotspot, their names, and blocking them (with `./manage.sh network clients|block|unblock` and the firewall table `inet outpost_network`). Blocks set before are lifted when the new helper is installed. Home's "The hotspot is open" alert is gone with the open hotspot.
+- Network's list of devices on the hotspot, their names, and blocking them (with `./manage.sh network clients|block|unblock` and the firewall table `inet outpost_network`). Blocks set before are lifted when the new helper is installed. Their data stays on disk until you run `./manage.sh network cleanup` (it asks first; `--purge` doesn't), which also removes the old helpers where the new one isn't installed. Home's "The hotspot is open" alert is gone with the open hotspot.
 - `./manage.sh network hotspot on|off` and `install-guard`: use the Network screen and `./manage.sh network install-helper`. `./install.sh --advanced` no longer asks about the hotspot.
 - The settings `NETWORK_IFACE` and `NETWORK_LEASES_PATH`; core's image no longer carries `iw` and `ieee-data`, and process mode no longer asks to install them.
 

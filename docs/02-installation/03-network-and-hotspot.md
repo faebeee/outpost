@@ -94,7 +94,18 @@ The first install takes over the settings of the helpers of older
 versions (`host/hotspot-pi`'s `/etc/hotspot-fallback.env`: the hotspot and
 the preferred Wi-Fi become profiles of this helper, the hotspot's name and
 password the rescue hotspot's) and removes them, with the firewall table
-of the old device blocking (`host/network-guard`).
+of the old device blocking (`host/network-guard`). The old module's data
+(the device list, the block list, the device names) stays until you clean
+it up:
+
+```sh
+./manage.sh network cleanup            # asks before deleting the old data
+./manage.sh network cleanup --purge    # without asking
+```
+
+It also removes the old helpers on a Pi where the new one is not
+installed, but keeps an old profile the Pi is connected through right now
+unless you confirm.
 
 ### The rescue hotspot
 

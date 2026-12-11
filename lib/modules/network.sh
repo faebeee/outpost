@@ -141,6 +141,8 @@ network_usage() {
   network status              every interface and its job, the rescue hotspot, the country
   network install-helper      (re)install the Wi-Fi helper (sudo); --rescue-ssid NAME and
                               --rescue-password PW change the rescue hotspot
+  network cleanup [--purge]   remove what the old Network module left (old helpers, profiles,
+                              device list and names; its data after a question; sudo)
   network hotspot-name [NAME] open Outpost at http://NAME.local on a hotspot (sudo; default outpost)
   network portal [popup|quiet|off]
                               the captive portal on a hotspot (sudo; no argument: show it)
@@ -170,6 +172,12 @@ network_manage() {
       shift
       load_env
       sudo "$ROOT_DIR/host/wifi/install-wifi.sh" --data-dir "${NETWORK_DATA_DIR:-./data/network}" "$@"
+      ;;
+    cleanup)
+      [[ -z "${2:-}" || "$2" == --purge ]] && [[ -z "${3:-}" ]] || return 2
+      load_env
+      sudo "$ROOT_DIR/host/wifi/uninstall-old-network.sh" --data-dir "${NETWORK_DATA_DIR:-./data/network}" \
+        --core-dir "${CORE_DATA_DIR:-./data/core}" ${2:+"$2"}
       ;;
     hotspot-name)
       if [[ -n "${2:-}" ]] && ! valid_hotspot_name "$2" >&2; then

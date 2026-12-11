@@ -173,59 +173,10 @@ migrate() {
     fi
 }
 
-# retire - host/hotspot-pi and host/network-guard, which this helper
-# replaces: their units, scripts and settings (the old hotspot settings kept
-# root-only in STATE_DIR), the block list's firewall table, their profiles
-retire() {
-    local unit f active=false
-    for unit in hotspot-fallback.service outpost-network-hotspot.path outpost-network-hotspot.service \
-        outpost-network-guard.path outpost-network-guard.service; do
-        if [[ -f "$UNIT_DIR/$unit" ]]; then
-            echo "Removing $unit (replaced by the Wi-Fi helper)"
-            systemctl disable --now "$unit" >/dev/null 2>&1 || true
-            rm -f "$UNIT_DIR/$unit"
-        fi
-    done
-    rm -rf "$UNIT_DIR/hotspot-fallback.service.d"
-    if command -v nft >/dev/null 2>&1 && nft list table inet outpost_network >/dev/null 2>&1; then
-        echo "Removing the firewall table inet outpost_network (blocking devices is gone)"
-        nft delete table inet outpost_network || true
-    fi
-    for f in /usr/local/bin/hotspot-fallback.sh /usr/local/bin/outpost-network-hotspot.sh \
-        /usr/local/bin/outpost-network-guard.sh /etc/outpost-network-guard.env; do
-        [[ -f "$f" ]] && { echo "Removing $f"; rm -f "$f"; }
-    done
-    if [[ -f /etc/hotspot-fallback.env ]]; then
-        echo "Moving /etc/hotspot-fallback.env to $STATE_DIR/hotspot-fallback.env.retired"
-        mv -f /etc/hotspot-fallback.env "$STATE_DIR/hotspot-fallback.env.retired"
-        chmod 600 "$STATE_DIR/hotspot-fallback.env.retired"
-    fi
-    rm -rf /var/lib/outpost-network
-    for f in enforcer.json hotspot.json hotspot-wifi.json hotspot.request wifi-setup.request blocked.macs; do
-        [[ -f "$DATA_DIR/$f" && ! -L "$DATA_DIR/$f" ]] && rm -f "$DATA_DIR/$f"
-    done
-    # the old profiles last: their replacements come up in their place
-    local names running
-    # captured first: `nmcli | grep -q` fails at random under pipefail
-    names="$(nmcli -t -f NAME connection show 2>/dev/null || true)"
-    running="$(nmcli -t -f NAME connection show --active 2>/dev/null || true)"
-    for f in pi-hotspot preferred-wifi; do
-        if grep -Fxq -- "$f" <<< "$names"; then
-            grep -Fxq -- "$f" <<< "$running" && active=true
-            echo "Removing the old profile $f"
-            nmcli connection delete "$f" >/dev/null 2>&1 || true
-        fi
-    done
-    if $active; then
-        names="$(nmcli -t -f NAME connection show 2>/dev/null || true)"
-        for f in $(grep -E '^outpost-(wifi|hotspot)-' <<< "$names" || true); do
-            nmcli --wait 30 connection up "$f" >/dev/null 2>&1 || echo "WARNING: $f did not come up yet (it retries by itself)." >&2
-        done
-    fi
-}
-
 migrate
-retire
+# the helpers this one replaces (their data stays: the script asks for it
+# when run by hand)
+"$SCRIPT_DIR/uninstall-old-network.sh" --from-installer --data-dir "$DATA_DIR"
 
 echo "Installing systemd units and the NetworkManager hook"
 install -m 644 "$SCRIPT_DIR/outpost-wifi.service" "$UNIT_DIR/outpost-wifi.service"

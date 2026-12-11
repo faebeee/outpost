@@ -70,3 +70,30 @@ journalctl -u outpost-wifi.service -u outpost-wifi-boot.service
 sudo host/wifi/uninstall-wifi.sh           # profiles and settings stay: the Wi-Fi keeps working
 sudo host/wifi/uninstall-wifi.sh --purge   # also the profiles and /etc/outpost-wifi.env (asks)
 ```
+
+## Cleaning up the old Network module
+
+`uninstall-old-network.sh` removes what the Network module of older
+versions left on the Pi (`./manage.sh network cleanup`, on the Outpost OS
+image `sudo outpost network cleanup`):
+
+- `host/hotspot-pi` and `host/network-guard`: their units, scripts and
+  settings, `/var/lib/outpost-network`, the firewall table
+  `inet outpost_network` (the device blocks), the profiles `pi-hotspot`
+  and `preferred-wifi`, and their files in the Network folder;
+- after a question (or with `--purge`) the old module's data, which
+  nothing reads any more: `seen.json` and `blocked.json` (Network folder),
+  `device-names.json` (core's folder) and
+  `/var/lib/outpost-wifi/hotspot-fallback.env.retired` (old Wi-Fi
+  passwords).
+
+An old profile that is the Pi's connection right now and that no profile
+of this helper replaces is kept unless you confirm (never with `--yes`):
+removing it could cut the Pi off. `install-wifi.sh` runs the script
+itself for the helpers (`--from-installer`: no questions, the data kept);
+run it by hand afterwards for the rest. Re-running it is harmless.
+
+```sh
+sudo host/wifi/uninstall-old-network.sh            # asks before the data
+sudo host/wifi/uninstall-old-network.sh --purge    # the data too
+```

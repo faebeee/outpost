@@ -61,8 +61,12 @@ The data directories it knows are `CORE_DATA_DIR`, `MAPS_DATA_DIR`,
   install updates from the web app (`outpost-update.path`/`.service`).
 - `podman.socket`. To stop it:
   `systemctl --user disable --now podman.socket`.
-- The Wi-Fi hotspot fallback. It has its own uninstaller, see
-  [Network and hotspot](../02-installation/03-network-and-hotspot.md#uninstall).
+- The Network module's Wi-Fi helper, so the Wi-Fi keeps working as it is
+  (`sudo host/wifi/uninstall-wifi.sh`, see
+  [Network and hotspot](../02-installation/03-network-and-hotspot.md#uninstall)),
+  and what older versions' Network module left (`sudo
+  host/wifi/uninstall-old-network.sh`: the old hotspot and blocking
+  helpers, their profiles and, after a question, their data).
 - The USB drive automount. It has its own uninstaller, see
   [Storage](../02-installation/02-storage.md#undo-the-automount).
 
