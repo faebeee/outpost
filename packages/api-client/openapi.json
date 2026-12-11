@@ -1126,6 +1126,68 @@
         ]
       }
     },
+    "/api/system/name": {
+      "get": {
+        "operationId": "outpostNameGet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutpostName"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The current name.",
+        "tags": [
+          "system"
+        ]
+      },
+      "put": {
+        "operationId": "outpostNameSet",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutpostName"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Renames this outpost.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/maps/status": {
       "get": {
         "operationId": "mapsStatus",
@@ -4840,6 +4902,10 @@
       "AuthState": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string",
+            "description": "this outpost's name (Config; the login screen shows it)"
+          },
           "setup": {
             "type": "boolean",
             "description": "no account exists yet: the web app asks for the admin account"
@@ -4856,6 +4922,7 @@
           }
         },
         "required": [
+          "name",
           "setup",
           "user"
         ]
@@ -6926,6 +6993,31 @@
           "restartsByItself",
           "restarting",
           "needsStart"
+        ]
+      },
+      "OutpostName": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "the name people gave it; the host name until then"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "RenameRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "PmtilesStatus": {

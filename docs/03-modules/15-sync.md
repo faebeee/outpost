@@ -7,6 +7,10 @@ hotspot or LAN) or with a USB drive (a bundle), without internet.
 
 The Sync screen (`/sync`) is for admins only.
 
+Other outposts show this one by its name: set it on
+[Config](21-config.md#name) (or with the edit button of **This device** on
+Sync). A paired device picks up a new name at its next sync.
+
 ## What can be shared
 
 | Data | How it is shared |

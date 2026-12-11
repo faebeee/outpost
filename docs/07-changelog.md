@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+
+- **A name for your outpost**: Config > Name (admins). The name shows on the login screen, as Home's title, in the browser tab, in the terminal app, and on other outposts in Sync, the list of outposts found on the network and on board posts that came from yours. It used to be settable only on the Sync screen; until you set one it stays the Pi's host name.
+
 ### Changed
 
 - **Network is rebuilt around the Pi's interfaces.** The screen lists every interface (Wi-Fi and cable; cables are shown only), and each Wi-Fi interface has its own page where an admin gives it one job: **join a Wi-Fi network** or **run a hotspot** (name and password). With two Wi-Fi interfaces (e.g. a USB stick) one runs the hotspot while the other joins your Wi-Fi. Jobs are kept across restarts; a change that fails or would leave the Pi without any connection is undone. When the Pi has no connection at all a minute after a start, it opens a **rescue hotspot**, so it can always be reached. The Wi-Fi country stays on the Network screen. The Admin > Network section of `./manage.sh tui` works the same way.

@@ -1,4 +1,4 @@
-import { ApiError, authLogin, authState, type Account, type ModuleStatus, useModulesList, useSystemVitals } from "@outpost/api-client";
+import { ApiError, authLogin, authState, type Account, type ModuleStatus, useAuthState, useModulesList, useSystemVitals } from "@outpost/api-client";
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Box, Text, useApp, useInput } from "ink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -98,11 +98,15 @@ function Login({ coreUrl, caFile, onLogin }: { coreUrl: string; caFile: string; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [setup, setSetup] = useState(false);
+  const [name, setName] = useState("");
 
   // core answers? and is there an account yet?
   useEffect(() => {
     authState()
-      .then((s) => setSetup(s.setup))
+      .then((s) => {
+        setSetup(s.setup);
+        setName(s.name);
+      })
       .catch((err) => setError(`Core does not answer at ${coreUrl}: ${connectError(err, caFile)}`));
   }, [coreUrl, caFile]);
 
@@ -131,7 +135,7 @@ function Login({ coreUrl, caFile, onLogin }: { coreUrl: string; caFile: string; 
   return (
     <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={2} paddingY={1} width={60}>
       <Text bold color="cyan">
-        OUTPOST
+        OUTPOST{name ? <Text color="white"> · {name}</Text> : null}
       </Text>
       <Text dimColor>{coreUrl}</Text>
       <Text> </Text>
@@ -206,6 +210,8 @@ function Main({ user, quit, coreUrl }: { user: Account; quit: () => Promise<void
   );
   const v = vitals.data;
   const Screen = current.Screen;
+  // this outpost's name (Config in the web app; Admin > Sync here)
+  const outpostName = useAuthState({ query: { staleTime: 60_000 } }).data?.name;
 
   return (
     <FrameContext.Provider value={frame}>
@@ -215,6 +221,7 @@ function Main({ user, quit, coreUrl }: { user: Account; quit: () => Promise<void
             <Text bold color="cyan">
               OUTPOST
             </Text>
+            {outpostName ? <Text bold> {outpostName}</Text> : null}
             <Text dimColor> {coreUrl.replace(/^https?:\/\//, "")}</Text>
           </Text>
           <Text>

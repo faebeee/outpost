@@ -33,6 +33,8 @@ import type {
   History,
   InstallPackageStatus,
   Liveness,
+  OutpostName,
+  RenameRequest,
   Snapshot,
   SshRequest,
   SshState,
@@ -1978,3 +1980,174 @@ export function useDriveState<TData = Awaited<ReturnType<typeof driveState>>, TE
 
 
 
+export const getOutpostNameGetUrl = () => {
+
+
+
+
+  return `/api/system/name`
+}
+
+/**
+ * @summary The current name.
+ */
+export const outpostNameGet = async ( options?: Parameters<typeof apiFetch>[1]): Promise<OutpostName> => {
+
+  return apiFetch<OutpostName>(getOutpostNameGetUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getOutpostNameGetQueryKey = () => {
+    return [
+    `/api/system/name`
+    ] as const;
+    }
+
+
+export const getOutpostNameGetQueryOptions = <TData = Awaited<ReturnType<typeof outpostNameGet>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof outpostNameGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOutpostNameGetQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof outpostNameGet>>> = ({ signal }) => outpostNameGet({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof outpostNameGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OutpostNameGetQueryResult = NonNullable<Awaited<ReturnType<typeof outpostNameGet>>>
+export type OutpostNameGetQueryError = ErrorType<unknown>
+
+
+/** @summary The current name. */
+export function useOutpostNameGet<TData = Awaited<ReturnType<typeof outpostNameGet>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof outpostNameGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof outpostNameGet>>,
+          TError,
+          Awaited<ReturnType<typeof outpostNameGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The current name. */
+export function useOutpostNameGet<TData = Awaited<ReturnType<typeof outpostNameGet>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof outpostNameGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof outpostNameGet>>,
+          TError,
+          Awaited<ReturnType<typeof outpostNameGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The current name. */
+export function useOutpostNameGet<TData = Awaited<ReturnType<typeof outpostNameGet>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof outpostNameGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The current name. */
+export function useOutpostNameGet<TData = Awaited<ReturnType<typeof outpostNameGet>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof outpostNameGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOutpostNameGetQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getOutpostNameSetUrl = () => {
+
+
+
+
+  return `/api/system/name`
+}
+
+/**
+ * @summary Renames this outpost.
+ */
+export const outpostNameSet = async (renameRequest: RenameRequest, options?: Parameters<typeof apiFetch>[1]): Promise<OutpostName> => {
+
+  return apiFetch<OutpostName>(getOutpostNameSetUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(renameRequest)
+  }
+);}
+
+
+
+
+
+export const getOutpostNameSetMutationKey = () => ['outpostNameSet'] as const;
+
+export const getOutpostNameSetMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof outpostNameSet>>, TError,OutpostNameSetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof outpostNameSet>>, TError,OutpostNameSetMutationVariables, TContext> => {
+
+const mutationKey = getOutpostNameSetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof outpostNameSet>>, OutpostNameSetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  outpostNameSet(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OutpostNameSetMutationResult = NonNullable<Awaited<ReturnType<typeof outpostNameSet>>>
+    export type OutpostNameSetMutationBody = RenameRequest
+    export type OutpostNameSetMutationError = ErrorType<unknown>
+    export type OutpostNameSetMutationVariables = {data: RenameRequest}
+
+    /** @summary Renames this outpost. */
+export const useOutpostNameSet = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof outpostNameSet>>, TError,OutpostNameSetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof outpostNameSet>>,
+        TError,
+        OutpostNameSetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOutpostNameSetMutationOptions(options), queryClient);
+    }

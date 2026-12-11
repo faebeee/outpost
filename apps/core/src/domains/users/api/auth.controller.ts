@@ -9,6 +9,7 @@ import { LoginBrake } from '../../../platform/auth/login-brake';
 import { DUMMY_HASH, verifyPassword } from '../../../platform/auth/password';
 import { SECURE_SESSION_COOKIE, SESSION_COOKIE, SESSION_DAYS, sessionTokens } from '../../../platform/auth/sessions.store';
 import { assertCsrf } from '../../../platform/http/control-guard';
+import { InstanceService } from '../../../platform/instance/instance.service';
 import { Account, AuthState, ChangePasswordRequest, LoginRequest, SetupRequest } from '../domain/users.dto';
 
 export function toAccount(u: SessionUser & { createdAt?: number }): Account {
@@ -29,6 +30,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly activity: ActivityStore,
+    private readonly instance: InstanceService,
   ) {}
 
   /** Whether the first-run setup is due, and who is logged in. */
@@ -36,7 +38,7 @@ export class AuthController {
   state(@Req() req: Request): AuthState {
     const user = this.auth.resolve(req.headers.cookie, undefined, req.socket.remoteAddress);
     const stored = user ? this.auth.users.byId(user.id) : undefined;
-    return { setup: this.auth.users.needsSetup, user: user ? toAccount({ ...user, createdAt: stored?.createdAt }) : null };
+    return { name: this.instance.name, setup: this.auth.users.needsSetup, user: user ? toAccount({ ...user, createdAt: stored?.createdAt }) : null };
   }
 
   /**
@@ -57,7 +59,7 @@ export class AuthController {
     const user = await this.auth.users.create(body.username, body.password, 'admin', true);
     await this.startSession(req, res, user.id);
     this.activity.record(req, 'users.create', `${user.username} (admin, first run)`, user);
-    return { setup: false, user: toAccount(user) };
+    return { name: this.instance.name, setup: false, user: toAccount(user) };
   }
 
   /** Log in; sets the session cookie. */
@@ -82,7 +84,7 @@ export class AuthController {
     this.brake.success(ip);
     await this.startSession(req, res, user.id);
     this.activity.record(req, 'auth.login', '', user);
-    return { setup: false, user: toAccount(user) };
+    return { name: this.instance.name, setup: false, user: toAccount(user) };
   }
 
   /** Log out: ends this session. */

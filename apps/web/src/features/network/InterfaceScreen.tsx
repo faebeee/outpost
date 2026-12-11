@@ -2,6 +2,7 @@ import { getNetworkInterfacesQueryKey, getNetworkInterfaceQueryKey, networkScan,
 import { toast } from "@outpost/ui/outpost.js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useOutpostName } from "../../app/auth";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useConfirm } from "../../app/Dialog";
 import { useT } from "../../app/i18n";
@@ -75,12 +76,23 @@ function Now({ i }: { i: NetworkInterface }) {
   );
 }
 
+/** A new hotspot is called like the outpost (a Wi-Fi name has at most 32 bytes). */
+function defaultSsid(name: string): string {
+  let out = "";
+  for (const ch of name) {
+    if (new TextEncoder().encode(out + ch).length > 32) break;
+    out += ch;
+  }
+  return out.trim() || "Outpost";
+}
+
 function JobForm({ s, i, hotspotPassword }: { s: NetworkState; i: NetworkInterface; hotspotPassword: string | null }) {
   const t = useT(networkMessages);
   const id = useId();
   const qc = useQueryClient();
   const [confirmEl, confirm] = useConfirm();
   const [job, setJob] = useState<Job>((i.job as Job | null) ?? "off");
+  const outpostName = useOutpostName();
   const [ssid, setSsid] = useState(i.ssid ?? "");
   const [password, setPassword] = useState(i.job === "hotspot" ? (hotspotPassword ?? "") : "");
   // a change on its way: told when the helper answered
@@ -89,7 +101,7 @@ function JobForm({ s, i, hotspotPassword }: { s: NetworkState; i: NetworkInterfa
   const pick = (j: Job) => {
     setJob(j);
     // a hotspot's name and password stay with it; switching starts the other one fresh
-    setSsid(j === i.job ? (i.ssid ?? "") : j === "hotspot" ? "Outpost" : "");
+    setSsid(j === i.job ? (i.ssid ?? "") : j === "hotspot" ? defaultSsid(outpostName) : "");
     setPassword(j === "hotspot" && i.job === "hotspot" ? (hotspotPassword ?? "") : "");
   };
 

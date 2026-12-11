@@ -84,15 +84,6 @@ export function SystemScreen() {
   };
 
 
-  useEffect(() => {
-    if (!s) return;
-    const prev = document.title;
-    document.title = `${s.system.hostname} · ${t("system")}`;
-    return () => {
-      document.title = prev;
-    };
-  }, [s?.system.hostname, t]);
-
   const points = range === "live" ? live : minutes;
   const chart = { points, range, intervalMs };
   const health = s ? healthOf(s, t) : { crit: [], cau: [], past: "" };

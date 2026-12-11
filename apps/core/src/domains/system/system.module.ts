@@ -3,6 +3,7 @@ import { BackupController } from './api/backup.controller';
 import { ConsoleController } from './api/console.controller';
 import { DriveController } from './api/drive.controller';
 import { PackageController } from './api/package.controller';
+import { OutpostNameController } from './api/outpost-name.controller';
 import { SshController } from './api/ssh.controller';
 import { StorageController } from './api/storage.controller';
 import { SystemController } from './api/system.controller';
@@ -21,7 +22,7 @@ import { SystemEvents } from './system.events';
 
 /** Domain "system": the Pi's health, power, storage, network and containers. */
 @Module({
-  controllers: [SystemController, PackageController, BackupController, ConsoleController, SshController, StorageController, DriveController],
+  controllers: [SystemController, PackageController, BackupController, ConsoleController, SshController, StorageController, DriveController, OutpostNameController],
   providers: [CollectorService, DriveService, HistoryService, InternetService, UpdateService, PackageService, BackupService, ConsoleStore, SshStore, StorageStore, UpdateRunStore, SystemEvents],
   exports: [CollectorService, InternetService, UpdateService, HistoryService, StorageStore],
 })

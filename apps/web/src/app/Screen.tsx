@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Banner, Icon, Illustration, ThemeToggle } from "../ui/outpost";
-import { AccountButton, useMe } from "./auth";
+import { AccountButton, useMe, useTabTitle } from "./auth";
 import { useModules } from "../features/modules/useModules";
 import { AdminBar, Nav } from "./Nav";
 import { CommandMenuButton } from "./CommandMenu";
@@ -42,6 +42,8 @@ export function Screen({
   // admin-only screens (System, Logs, Settings, Config, Backup, Diagnostics, Users): core
   // refuses their data to others anyway; say so instead of showing errors
   const blocked = !!entry?.adminOnly && !isAdmin;
+  // Home's title is the name itself
+  useTabTitle(module === "home" ? null : label);
   return (
     <>
       <header className="header">

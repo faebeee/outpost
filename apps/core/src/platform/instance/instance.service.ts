@@ -8,6 +8,11 @@ type Stored = { id: string; name: string };
 
 const NAME_MAX = 40;
 
+/** One line of text: control characters (newlines, tabs, ...) become spaces, runs of spaces one. */
+export function cleanName(name: string): string {
+  return name.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
+}
+
 /** A display name from the host name: "outpost-pi" -> "outpost-pi". */
 function defaultName(): string {
   const h = (process.env.HOSTNAME_DISPLAY || hostname() || 'outpost').split('.')[0];
@@ -31,7 +36,7 @@ export class InstanceService implements OnModuleInit {
   async onModuleInit(): Promise<void> {
     const raw = await this.file.load();
     if (typeof raw.id === 'string' && /^[0-9a-f-]{36}$/.test(raw.id)) {
-      this.data = { id: raw.id, name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, NAME_MAX) : defaultName() };
+      this.data = { id: raw.id, name: typeof raw.name === 'string' && cleanName(raw.name) ? cleanName(raw.name) : defaultName() };
     } else {
       await this.file.save(this.data);
       this.log.log(`New instance id ${this.data.id} (${this.data.name})`);
@@ -48,7 +53,7 @@ export class InstanceService implements OnModuleInit {
   }
 
   async rename(name: string): Promise<void> {
-    this.data = { ...this.data, name: name.trim().slice(0, NAME_MAX) || defaultName() };
+    this.data = { ...this.data, name: cleanName(name) || defaultName() };
     await this.file.save(this.data);
   }
 

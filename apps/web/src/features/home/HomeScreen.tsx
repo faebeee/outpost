@@ -8,7 +8,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { useMe } from "../../app/auth";
+import { useMe, useOutpostName } from "../../app/auth";
 import { ago } from "../../app/format";
 import { formatDate, formatNumber, useT } from "../../app/i18n";
 import { useSocketEvent } from "../../app/realtime";
@@ -48,6 +48,7 @@ export function HomeScreen() {
   const t = useT(homeMessages);
   const qc = useQueryClient();
   const { isAdmin } = useMe();
+  const outpostName = useOutpostName();
   const { data } = useModules();
   const dash = useDashboardGet({ query: { refetchInterval: 30_000 } });
   const refresh = () => void qc.invalidateQueries({ queryKey: getDashboardGetQueryKey() });
@@ -73,7 +74,7 @@ export function HomeScreen() {
     : [];
 
   return (
-    <Screen module="home" title={d?.name ?? "Outpost"}>
+    <Screen module="home" title={d?.name ?? outpostName}>
       {isAdmin && <UpdateBanner />}
       {dash.error && !d && (
         <Banner tone="crit" title={t("loadFailed")}>

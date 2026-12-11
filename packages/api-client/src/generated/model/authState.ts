@@ -8,6 +8,8 @@
 import type { Account } from './account';
 
 export interface AuthState {
+  /** this outpost's name (Config; the login screen shows it) */
+  name: string;
   /** no account exists yet: the web app asks for the admin account */
   setup: boolean;
   /**

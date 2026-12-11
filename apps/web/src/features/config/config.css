@@ -7,3 +7,18 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
+.name-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.name-form .field {
+  flex: 1 1 16rem;
+}
+
+.name-form .btn {
+  margin-top: calc(var(--space-4) + var(--space-1));
+}
