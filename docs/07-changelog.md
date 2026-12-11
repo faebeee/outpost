@@ -11,7 +11,8 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- **Sync shares Translate's languages**: turn on Translate in a paired device's sharing settings (all languages or the ones you choose), or export it in a bundle, and the other outpost gets them without internet. Each file is checked against its checksum like a download from Mozilla; newer models replace older ones, older ones are never taken. The receiving device shows them on its Translate screen as a download while they arrive. Both devices need this version.
 
 ## 0.21.1 (2026-12-11)
 

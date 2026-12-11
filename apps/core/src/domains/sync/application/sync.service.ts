@@ -13,7 +13,9 @@ import { cleanProfile, PeersStore, type StoredPeer } from '../infrastructure/pee
 import { AutoSyncService } from './auto-sync.service';
 import { DiscoveryService } from './discovery.service';
 import { PairingService } from './pairing.service';
-import { RunService } from './run.service';
+import { TranslateService, languageOf } from '../../translate/application/translate.service';
+import { entrySize } from '../../translate/infrastructure/catalog';
+import { languageLabel, RunService } from './run.service';
 
 const KIND_LABEL: Record<string, string> = { notice: 'Notices', need: 'Needs', offer: 'Offers', checkin: 'Check-ins' };
 
@@ -32,6 +34,7 @@ export class SyncService {
     private readonly peerStock: PeerStockStore,
     private readonly autoSync: AutoSyncService,
     private readonly discovery: DiscoveryService,
+    private readonly translate: TranslateService,
   ) {}
 
   view(p: StoredPeer): PeerView {
@@ -69,7 +72,7 @@ export class SyncService {
     return name;
   }
 
-  /** What this instance could send: board kinds, Files folders (two levels), regions, books. */
+  /** What this instance could send: board kinds, Files folders (two levels), regions, books, languages. */
   async local(): Promise<LocalItems> {
     const folders: LocalItems['folders'] = [];
     const visit = async (rel: string, depth: number) => {
@@ -89,7 +92,17 @@ export class SyncService {
           .catch(() => [])
       : [];
     const books = [...(await this.content.installed())].map(([key, b]) => ({ id: key, label: b.file.replace(/\.zim$/, ''), bytes: b.size }));
+    const languages = new Map<string, { id: string; label: string; bytes: number }>();
+    if (this.modules.isInstalled('translate')) {
+      for (const e of await this.translate.shared(null).catch(() => [])) {
+        const code = languageOf(e);
+        const l = languages.get(code) ?? { id: code, label: languageLabel(code), bytes: 0 };
+        l.bytes += entrySize(e);
+        languages.set(code, l);
+      }
+    }
     return {
+      languages: [...languages.values()].sort((a, b) => a.label.localeCompare(b.label)),
       kinds: POST_KINDS.map((k) => ({ id: k, label: KIND_LABEL[k] ?? k, bytes: null })),
       folders: folders.sort((a, b) => a.id.localeCompare(b.id)),
       regions,

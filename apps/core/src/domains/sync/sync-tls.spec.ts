@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -53,9 +54,12 @@ class Outpost {
         CORE_UPDATE_CHECK: 'false',
         SYNC_DISCOVERY: 'false',
         // Maps installed, for the places and routes that travel with it (no regions needed)
-        MODULES: 'maps',
+        MODULES: 'maps,translate',
         MAPS_PATH: join(this.dir, 'maps'),
         MAPS_ASSETS_PATH: join(this.dir, 'maps-assets'),
+        // Translate, for its languages (made up below; the catalog is never reached)
+        TRANSLATE_PATH: join(this.dir, 'translate'),
+        TRANSLATE_CATALOG_URL: 'https://127.0.0.1:1/catalog.json',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -101,6 +105,34 @@ class Outpost {
   caPem(): string {
     return readFileSync(join(this.dir, 'core', 'tls', 'ca.crt'), 'utf8');
   }
+}
+
+/** A made-up installed model (models/<pair>/): files of a few bytes and the entry.json the store reads. */
+function fakeModel(o: Outpost, pair: string): void {
+  const dir = join(o.dir, 'translate', 'models', pair);
+  mkdirSync(dir, { recursive: true });
+  const entry: Record<string, unknown> = { version: '1.0', config: { 'gemm-precision': 'int8shiftAll' } };
+  for (const [part, file] of [['model', 'model.bin'], ['lex', 'lex.bin'], ['vocab', 'vocab.spm']]) {
+    const body = Buffer.from(`${pair} ${part} `.repeat(50));
+    writeFileSync(join(dir, file), body);
+    entry[part] = { name: `https://example.invalid/${pair}/${file}`, size: body.length, expectedSha256Hash: createHash('sha256').update(body).digest('hex') };
+  }
+  writeFileSync(join(dir, 'entry.json'), JSON.stringify(entry));
+}
+
+const fileHash = (o: Outpost, pair: string, file: string) => createHash('sha256').update(readFileSync(join(o.dir, 'translate', 'models', pair, file))).digest('hex');
+
+type Languages = { languages: { code: string; state: string; toEnglish: boolean; fromEnglish: boolean }[] };
+const installedLanguages = async (o: Outpost) => (await o.api<Languages>('GET', '/api/translate/languages')).languages.filter((l) => l.state === 'installed').map((l) => l.code).sort();
+
+/** Waits for the run (export, import) to end; its state. */
+async function runEnd(o: Outpost): Promise<{ state: string; path: string | null; error: string | null; results?: unknown; log?: string[] }> {
+  for (let i = 0; i < 120; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    const run = (await o.api<{ run?: { state: string; path: string | null; error: string | null; results?: unknown; log?: string[] } | null }>('GET', '/api/sync/status')).run;
+    if (run && run.state !== 'running') return run;
+  }
+  throw new Error('the run did not finish');
 }
 
 type Status = { peers: { id: string; lastSync: { ok: boolean; summary: string; error: string | null } | null }[]; run?: { state?: string } | null };
@@ -165,6 +197,35 @@ describe('two outposts sync over pinned HTTPS', { timeout: 120_000 }, () => {
     const routeBack = await syncNow(a, peerB.id);
     assert.ok(routeBack.ok, routeBack.error ?? '');
     assert.equal((await a.api<{ routes: RouteView[] }>('GET', '/api/maps/routes')).routes[0].name, 'To the north well');
+
+    // Translate's languages: A shares German only, B takes it (each file checked) and not French
+    for (const pair of ['de_en', 'en_de', 'fr_en', 'en_fr']) fakeModel(a, pair);
+    const langs = (send: boolean, receive: boolean, items: string[] | null) => ({ profile: { ...both(true, true).profile, translate: { send, receive, items } } });
+    await a.api('PUT', `/api/sync/peers/${peerB.id}/profile`, langs(true, false, ['de']));
+    await b.api('PUT', `/api/sync/peers/${peerA.id}/profile`, langs(false, true, null));
+    const local = await a.api<{ languages: { id: string; label: string }[] }>('GET', '/api/sync/local');
+    assert.deepEqual(local.languages.map((l) => [l.id, l.label]), [['fr', 'French (fr)'], ['de', 'German (de)']]);
+    const preview = await b.api<{ datasets: { dataset: string; items: { name: string; action: string }[] }[] }>('GET', `/api/sync/peers/${peerA.id}/preview`);
+    assert.deepEqual(preview.datasets.find((d) => d.dataset === 'translate')?.items.map((i) => [i.name, i.action]), [['de', 'new']]);
+    const translated = await syncNow(b, peerA.id);
+    assert.ok(translated.ok, translated.error ?? '');
+    assert.deepEqual(await installedLanguages(b), ['de']);
+    for (const pair of ['de_en', 'en_de']) assert.equal(fileHash(b, pair, 'model.bin'), fileHash(a, pair, 'model.bin'));
+    // nothing new the second time
+    const again2 = await b.api<{ datasets: { dataset: string; items: unknown[] }[] }>('GET', `/api/sync/peers/${peerA.id}/preview`);
+    assert.equal(again2.datasets.find((d) => d.dataset === 'translate')?.items.length, 0);
+
+    // ... and French through a bundle (every language of A), German already there
+    await a.api('POST', '/api/sync/export', { datasets: ['translate'] });
+    const exported = await runEnd(a);
+    assert.equal(exported.state, 'done', exported.error ?? '');
+    cpSync(join(a.dir, 'files', exported.path!), join(b.dir, 'files', exported.path!), { recursive: true });
+    const bundle = await b.api<{ datasets: { dataset: string; items: { name: string }[] }[] }>('GET', `/api/sync/import/preview?path=${encodeURIComponent(exported.path!)}`);
+    assert.deepEqual(bundle.datasets.find((d) => d.dataset === 'translate')?.items.map((i) => i.name), ['fr']);
+    await b.api('POST', '/api/sync/import', { path: exported.path });
+    const imported = await runEnd(b);
+    assert.equal(imported.state, 'done', imported.error ?? '');
+    assert.deepEqual(await installedLanguages(b), ['de', 'fr']);
 
     // a board post the other way
     await b.api('POST', '/api/board/posts', { kind: 'need', title: 'Need batteries' });

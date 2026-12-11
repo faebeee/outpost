@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { entrySize, isPair, MAX_ENTRIES, parseCatalog, parseEntry, sameModel } from './catalog';
+import { entrySize, isPair, MAX_ENTRIES, parseCatalog, parseEntry, parseShared, parseSharedFileName, sameModel, toShared } from './catalog';
 
 const sha = 'a'.repeat(64);
 const f = (name: string, size = 10) => ({ name: `https://models.example/${name}`, size, expectedSha256Hash: sha });
@@ -108,4 +108,33 @@ test('the same model: every part has the same checksum', () => {
   const b = parseEntry('de_en', { model: { ...f('m'), expectedSha256Hash: 'c'.repeat(64) }, lex: f('l'), vocab: f('v') })!;
   assert.ok(sameModel(a, a));
   assert.ok(!sameModel(a, b));
+});
+
+test('shared models (sync): the same checks, the links this device made, no address from the sender', () => {
+  const e = parseEntry('de_en', { model: f('m.bin', 30), lex: f('l.bin', 20), vocab: f('v.spm', 10), version: '2.1', config: { 'gemm-precision': 'int8shiftAll' } })!;
+  const wire = toShared(e);
+  assert.equal(JSON.stringify(wire).includes('models.example'), false, 'no address travels');
+  const back = parseShared(JSON.parse(JSON.stringify(wire)), (name) => `https://peer.example/blob/translate/${name}`)!;
+  assert.ok(sameModel(back, e));
+  assert.equal(back.version, '2.1');
+  assert.deepEqual(back.config, e.config);
+  assert.equal(back.files.model!.url, 'https://peer.example/blob/translate/de_en.model');
+  assert.equal(entrySize(back), 60);
+
+  const bad = (over: Record<string, unknown>) => parseShared({ ...JSON.parse(JSON.stringify(wire)), ...over }, (n) => n);
+  assert.equal(bad({ pair: '../x_en' }), null);
+  assert.equal(bad({ pair: 'de_de' }), null);
+  assert.equal(bad({ files: { model: { size: 10, sha256: sha } } }), null, 'incomplete');
+  assert.equal(bad({ files: { ...wire.files, model: { size: 10, sha256: 'nope' } } }), null);
+  assert.equal(bad({ files: { ...wire.files, model: { size: 400 * 1024 ** 2, sha256: sha } } }), null, 'too large');
+  assert.equal(bad({ files: { ...wire.files, model: { size: -1, sha256: sha } } }), null);
+  assert.deepEqual(bad({ config: { 'gemm-precision': 'a b; rm', '../x': '1' } })!.config, {}, 'odd options dropped');
+  assert.equal(parseShared(null, (n) => n), null);
+  assert.equal(parseShared('de_en', (n) => n), null);
+});
+
+test('shared file names: a pair and a part, never a path', () => {
+  assert.deepEqual(parseSharedFileName('de_en.model'), { pair: 'de_en', part: 'model' });
+  assert.deepEqual(parseSharedFileName('zh-Hans_en.qualityModel'), { pair: 'zh-Hans_en', part: 'qualityModel' });
+  for (const n of ['de_en', 'de_en.exe', '../de_en.model', 'de_en/x.model', '.model', 'de_en.model/..', 'de_de.model']) assert.equal(parseSharedFileName(n), null, n);
 });

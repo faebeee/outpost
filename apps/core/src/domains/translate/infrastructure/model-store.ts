@@ -4,12 +4,19 @@ import { join } from 'node:path';
 import { MODULE_DIRS } from '../../../platform/storage/module-dirs';
 import { entryParts, isPair, MAX_FILE_BYTES, parseEntry, PART_FILES, type ModelEntry, type ModelFile, type ModelPart } from './catalog';
 
-/** What models/<pair>/entry.json holds: the registry entry, in the registry's own form (parsed again on every read). */
-function entryJson(e: ModelEntry): unknown {
+/** The address entry.json gives a model another outpost sent: its links expire (or are local), only the checksums matter. */
+const SHARED_URL = 'https://outpost.invalid/shared/';
+
+/**
+ * What models/<pair>/entry.json holds: the registry entry, in the registry's
+ * own form (parsed again on every read). SHARED: it came from another
+ * outpost, whose links are not kept.
+ */
+function entryJson(e: ModelEntry, shared = false): unknown {
   const files: Record<string, unknown> = {};
   for (const p of entryParts(e)) {
     const f = e.files[p]!;
-    files[p] = { name: f.url, size: f.size, expectedSha256Hash: f.sha256 };
+    files[p] = { name: shared ? `${SHARED_URL}${e.pair}/${p}` : f.url, size: f.size, expectedSha256Hash: f.sha256 };
   }
   return { ...files, config: e.config, ...(e.version ? { version: e.version } : {}) };
 }
@@ -29,6 +36,8 @@ export interface DownloadFileOptions {
   idleMs?: number;
   /** bytes of this file so far */
   onBytes?: (bytes: number) => void;
+  /** fetch() to use: another outpost's links need its pinned certificate (outpostFetch) */
+  fetch?: (url: string, init?: RequestInit) => Promise<Response>;
 }
 
 function stopped(): Error {
@@ -55,7 +64,7 @@ export async function downloadFile(f: ModelFile, dest: string, opts: DownloadFil
   try {
     let res: Response;
     try {
-      res = await fetch(f.url, { signal, redirect: 'follow' });
+      res = await (opts.fetch ?? fetch)(f.url, { signal, redirect: 'follow' });
     } catch (err) {
       if (opts.signal?.aborted) throw stopped();
       throw new Error(`Can't reach the model server: ${(err as Error & { cause?: Error }).cause?.message ?? (err as Error).message}`);
@@ -152,7 +161,7 @@ export class ModelStore {
   }
 
   /** Downloads every file of E and puts the model in place (replacing an older one). */
-  async install(e: ModelEntry, opts: { signal?: AbortSignal; onBytes?: (bytes: number) => void } = {}): Promise<void> {
+  async install(e: ModelEntry, opts: Pick<DownloadFileOptions, 'signal' | 'onBytes' | 'fetch'> & { shared?: boolean } = {}): Promise<void> {
     const partial = join(this.root, '.partial', e.pair);
     await rm(partial, { recursive: true, force: true });
     await mkdir(partial, { recursive: true });
@@ -160,10 +169,10 @@ export class ModelStore {
       let done = 0;
       for (const p of entryParts(e)) {
         const f = e.files[p]!;
-        await downloadFile(f, join(partial, PART_FILES[p]), { signal: opts.signal, onBytes: (b) => opts.onBytes?.(done + b) });
+        await downloadFile(f, join(partial, PART_FILES[p]), { signal: opts.signal, fetch: opts.fetch, onBytes: (b) => opts.onBytes?.(done + b) });
         done += f.size;
       }
-      await writeFile(join(partial, 'entry.json'), JSON.stringify(entryJson(e), null, 2) + '\n', { mode: 0o644 });
+      await writeFile(join(partial, 'entry.json'), JSON.stringify(entryJson(e, opts.shared), null, 2) + '\n', { mode: 0o644 });
       await mkdir(this.modelsDir, { recursive: true });
       const dest = this.dir(e.pair);
       const old = `${dest}.old-${Date.now()}`;
@@ -174,6 +183,11 @@ export class ModelStore {
       await rm(partial, { recursive: true, force: true }).catch(() => undefined);
       throw err;
     }
+  }
+
+  /** The file of PART of an installed model (to share it). */
+  filePath(pair: string, part: ModelPart): string {
+    return join(this.dir(pair), PART_FILES[part]);
   }
 
   async remove(pair: string): Promise<void> {

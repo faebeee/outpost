@@ -151,7 +151,7 @@ function parseRegistry(doc: Record<string, unknown>): ModelEntry[] {
   return out;
 }
 
-function compareVersions(a: string, b: string): number {
+export function compareVersions(a: string, b: string): number {
   const x = a.split('.').map(Number);
   const y = b.split('.').map(Number);
   for (let i = 0; i < Math.max(x.length, y.length); i++) {
@@ -249,4 +249,57 @@ export function entrySize(e: ModelEntry): number {
 export function sameModel(a: ModelEntry, b: ModelEntry): boolean {
   const pa = entryParts(a);
   return pa.length === entryParts(b).length && pa.every((p) => a.files[p]!.sha256 === b.files[p]?.sha256);
+}
+
+/**
+ * A model as one outpost shares it with another (sync, bundles): each file's
+ * size and SHA-256, no address (the receiver makes its own link to the
+ * sender), the version and the engine's options.
+ */
+export interface SharedModel {
+  pair: string;
+  version: string | null;
+  files: Partial<Record<ModelPart, { size: number; sha256: string }>>;
+  config: Record<string, string>;
+}
+
+export function toShared(e: ModelEntry): SharedModel {
+  const files: SharedModel['files'] = {};
+  for (const p of entryParts(e)) files[p] = { size: e.files[p]!.size, sha256: e.files[p]!.sha256 };
+  return { pair: e.pair, version: e.version, files, config: { ...e.config } };
+}
+
+/** "de_en.model": the name of one file of a shared model in links and bundles. */
+export const sharedFileName = (pair: string, part: ModelPart) => `${pair}.${part}`;
+
+/** The pair and part of a shared file's name, or null when it isn't one. */
+export function parseSharedFileName(name: string): { pair: string; part: ModelPart } | null {
+  const i = name.lastIndexOf('.');
+  if (i <= 0) return null;
+  const pair = name.slice(0, i);
+  const part = name.slice(i + 1) as ModelPart;
+  return isPair(pair) && MODEL_PARTS.includes(part) ? { pair, part } : null;
+}
+
+/**
+ * A model another outpost sent (untrusted: the same checks as the catalog's
+ * entries), with each file at URL_OF(name), this device's link to it. Null
+ * when it isn't usable.
+ */
+export function parseShared(value: unknown, urlOf: (name: string) => string): ModelEntry | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Partial<SharedModel>;
+  if (typeof v.pair !== 'string' || !isPair(v.pair) || !v.files || typeof v.files !== 'object') return null;
+  // in the registry's form, so parseEntry checks sizes, checksums, version and options
+  const raw: Record<string, unknown> = { config: v.config, version: v.version ?? undefined };
+  for (const part of MODEL_PARTS) {
+    const f = (v.files as Record<string, { size?: unknown; sha256?: unknown } | undefined>)[part];
+    if (f === undefined || f === null) continue;
+    if (typeof f !== 'object') return null;
+    raw[part] = { name: 'https://outpost.invalid/', size: f.size, expectedSha256Hash: f.sha256 };
+  }
+  const e = parseEntry(v.pair, raw);
+  if (!e) return null;
+  for (const p of entryParts(e)) e.files[p] = { ...e.files[p]!, url: urlOf(sharedFileName(e.pair, p)) };
+  return e;
 }

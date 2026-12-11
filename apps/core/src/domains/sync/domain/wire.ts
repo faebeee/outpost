@@ -4,6 +4,7 @@
 import type { PoiChanges, RouteChanges } from '../../maps/domain/maps.model';
 import type { Region } from '../../maps/domain/maps.dto';
 import type { SuppliesSettings, SuppliesStatus, SupplyItem } from '../../supplies/domain/supplies.dto';
+import type { SharedModel } from '../../translate/infrastructure/catalog';
 import type { Dataset } from './sync.dto';
 
 export const WIRE_VERSION = 1;
@@ -20,6 +21,8 @@ export type Offered = {
 export type FileEntryWire = { path: string; size: number; mtime: number; sha256: string };
 export type BookWire = { key: string; file: string; bytes: number };
 export type RegionWire = Region;
+/** One direction of a Translate language: its files' sizes and SHA-256 (no addresses), version and options. */
+export type ModelWire = SharedModel;
 /** The places people added on the map (POIs) changed since a seq; they travel with the maps dataset. */
 export type PoiChangesWire = PoiChanges;
 /** Planned routes changed since a seq; they travel with the maps dataset too (peers that offer the 'routes' feature). */
@@ -43,6 +46,8 @@ export type BundleManifest = {
   files: FileEntryWire[];
   regions: RegionWire[];
   books: BookWire[];
+  /** Translate's models (blobs/translate/<pair>.<part>); missing in bundles from before languages were shared */
+  models: ModelWire[];
   /** sha256 of each file in records/ (board, supplies, pois, routes, notes, missions) */
   records: Partial<Record<'board' | 'supplies' | 'pois' | 'routes' | 'notes' | 'missions', string>>;
 };

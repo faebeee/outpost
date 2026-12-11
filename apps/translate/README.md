@@ -66,6 +66,16 @@ apps/core/src/domains/translate/
   through English).
 - Text is split into lines; blank lines are kept, each other line is one
   input of the batch.
+- **Sync** (dataset `translate`, items: language codes): the sender lists
+  its installed models as `SharedModel` (`catalog.ts`: per file its size and
+  SHA-256, the version and options, no address) on `GET
+  /api/sync/peer/models`, and serves each file at the signed link
+  `peer/blob/translate/<pair>.<part>` (a bundle: `blobs/translate/`). The
+  receiver checks every value with `parseShared` (the catalog's checks),
+  takes only models it lacks or that are newer, and installs them with
+  `TranslateService.receive`: the same queue and the same size and checksum
+  checks as a download from Mozilla, fetched with `outpostFetch` (the peer's
+  pinned certificate). `entry.json` of a received model keeps no link.
 
 ## API
 

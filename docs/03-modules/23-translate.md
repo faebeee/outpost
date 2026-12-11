@@ -54,6 +54,11 @@ language** narrows the list.
 A language marked **One direction** can be translated only into English or
 only from it (a download was stopped half way): download it again.
 
+An outpost without internet can get its languages from another outpost
+instead: pair the two in [Sync](15-sync.md) and turn on **Translate** in the
+sharing settings (all languages, or the ones you choose), or carry them
+over in a bundle on a USB drive.
+
 Every account can translate; only admins download and delete languages
 (the [activity log](14-users.md) notes who did). Until a language is
 downloaded, Translate says that an admin adds the languages in Setup.
@@ -63,7 +68,7 @@ downloaded, Translate says that an admin adds the languages in Setup.
 In `TRANSLATE_DATA_DIR` (`./data/translate`): `models/<pair>/` per
 direction (`de_en` is German to English), `catalog.json` (the last catalog
 read). They are not part of a [backup](../04-operations/03-backup-and-restore.md):
-download them again on a new device.
+download them again on a new device, or get them through [Sync](15-sync.md).
 
 ## Settings
 

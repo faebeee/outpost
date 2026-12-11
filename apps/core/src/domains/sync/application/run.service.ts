@@ -25,8 +25,12 @@ import { RoutesStore } from '../../maps/infrastructure/routes.store';
 import { RegistryService } from '../../maps/infrastructure/registry.service';
 import { ModulesService } from '../../../platform/modules/modules.service';
 import { PeerStockStore } from '../../supplies/infrastructure/peer-stock.store';
+import { languageOf, PIVOT, TranslateService } from '../../translate/application/translate.service';
+import { compareVersions, entryParts, entrySize, parseShared, sameModel, sharedFileName, type ModelEntry } from '../../translate/infrastructure/catalog';
+import { outpostFetch } from '../../../platform/tls/pinned-fetch';
 import { DATASETS, type Dataset, type ExportRequest, type PreviewDataset, type PreviewItem, type RunState, type SyncPreview } from '../domain/sync.dto';
-import { WIRE_VERSION, type BookWire, type BundleManifest, type FileEntryWire, type RegionWire } from '../domain/wire';
+import { WIRE_VERSION, type BookWire, type BundleManifest, type FileEntryWire, type ModelWire, type RegionWire } from '../domain/wire';
+import { MODULE_DIRS } from '../../../platform/storage/module-dirs';
 import { FilesIndex } from '../infrastructure/files-index';
 import { hostImportPath } from '../infrastructure/host-dirs';
 import { sign } from '../infrastructure/peer-auth';
@@ -39,12 +43,15 @@ import { BundleSource, PeerSource, type Source } from './sources';
 type FilePlan = { entry: FileEntryWire; target: string; action: 'new' | 'update' | 'conflict' };
 type RegionPlan = { region: RegionWire; action: 'new' | 'update' };
 type BookPlan = { book: BookWire; action: 'new' | 'update' };
+/** One language: the models (directions) to take, each file's link already the source's. */
+type LanguagePlan = { code: string; label: string; entries: ModelEntry[]; bytes: number; action: 'new' | 'update' };
 type Plan = {
   preview: SyncPreview;
   take: Set<Dataset>;
   files: FilePlan[];
   regions: RegionPlan[];
   books: BookPlan[];
+  languages: LanguagePlan[];
 };
 
 const LOG_LINES = 30;
@@ -63,6 +70,21 @@ export function fmtBytes(n: number): string {
     i += 1;
   }
   return `${v.toFixed(v < 10 ? 1 : 0)} ${u[i]}`;
+}
+
+/** "de_en" or "en_de" -> "de" */
+const languageOfPair = (pair: string) => pair.split('_').find((c) => c !== PIVOT) ?? pair;
+
+/** "German (de)": the run's lines and the preview are English, like the rest of core's texts. */
+export function languageLabel(codeOrPair: string): string {
+  const code = codeOrPair.includes('_') ? languageOfPair(codeOrPair) : codeOrPair;
+  let name: string | undefined;
+  try {
+    name = new Intl.DisplayNames(['en'], { type: 'language' }).of(code);
+  } catch {
+    name = undefined;
+  }
+  return name && name !== code ? `${name} (${code})` : code;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -139,6 +161,7 @@ export class RunService {
     private readonly sender: SenderService,
     private readonly notes: NotesStore,
     private readonly missions: MissionsStore,
+    private readonly translate: TranslateService,
   ) {}
 
   status(): RunState | null {
@@ -195,7 +218,7 @@ export class RunService {
 
   private async plan(source: Source, takeWanted: Set<Dataset>, state: PeerState | null): Promise<Plan> {
     const preview: SyncPreview = { source: source.origin, verified: null, datasets: [], warnings: [] };
-    const plan: Plan = { preview, take: new Set(), files: [], regions: [], books: [] };
+    const plan: Plan = { preview, take: new Set(), files: [], regions: [], books: [], languages: [] };
     for (const d of DATASETS) {
       const offered = !!source.offered.datasets[d];
       const receiving = offered && takeWanted.has(d);
@@ -386,6 +409,44 @@ export class RunService {
         ds.freeBytes = await this.content.freeBytes();
         ds.enough = ds.freeBytes === null || ds.freeBytes - ds.bytes * 1.05 >= 0;
         ds.summary = plan.books.length ? `${plural(plan.books.length, 'book')}, ${fmtBytes(ds.bytes)}` : 'Nothing new';
+        return;
+      }
+      case 'translate': {
+        if (!this.modules.isInstalled('translate')) throw new Error("Translate isn't installed on this device.");
+        const remote = await source.models();
+        const local = await this.translate.shared(null);
+        const here = new Map(local.map((e) => [e.pair, e]));
+        const byCode = new Map<string, LanguagePlan>();
+        for (const raw of remote) {
+          const e = parseShared(raw, (name) => source.blobUrl('translate', name));
+          if (!e) continue;
+          const have = here.get(e.pair);
+          // never older models than these: the same files, or this device's are newer
+          if (have && (sameModel(have, e) || (have.version && e.version && compareVersions(have.version, e.version) >= 0))) continue;
+          if (source instanceof BundleSource) {
+            const parts = entryParts(e);
+            const present = await Promise.all(parts.map((p) => source.hasBlob('translate', sharedFileName(e.pair, p), e.files[p]!.size)));
+            if (!present.every(Boolean)) {
+              plan.preview.warnings.push(`Translation model ${e.pair} is missing from the bundle.`);
+              continue;
+            }
+          }
+          const code = languageOf(e);
+          const lp = byCode.get(code) ?? { code, label: languageLabel(code), entries: [], bytes: 0, action: 'new' as const };
+          lp.entries.push(e);
+          lp.bytes += entrySize(e);
+          if (local.some((x) => languageOf(x) === code)) lp.action = 'update';
+          byCode.set(code, lp);
+        }
+        plan.languages = [...byCode.values()].sort((a, b) => a.label.localeCompare(b.label));
+        for (const lp of plan.languages) {
+          ds.items.push(item(lp.code, lp.label, lp.action, lp.bytes));
+          ds.bytes += lp.bytes;
+        }
+        ds.freeBytes = await freeAt(MODULE_DIRS.translate);
+        // a model downloads next to the one it replaces
+        ds.enough = ds.freeBytes === null || ds.freeBytes - ds.bytes * 2 >= 0;
+        ds.summary = plan.languages.length ? `${plural(plan.languages.length, 'language')}, ${fmtBytes(ds.bytes)}` : 'Nothing new';
         return;
       }
     }
@@ -670,7 +731,47 @@ export class RunService {
         }
         return plan.books.length ? `${done} of ${plural(plan.books.length, 'book')}` : 'Nothing new';
       }
+      case 'translate': {
+        let done = 0;
+        for (const lp of plan.languages) {
+          if (skip.has(`translate:${lp.code}`)) continue;
+          this.step(`Language ${lp.label}`, d, lp.label, lp.bytes);
+          try {
+            await this.receiveLanguage(lp);
+            done += 1;
+            this.note(`Language ${lp.label} added`);
+          } catch (err) {
+            if (err instanceof Cancelled) throw err;
+            errors.push(`${lp.label}: ${(err as Error).message}`);
+            this.note(`Language ${lp.label} failed: ${(err as Error).message}`);
+          }
+        }
+        return plan.languages.length ? `${done} of ${plural(plan.languages.length, 'language')}` : 'Nothing new';
+      }
     }
+  }
+
+  /** The translate domain installs the models (its queue, each file checked); a cancel stops the download. */
+  private async receiveLanguage(lp: LanguagePlan): Promise<void> {
+    const stop = new AbortController();
+    // a cancel reaches it while it waits in Translate's queue too
+    const watch = setInterval(() => this.cancelled && stop.abort(), POLL_MS);
+    try {
+      await this.translate.receive(lp.code, lp.entries, {
+        fetch: outpostFetch,
+        signal: stop.signal,
+        onBytes: (b) => {
+          if (this.cancelled) stop.abort();
+          this.progress(Math.min(b, lp.bytes), lp.bytes);
+        },
+      });
+    } catch (err) {
+      if (this.cancelled) throw new Cancelled();
+      throw new Error(err instanceof HttpException ? String((err.getResponse() as { message?: string }).message ?? err.message) : (err as Error).message);
+    } finally {
+      clearInterval(watch);
+    }
+    if (this.cancelled) throw new Cancelled();
   }
 
   /** Streams a file into the shared folder (temp file, checked, then renamed). */
@@ -833,14 +934,16 @@ export class RunService {
         const files = offered.datasets.files ? await this.sender.files(offered) : [];
         const regions = offered.datasets.maps ? await this.sender.regions(offered).catch((e) => (warn('Maps', e), [] as RegionWire[])) : [];
         const books = offered.datasets.library ? await this.sender.books(offered) : [];
-        const total = [...files.map((f) => f.size), ...regions.map((r) => r.bytes), ...books.map((b) => b.bytes)].reduce((a, b) => a + b, 0);
+        const models = offered.datasets.translate ? await this.sender.models(offered).catch((e) => (warn('Languages', e), [] as ModelWire[])) : [];
+        const modelBytes = (m: ModelWire) => Object.values(m.files).reduce((n, f) => n + (f?.size ?? 0), 0);
+        const total = [...files.map((f) => f.size), ...regions.map((r) => r.bytes), ...books.map((b) => b.bytes), ...models.map(modelBytes)].reduce((a, b) => a + b, 0);
         const free = await this.folder.freeBytes();
         if (free !== null && free - total < this.folder.minFreeBytes) throw new Error(`Not enough space in Files: needs ${fmtBytes(total)}, ${fmtBytes(free)} free.`);
         this.note(`Exporting ${fmtBytes(total)}${peer ? ` for ${peer.name}` : ''}`);
 
         const manifest: BundleManifest = {
           format: 'outpost-sync', version: WIRE_VERSION, instance: offered.instance, created: Date.now(),
-          forPeer: peer?.id ?? null, offered, files, regions, books, records: {},
+          forPeer: peer?.id ?? null, offered, files, regions, books, models, records: {},
         };
         const writeRecord = async (key: 'board' | 'supplies' | 'pois' | 'routes' | 'notes' | 'missions', value: unknown) => {
           const text = JSON.stringify(value);
@@ -927,6 +1030,13 @@ export class RunService {
           this.step(`Book ${b.file}`, 'library', b.file, b.bytes);
           await copy(createReadStream(await this.sender.bookPath(offered, b.file)), join(tmp, 'blobs', 'library', b.file), b.bytes);
         }
+        for (const m of models) {
+          this.step(`Language ${languageLabel(m.pair)}`, 'translate', m.pair, modelBytes(m));
+          for (const [part, f] of Object.entries(m.files)) {
+            const name = sharedFileName(m.pair, part as keyof ModelWire['files']);
+            await copy(createReadStream(await this.sender.modelPath(offered, name)), join(tmp, 'blobs', 'translate', name), f!.size);
+          }
+        }
         const text = JSON.stringify(manifest, null, 1);
         await writeFile(join(tmp, 'manifest.json'), text);
         if (peer) await writeFile(join(tmp, 'signature'), `${sign(this.peers.secret(peer), createHash('sha256').update(text).digest('hex'))}\n`);
@@ -941,6 +1051,7 @@ export class RunService {
           files.length && plural(files.length, 'file'),
           regions.length && plural(regions.length, 'region'),
           books.length && plural(books.length, 'book'),
+          models.length && plural(new Set(models.map((m) => languageOfPair(m.pair))).size, 'language'),
         ].filter(Boolean);
         this.current!.results = [{ dataset: 'bundle', summary: `${parts.join(', ')} in Files: ${run.path}` }];
       } catch (err) {

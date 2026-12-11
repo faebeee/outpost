@@ -4,7 +4,7 @@
 import { Transform } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsObject, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
-export const DATASETS = ['board', 'supplies', 'files', 'maps', 'library', 'notes', 'missions'] as const;
+export const DATASETS = ['board', 'supplies', 'files', 'maps', 'library', 'notes', 'missions', 'translate'] as const;
 export type Dataset = (typeof DATASETS)[number];
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -23,7 +23,8 @@ export class DatasetProfile {
   /** this instance takes it from the peer */
   receive!: boolean;
   /**
-   * What is sent: board kinds, Files folders, region names or book keys;
+   * What is sent: board kinds, Files folders, region names, book keys or
+   * language codes;
    * null = all of it. Ignored for supplies.
    */
   items!: string[] | null;
@@ -39,6 +40,8 @@ export class SyncProfile {
   notes!: DatasetProfile;
   /** the missions marked "share" (per mission); items unused */
   missions!: DatasetProfile;
+  /** Translate's downloaded languages (both directions to and from English); items: language codes */
+  translate!: DatasetProfile;
 }
 
 export class LastSync {
@@ -197,6 +200,8 @@ export class LocalItems {
   folders!: LocalItem[];
   regions!: LocalItem[];
   books!: LocalItem[];
+  /** Translate's downloaded languages (id: the language code) */
+  languages!: LocalItem[];
 }
 
 // ---------------------------------------------------------- requests ----
@@ -268,5 +273,5 @@ export class ExportRequest {
   @IsOptional()
   @IsArray()
   @IsIn(DATASETS, { each: true })
-  datasets?: ('board' | 'supplies' | 'files' | 'maps' | 'library' | 'notes' | 'missions')[];
+  datasets?: ('board' | 'supplies' | 'files' | 'maps' | 'library' | 'notes' | 'missions' | 'translate')[];
 }

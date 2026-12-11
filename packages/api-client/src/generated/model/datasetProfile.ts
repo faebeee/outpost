@@ -12,7 +12,8 @@ export interface DatasetProfile {
   /** this instance takes it from the peer */
   receive: boolean;
   /**
-     * What is sent: board kinds, Files folders, region names or book keys;
+     * What is sent: board kinds, Files folders, region names, book keys or
+     * language codes;
      * null = all of it. Ignored for supplies.
      * @nullable
      */

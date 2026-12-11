@@ -46,7 +46,7 @@ export type PeerState = {
 export const SYNC_DIR = join(CORE_DATA_DIR, 'sync');
 
 const off = (): DatasetProfile => ({ send: false, receive: false, items: null });
-export const emptyProfile = (): SyncProfile => ({ board: off(), supplies: off(), files: off(), maps: off(), library: off(), notes: off(), missions: off() });
+export const emptyProfile = (): SyncProfile => ({ board: off(), supplies: off(), files: off(), maps: off(), library: off(), notes: off(), missions: off(), translate: off() });
 
 const ITEM = /^[^\0\n]{1,1024}$/;
 

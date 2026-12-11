@@ -10,7 +10,7 @@ import { SenderService } from '../application/sender.service';
 import type { BoardChanges } from '../../board/infrastructure/board.store';
 import type { MissionChanges } from '../../missions/infrastructure/missions.store';
 import type { NoteChanges } from '../../notes/infrastructure/notes.store';
-import type { BookWire, FileEntryWire, Offered, PoiChangesWire, RegionWire, RouteChangesWire, SuppliesSnapshot } from '../domain/wire';
+import type { BookWire, FileEntryWire, ModelWire, Offered, PoiChangesWire, RegionWire, RouteChangesWire, SuppliesSnapshot } from '../domain/wire';
 import { fingerprint } from '../../../platform/tls/pinned-fetch';
 import { TlsService } from '../../../platform/tls/tls.service';
 import { caProof, peerProof } from '../infrastructure/peer-auth';
@@ -146,13 +146,20 @@ export class PeerController {
     return this.sender.books(this.offeredTo(req));
   }
 
-  /** A region or book for the other device's container: a signed link, with ranges. */
+  /** Translate's models shared with the caller (both directions of each language). */
+  @Get('peer/models')
+  models(@Req() req: Request): Promise<ModelWire[]> {
+    return this.sender.models(this.offeredTo(req));
+  }
+
+  /** A region, book or model file for the other device: a signed link, with ranges. */
   @Get('peer/blob/:kind/:name')
   async blob(@Param('kind') kind: string, @Param('name') name: string, @Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response): Promise<void> {
-    if (kind !== 'maps' && kind !== 'library') throw new NotFoundException();
+    if (kind !== 'maps' && kind !== 'library' && kind !== 'translate') throw new NotFoundException();
     const peer = this.guard.verifyBlob(req, kind, name, query);
     const offered = this.sender.offered(peer.profile);
-    const path = kind === 'maps' ? await this.sender.regionPath(offered, name) : await this.sender.bookPath(offered, name);
+    const path =
+      kind === 'maps' ? await this.sender.regionPath(offered, name) : kind === 'library' ? await this.sender.bookPath(offered, name) : await this.sender.modelPath(offered, name);
     res.sendFile(path, { dotfiles: 'allow', acceptRanges: true, cacheControl: false });
   }
 

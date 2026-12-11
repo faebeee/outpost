@@ -17,4 +17,5 @@ export const ExportRequestDatasetsItem = {
   library: 'library',
   notes: 'notes',
   missions: 'missions',
+  translate: 'translate',
 } as const;

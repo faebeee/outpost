@@ -4,7 +4,7 @@ import { bytes } from "../../app/format";
 import { getLocale, translate } from "../../app/i18n";
 import { syncMessages } from "./messages";
 
-export const DATASETS = ["board", "supplies", "notes", "missions", "files", "maps", "library"] as const;
+export const DATASETS = ["board", "supplies", "notes", "missions", "files", "maps", "library", "translate"] as const;
 export type Dataset = (typeof DATASETS)[number];
 
 /** Where each dataset's items come from (useSyncLocal), if it has a chooser. */
@@ -16,6 +16,7 @@ const ITEMS: Record<Dataset, keyof LocalItems | null> = {
   files: "folders",
   maps: "regions",
   library: "books",
+  translate: "languages",
 };
 
 /** Label, one line on what is shared, and where its items come from (useSyncLocal). */
@@ -103,6 +104,7 @@ export function fullProfile(p: SyncProfile): SyncProfile {
     files: p.files ?? off,
     maps: p.maps ?? off,
     library: p.library ?? off,
+    translate: p.translate ?? off,
   };
 }
 

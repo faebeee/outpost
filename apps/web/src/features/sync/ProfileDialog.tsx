@@ -12,7 +12,7 @@ import { syncMessages } from "./messages";
 /**
  * Sharing with one paired device: per dataset Send (this device gives it)
  * and Receive (this device takes it), and for Send all of it or chosen
- * items (board kinds, Files folders, map regions, books). Supplies, notes
+ * items (board kinds, Files folders, map regions, books, languages). Supplies, notes
  * and missions have no chooser (notes and missions: each one's own share
  * switch decides).
  */

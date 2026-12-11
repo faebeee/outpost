@@ -6,6 +6,7 @@ import { MapsModule } from '../maps/maps.module';
 import { MissionsModule } from '../missions/missions.module';
 import { NotesModule } from '../notes/notes.module';
 import { SuppliesModule } from '../supplies/supplies.module';
+import { TranslateModule } from '../translate/translate.module';
 import { PeerController } from './api/peer.controller';
 import { SyncController } from './api/sync.controller';
 import { AutoSyncService } from './application/auto-sync.service';
@@ -23,11 +24,11 @@ import { SyncEvents } from './sync.events';
 
 /**
  * Domain "sync": pairs with other outposts and shares board, supplies,
- * files, maps and books with them (or through bundles). Combines the
+ * files, maps, books and languages with them (or through bundles). Combines the
  * domains it syncs; see docs/03-modules/15-sync.md.
  */
 @Module({
-  imports: [BoardModule, SuppliesModule, FilesModule, MapsModule, LibraryModule, NotesModule, MissionsModule],
+  imports: [BoardModule, SuppliesModule, FilesModule, MapsModule, LibraryModule, NotesModule, MissionsModule, TranslateModule],
   controllers: [SyncController, PeerController],
   providers: [PeersStore, PeerClient, PeerGuard, PairingService, FilesIndex, Staging, SenderService, RunService, AutoSyncService, DiscoveryService, SyncService, SyncEvents],
 })

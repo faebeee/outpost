@@ -12,4 +12,6 @@ export interface LocalItems {
   folders: LocalItem[];
   regions: LocalItem[];
   books: LocalItem[];
+  /** Translate's downloaded languages (id: the language code) */
+  languages: LocalItem[];
 }

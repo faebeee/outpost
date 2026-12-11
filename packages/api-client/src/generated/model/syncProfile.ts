@@ -17,4 +17,6 @@ export interface SyncProfile {
   notes: DatasetProfile;
   /** the missions marked "share" (per mission); items unused */
   missions: DatasetProfile;
+  /** Translate's downloaded languages (both directions to and from English); items: language codes */
+  translate: DatasetProfile;
 }

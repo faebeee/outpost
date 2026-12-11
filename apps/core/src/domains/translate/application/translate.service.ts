@@ -1,10 +1,11 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
 import { join } from 'node:path';
 import { ModulesService } from '../../../platform/modules/modules.service';
 import { JsonFile } from '../../../platform/storage/json-file';
 import { TranslateLanguage, TranslateLanguages, TranslateResult, TranslateRequest } from '../domain/translate.dto';
 import { BergamotEngine, EngineBusyError } from '../infrastructure/bergamot.engine';
-import { entrySize, MAX_CATALOG_BYTES, pairOf, parseCatalog, sameModel, type ModelEntry } from '../infrastructure/catalog';
+import { entryParts, entrySize, MAX_CATALOG_BYTES, pairOf, parseCatalog, sameModel, type ModelEntry, type ModelPart } from '../infrastructure/catalog';
+import type { DownloadFileOptions } from '../infrastructure/model-store';
 import { ModelStore } from '../infrastructure/model-store';
 
 /** Every translation without a direct model goes through English (the catalog's models are to and from English). */
@@ -57,6 +58,9 @@ interface Install {
   error: string | null;
   abort: AbortController;
 }
+
+/** The language a model is for: the one that isn't the pivot. */
+export const languageOf = (e: ModelEntry) => (e.from === PIVOT ? e.to : e.from);
 
 /**
  * Chooses the models for FROM -> TO: the direct one, or two through the
@@ -254,32 +258,91 @@ export class TranslateService implements OnModuleInit, OnModuleDestroy {
       return !have || !sameModel(have, e);
     });
     if (!missing.length) return this.languages();
-    const free = await this.store.free();
-    const need = missing.reduce((n, e) => n + entrySize(e), 0);
-    if (free !== null && free < need * 2) throw new BadRequestException(`Not enough free space: the models need about ${Math.ceil(need / 1e6)} MB.`);
+    await this.assertSpace(missing);
+    void this.enqueue(code, missing).catch(() => undefined);
+    return this.languages();
+  }
 
+  private async assertSpace(entries: ModelEntry[]): Promise<void> {
+    const free = await this.store.free();
+    const need = entries.reduce((n, e) => n + entrySize(e), 0);
+    if (free !== null && free < need * 2) throw new BadRequestException(`Not enough free space: the models need about ${Math.ceil(need / 1e6)} MB.`);
+  }
+
+  /**
+   * Installs ENTRIES (models of language CODE) after those already queued;
+   * resolves when they are in place, rejects when one fails or SIGNAL stops
+   * it. The Translate screen shows it like any download.
+   */
+  private enqueue(code: string, entries: ModelEntry[], opts: Pick<DownloadFileOptions, 'fetch' | 'signal' | 'onBytes'> & { shared?: boolean } = {}): Promise<void> {
     const job: Install = { code, state: 'queued', bytes: 0, error: null, abort: new AbortController() };
     this.installs.set(code, job);
-    this.queue = this.queue.then(async () => {
-      if (job.abort.signal.aborted) return;
+    const stop = () => job.abort.abort();
+    opts.signal?.addEventListener('abort', stop, { once: true });
+    const run = this.queue.then(async () => {
+      if (job.abort.signal.aborted) throw new Error('The download was stopped.');
       job.state = 'downloading';
       try {
         let done = 0;
-        for (const e of missing) {
+        for (const e of entries) {
           await this.engine.forget(e.pair);
-          await this.store.install(e, { signal: job.abort.signal, onBytes: (b) => (job.bytes = done + b) });
+          await this.store.install(e, {
+            signal: job.abort.signal,
+            fetch: opts.fetch,
+            shared: opts.shared,
+            onBytes: (b) => {
+              job.bytes = done + b;
+              opts.onBytes?.(job.bytes);
+            },
+          });
           done += entrySize(e);
         }
         this.log.log(`installed ${code}`);
         if (this.installs.get(code) === job) this.installs.delete(code);
       } catch (err) {
-        if (job.abort.signal.aborted) return;
+        if (job.abort.signal.aborted) {
+          // stopped (Delete, or the sync that sent it was cancelled): nothing to show
+          if (this.installs.get(code) === job) this.installs.delete(code);
+          throw err;
+        }
         job.state = 'failed';
         job.error = (err as Error).message;
         this.log.warn(`installing ${code}: ${job.error}`);
+        throw err;
+      } finally {
+        opts.signal?.removeEventListener('abort', stop);
       }
     });
-    return this.languages();
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  // ------------------------------------------------------------ sync ----
+
+  /** The installed models of the languages CODES (null: every language), to share with another outpost. */
+  async shared(codes: readonly string[] | null): Promise<ModelEntry[]> {
+    this.assertInstalled();
+    return [...(await this.store.installed()).values()].filter((e) => !codes || codes.includes(languageOf(e)));
+  }
+
+  /** The file of one shared model, or null when PAIR isn't among those shared or has no such part. */
+  async sharedFile(codes: readonly string[] | null, pair: string, part: ModelPart): Promise<string | null> {
+    const e = (await this.shared(codes)).find((x) => x.pair === pair);
+    return e && entryParts(e).includes(part) ? this.store.filePath(pair, part) : null;
+  }
+
+  /**
+   * Installs models of language CODE that another outpost sent (sync): each
+   * file checked against the size and SHA-256 it announced, through the
+   * same queue as the catalog's downloads.
+   */
+  async receive(code: string, entries: ModelEntry[], opts: Pick<DownloadFileOptions, 'fetch' | 'signal' | 'onBytes'>): Promise<void> {
+    this.assertInstalled();
+    if (!entries.length || entries.some((e) => languageOf(e) !== code)) throw new BadRequestException('Those are not the models of one language.');
+    const current = this.installs.get(code);
+    if (current && current.state !== 'failed') throw new ConflictException(`"${code}" is being downloaded already.`);
+    await this.assertSpace(entries);
+    return this.enqueue(code, entries, { ...opts, shared: true });
   }
 
   /** Stops a download of CODE and deletes its models. */
@@ -305,7 +368,7 @@ export class TranslateService implements OnModuleInit, OnModuleDestroy {
     if (from === to) throw new BadRequestException('Choose two different languages.');
     const installed = await this.store.installed();
     const models = route(installed, from, to);
-    if (!models) throw new BadRequestException(`No models to translate from "${from}" to "${to}": an admin downloads the languages on the Translate screen.`);
+    if (!models) throw new BadRequestException(`No models to translate from "${from}" to "${to}": an admin downloads the languages in Setup.`);
     const { lines, todo } = splitLines(req.text);
     if (todo.length > MAX_LINES) throw new BadRequestException(`At most ${MAX_LINES} lines at once.`);
     const started = Date.now();

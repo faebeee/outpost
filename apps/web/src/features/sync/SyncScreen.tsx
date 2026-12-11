@@ -16,7 +16,7 @@ import { useT } from "../../app/i18n";
 import { moduleMessages } from "../modules/messages";
 import { syncMessages } from "./messages";
 
-/** Sync: share board, supplies, files, maps and books with other outposts (admins only). */
+/** Sync: share board, supplies, files, maps, books and languages with other outposts (admins only). */
 export function SyncScreen() {
   const t = useT(syncMessages);
   const title = useT(moduleMessages)("label.sync");

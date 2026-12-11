@@ -16,8 +16,10 @@ import { RoutesStore } from '../../maps/infrastructure/routes.store';
 import { RegistryService } from '../../maps/infrastructure/registry.service';
 import { ModulesService } from '../../../platform/modules/modules.service';
 import { SuppliesStore } from '../../supplies/infrastructure/supplies.store';
+import { TranslateService } from '../../translate/application/translate.service';
+import { parseSharedFileName, toShared } from '../../translate/infrastructure/catalog';
 import { DATASETS, type Dataset, type SyncProfile } from '../domain/sync.dto';
-import { WIRE_FEATURES, WIRE_VERSION, type BookWire, type FileEntryWire, type Offered, type PoiChangesWire, type RouteChangesWire, type RegionWire, type SuppliesSnapshot } from '../domain/wire';
+import { WIRE_FEATURES, WIRE_VERSION, type BookWire, type FileEntryWire, type ModelWire, type Offered, type PoiChangesWire, type RouteChangesWire, type RegionWire, type SuppliesSnapshot } from '../domain/wire';
 import { FilesIndex, inFolders } from '../infrastructure/files-index';
 
 const REGION_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -43,6 +45,7 @@ export class SenderService {
     private readonly content: ContentDir,
     private readonly notes: NotesStore,
     private readonly missions: MissionsStore,
+    private readonly translate: TranslateService,
   ) {}
 
   /** From a peer's profile (send side), or every dataset in DATASETS (a bundle without peer). */
@@ -151,5 +154,20 @@ export class SenderService {
     const dir = this.content.path();
     if (!ZIM_FILE_PATTERN.test(file) || !dir || !books.some((b) => b.file === file)) throw new ForbiddenException("That book isn't shared with you.");
     return join(dir, 'zim', file);
+  }
+
+  /** Translate's models of the languages offered (both directions of each). */
+  async models(o: Offered): Promise<ModelWire[]> {
+    const { items } = this.need(o, 'translate');
+    return (await this.translate.shared(items)).map(toShared);
+  }
+
+  /** One file of a shared model: NAME is "<pair>.<part>" ("de_en.model"). */
+  async modelPath(o: Offered, name: string): Promise<string> {
+    const { items } = this.need(o, 'translate');
+    const f = parseSharedFileName(name);
+    const path = f && this.modules.isInstalled('translate') ? await this.translate.sharedFile(items, f.pair, f.part) : null;
+    if (!path) throw new ForbiddenException("That language isn't shared with you.");
+    return path;
   }
 }

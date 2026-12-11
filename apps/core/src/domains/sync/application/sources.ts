@@ -7,7 +7,7 @@ import type { Readable } from 'node:stream';
 import type { BoardChanges } from '../../board/infrastructure/board.store';
 import type { MissionChanges } from '../../missions/infrastructure/missions.store';
 import type { NoteChanges } from '../../notes/infrastructure/notes.store';
-import type { BookWire, BundleManifest, FileEntryWire, Offered, PoiChangesWire, RegionWire, RouteChangesWire, SuppliesSnapshot } from '../domain/wire';
+import type { BookWire, BundleManifest, FileEntryWire, ModelWire, Offered, PoiChangesWire, RegionWire, RouteChangesWire, SuppliesSnapshot } from '../domain/wire';
 import { WIRE_VERSION } from '../domain/wire';
 import { secureBase } from '../infrastructure/peer-url';
 import { blobSignature, safeEqualHex, sign } from '../infrastructure/peer-auth';
@@ -67,9 +67,15 @@ export interface Source {
   /** planned routes, changed after SINCE (a bundle: all of them; nothing from an outpost without them) */
   routeChanges(since: number): Promise<RouteChangesWire>;
   books(): Promise<BookWire[]>;
-  /** A URL this instance's maps or knowledge container downloads the file from. */
-  blobUrl(kind: 'maps' | 'library', name: string): string;
+  /** Translate's models (untrusted: parseShared checks each one) */
+  models(): Promise<ModelWire[]>;
+  /** A URL this instance's maps, library or translate domain downloads the file from. */
+  blobUrl(kind: BlobKind, name: string): string;
 }
+
+export type BlobKind = 'maps' | 'library' | 'translate';
+/** Models one source may list: 60-odd languages, two directions each. */
+export const MAX_MODELS = 400;
 
 const q = (s: string) => encodeURIComponent(s);
 
@@ -135,11 +141,16 @@ export class PeerSource implements Source {
   books() {
     return this.client.json<BookWire[]>(this.peer, '/api/sync/peer/books');
   }
-  blobUrl(kind: 'maps' | 'library', name: string): string {
+  async models() {
+    const list = await this.client.json<ModelWire[]>(this.peer, '/api/sync/peer/models');
+    if (!Array.isArray(list) || list.length > MAX_MODELS) throw new BadRequestException(`${this.peer.name} sent a damaged list of languages.`);
+    return list;
+  }
+  blobUrl(kind: BlobKind, name: string): string {
     // the expiry in the peer's clock
     const exp = Math.floor(Date.now() + this.peer.offsetMs + BLOB_LINK_MS);
     const sig = blobSignature(this.peers.secret(this.peer), kind, name, this.selfId, exp);
-    // HTTPS, trusting the peer's pinned CA only (outpostFetch in the maps and library domains)
+    // HTTPS, trusting the peer's pinned CA only (outpostFetch in the maps, library and translate domains)
     return `${secureBase(this.peer.url)}/api/sync/peer/blob/${kind}/${q(name)}?peer=${q(this.selfId)}&exp=${exp}&sig=${sig}`;
   }
 }
@@ -197,6 +208,7 @@ export class BundleSource implements Source {
     m.files = Array.isArray(m.files) ? m.files : [];
     m.regions = Array.isArray(m.regions) ? m.regions : [];
     m.books = Array.isArray(m.books) ? m.books : [];
+    m.models = Array.isArray(m.models) ? m.models.slice(0, MAX_MODELS) : [];
     m.records = m.records ?? {};
 
     const warnings: string[] = [];
@@ -270,13 +282,16 @@ export class BundleSource implements Source {
   async books() {
     return this.manifest.books;
   }
-  blobUrl(kind: 'maps' | 'library', name: string): string {
+  async models() {
+    return this.manifest.models;
+  }
+  blobUrl(kind: BlobKind, name: string): string {
     const file = kind === 'maps' ? `${name}.pmtiles` : name;
     return this.staging.url(this.staging.add(inside(this.dir, 'blobs', kind, file)));
   }
 
   /** Whether a blob is in the bundle with the size the manifest says. */
-  async hasBlob(kind: 'maps' | 'library', name: string, bytes: number): Promise<boolean> {
+  async hasBlob(kind: BlobKind, name: string, bytes: number): Promise<boolean> {
     const file = kind === 'maps' ? `${name}.pmtiles` : name;
     const st = await stat(inside(this.dir, 'blobs', kind, file)).catch(() => null);
     return !!st?.isFile() && st.size === bytes;

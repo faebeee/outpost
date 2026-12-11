@@ -80,3 +80,30 @@ test('a model whose file was changed on disk no longer counts as installed', asy
   await store.remove('de_en');
   assert.ok(!existsSync(join(store.root, 'models', 'de_en')));
 });
+
+test('a model from another outpost: its fetch, its links, the same checks', async () => {
+  const a = tmp();
+  serve();
+  await a.install(entry());
+  globalThis.fetch = (() => Promise.reject(new Error('the global fetch is not used'))) as typeof fetch;
+  // the sender's files, by the names sync links them under
+  const sent = (await a.installed()).get('de_en')!;
+  const { parseShared, toShared } = await import('./catalog');
+  const e = parseShared(toShared(sent), (name) => `https://peer.example/blob/translate/${name}`)!;
+  const asked: string[] = [];
+  const peerFetch = (tamper: boolean) => async (url: string) => {
+    asked.push(url);
+    const part = url.split('.').pop() as 'model' | 'lex' | 'vocab';
+    const data = readFileSync(a.filePath('de_en', part));
+    if (tamper && part === 'lex') data[0] ^= 1;
+    return new Response(new Blob([data]).stream(), { status: 200 });
+  };
+
+  const b = tmp();
+  await assert.rejects(b.install(e, { fetch: peerFetch(true) }), /checksum/);
+  assert.equal((await b.installed()).size, 0);
+  await b.install(e, { fetch: peerFetch(false), shared: true });
+  assert.ok(!readFileSync(join(b.root, 'models', 'de_en', 'entry.json'), 'utf8').includes('peer.example'), "the sender's links are not kept");
+  assert.deepEqual(readFileSync(b.paths((await b.installed()).get('de_en')!).model), files.model);
+  assert.ok(asked.includes('https://peer.example/blob/translate/de_en.model'));
+});

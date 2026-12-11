@@ -1,7 +1,7 @@
 # Sync
 
 Sync shares data between two outposts: board posts, the supplies list,
-files, map regions and library books. You choose per device what it gets
+files, map regions, library books and Translate's languages. You choose per device what it gets
 and what it gives. It works over the network (both devices on the same
 hotspot or LAN) or with a USB drive (a bundle), without internet.
 
@@ -16,13 +16,17 @@ The Sync screen (`/sync`) is for admins only.
 | Files | New and changed files of the folders you choose. A file changed on both devices is kept twice: yours, and theirs as `name (from <device>).ext`. Deleted files are not deleted on the other device. |
 | Maps | Whole regions: a region the other device has in a newer version replaces yours. And the places people added on the map (the markers with an emoji), in both directions: a place changed on both devices keeps the later change, a deleted place is deleted on the other device too. Planned routes travel the same way (a route with a point inside a chosen region goes along); an outpost on an older version neither sends nor gets them. With **All** regions every place and route travels; with chosen regions only the places inside them. |
 | Library | Whole books. A newer edition of a book you have is added. |
+| Translate | Downloaded languages, both directions to and from English. Newer models of a language you have replace yours; older ones are never taken. Each file is checked against the checksum the other device announces, as a download from Mozilla is. The receiving device needs no internet. |
 | Missions | The missions with **Share with paired outposts** on (per mission in [Missions](17-missions.md)), in both directions. A mission changed on both devices keeps the later change. |
 | Notes | The notes with **Share with paired outposts** on (switched per note in [Notes](16-notes.md)), in both directions, with their nesting. A note changed on both devices keeps the later change. Deleting a shared note deletes it on the other device too. |
 
 Map regions and books are big (hundreds of MB to many GB). The Maps and
 Library modules download them in the background; a download that is cut off
 continues where it stopped at the next sync. Maps and Library must be
-running on the device that receives them.
+running on the device that receives them. Languages (40 to 140 MB each)
+appear on the receiving device's Translate screen as a download while they
+arrive; Translate must be installed there. Cancelling a sync stops a
+language that is arriving (the next sync starts it again).
 
 ## Pairing two devices
 
@@ -73,9 +77,10 @@ devices; to share again, pair again.
 
 Press **Sharing** on a paired device. Per kind of data:
 
-- **Send**: this device gives it to the other one. For board, files, maps
-  and library you choose **All** or single items: board kinds (notices,
-  needs, offers, check-ins), Files folders, map regions, books.
+- **Send**: this device gives it to the other one. For board, files, maps,
+  library and translate you choose **All** or single items: board kinds
+  (notices, needs, offers, check-ins), Files folders, map regions, books,
+  languages.
 - **Receive**: this device takes what the other one sends.
 
 Each device decides for itself: data travels only when one side sends it
@@ -173,5 +178,5 @@ refused.
 ## See also
 
 - [Board](12-board.md), [Supplies](13-supplies.md), [Files](11-files.md)
-- [Maps](02-maps.md), [Library](03-library.md), [Notes](16-notes.md), [Missions](17-missions.md)
+- [Maps](02-maps.md), [Library](03-library.md), [Notes](16-notes.md), [Missions](17-missions.md), [Translate](23-translate.md)
 - [Network and hotspot](../02-installation/03-network-and-hotspot.md)
