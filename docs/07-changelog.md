@@ -13,6 +13,13 @@ under **Unreleased**.
 
 Nothing yet.
 
+## 0.21.1 (2026-12-11)
+
+The release of 0.21.0 stopped before it was published (a failure at the service that logs the images' signatures); 0.21.1 brings the same changes.
+
+### Fixed
+- Publishing a release tries the signing of the images, the ready-made build and the OS image again when Sigstore's transparency log fails for a moment, so a short outage there no longer stops a release.
+
 ## 0.21.0 (2026-12-11)
 
 ### Added
