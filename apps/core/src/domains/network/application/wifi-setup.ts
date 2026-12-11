@@ -42,7 +42,7 @@ export function wifiSetupState(
       return [{ ssid, signal, secure: n.secure !== false }];
     });
   const wifi: Record<string, unknown> = isObject(r.wifi) ? r.wifi : {};
-  const mode = wifi.hotspot_mode === 'always' || wifi.hotspot_mode === 'fallback' ? wifi.hotspot_mode : null;
+  const mode = wifi.hotspot_mode === 'always' || wifi.hotspot_mode === 'fallback' || wifi.hotspot_mode === 'off' ? wifi.hotspot_mode : null;
   const appliedAt = typeof r.applied_at === 'number' ? r.applied_at : null;
   const asked = request.requested === 'wifi' || request.requested === 'scan';
   return {
@@ -54,8 +54,14 @@ export function wifiSetupState(
     hotspotMode: mode,
     hotspotSsid,
     hotspotOpen: wifi.hotspot_open === true,
-    // in fallback mode the joined interface is the hotspot's (WIFI_IFACE)
-    joinInterface: wifi.ssid ? (mode === 'always' ? str(wifi.client_iface, 15) : str(wifi.hotspot_iface, 15)) : null,
+    // in fallback mode the joined interface is the hotspot's (WIFI_IFACE); off: CLIENT_IFACE, else WIFI_IFACE
+    joinInterface: wifi.ssid
+      ? mode === 'always'
+        ? str(wifi.client_iface, 15)
+        : mode === 'off'
+          ? (str(wifi.client_iface, 15) ?? str(wifi.hotspot_iface, 15))
+          : str(wifi.hotspot_iface, 15)
+      : null,
     joinSsid: str(wifi.ssid, 32),
     country: typeof wifi.country === 'string' && /^[A-Z]{2}$/.test(wifi.country) && wifi.country !== '00' ? wifi.country : null,
     hostname: str(r.hostname, 63),

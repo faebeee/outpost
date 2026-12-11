@@ -24,6 +24,7 @@ import { duration, monogram, signalText, title } from "./format";
 import "./network.css";
 import { formatDate, useT } from "../../app/i18n";
 import { networkMessages } from "./messages";
+import { HotspotCard } from "./HotspotCard";
 import { WifiCard } from "./WifiSetup";
 
 const POLL_MS = 5000;
@@ -54,6 +55,7 @@ export function NetworkScreen() {
     <Screen module="network" title={t("title")} context={running ? context : undefined}>
       <ModuleGate id="network">
         <div className="vstack">
+          <HotspotCard />
           <WifiCard />
           <Devices status={status} />
         </div>

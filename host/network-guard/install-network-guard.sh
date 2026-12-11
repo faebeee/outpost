@@ -94,6 +94,15 @@ echo "Installing outpost-network-guard.sh to $BIN_PATH"
 install -m 755 "$SCRIPT_DIR/outpost-network-guard.sh" "$BIN_PATH"
 echo "Installing outpost-network-hotspot.sh to $HOTSPOT_BIN_PATH"
 install -m 755 "$SCRIPT_DIR/outpost-network-hotspot.sh" "$HOTSPOT_BIN_PATH"
+# the hotspot switch writes HOTSPOT_MODE values the installed hotspot
+# fallback (host/hotspot-pi) must know: an older copy is brought up to
+# this version (its config, /etc/hotspot-fallback.env, stays as it is)
+FALLBACK_BIN_PATH="/usr/local/bin/hotspot-fallback.sh"
+FALLBACK_SRC="$SCRIPT_DIR/../hotspot-pi/hotspot-fallback.sh"
+if [[ -f "$FALLBACK_BIN_PATH" && ! -L "$FALLBACK_BIN_PATH" && -f "$FALLBACK_SRC" ]] && ! cmp -s "$FALLBACK_SRC" "$FALLBACK_BIN_PATH"; then
+    echo "Updating hotspot-fallback.sh in $FALLBACK_BIN_PATH"
+    install -m 755 "$FALLBACK_SRC" "$FALLBACK_BIN_PATH"
+fi
 
 echo "Writing $ENV_PATH (DATA_DIR=$DATA_DIR)"
 # keep a HOTSPOT_CONNECTION the user added (the hotspot's NetworkManager profile)

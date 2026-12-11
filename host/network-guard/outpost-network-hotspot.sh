@@ -9,12 +9,16 @@
 # outpost-network-hotspot.service whenever that file changes
 # (outpost-network-hotspot.path):
 #
-#   on:   starts the hotspot. With host/hotspot-pi installed it runs
-#         `hotspot-fallback.sh --hotspot` (creates the profile from
-#         /etc/hotspot-fallback.env if needed); otherwise it brings up the
-#         existing NetworkManager profile.
-#   off:  takes the hotspot profile down. NetworkManager then joins the
-#         preferred Wi-Fi by itself if it is in range.
+#   on:   starts the hotspot. With host/hotspot-pi installed it also
+#         makes it the boot setting (HOTSPOT_MODE=always on that interface
+#         in /etc/hotspot-fallback.env, applied with hotspot-fallback.sh
+#         --apply); otherwise it brings up the existing NetworkManager
+#         profile, until the next boot.
+#   off:  stops the hotspot. With host/hotspot-pi installed it stays off
+#         at every start (HOTSPOT_MODE=off; it still opens at boot when the
+#         Pi has no other connection) and is refused while the hotspot is
+#         the Pi's only connection; otherwise the profile goes down until
+#         the next boot. NetworkManager then joins the preferred Wi-Fi.
 #
 #   wifi: the Wi-Fi settings an admin chose on the Network screen (in the
 #         browser or the terminal app): the Wi-Fi country, which interface runs
@@ -35,10 +39,8 @@
 # IFACE", "off", "wifi" and "scan" are accepted, IFACE being a Wi-Fi device
 # NetworkManager knows (install.sh lets the user pick it). "on IFACE"
 # starts the hotspot on that interface (moving it there if it runs on
-# another one) and makes it the boot default (WIFI_IFACE in
-# /etc/hotspot-fallback.env). It is not applied at boot
-# (hotspot-fallback.service decides there); only a change of the file
-# triggers this script.
+# another one). This script is not run at boot (hotspot-fallback.service
+# applies the boot setting there); only a change of the file triggers it.
 #
 # Config: /etc/outpost-network-guard.env (DATA_DIR=..., optional
 # HOTSPOT_CONNECTION=<NetworkManager profile>, default pi-hotspot).
@@ -436,22 +438,93 @@ if [[ -n "$IFACE" ]]; then
     [[ "$(ap_mode "$IFACE")" != no ]] || fail on "'$IFACE' can't run a hotspot (no access-point mode)."
 fi
 
-# HOTSPOT_MODE=always with a second interface joining a Wi-Fi (CLIENT_IFACE):
-# moving the hotspot onto that one swaps the two, so the Pi keeps both
-if [[ "$REQUEST" == on && -n "$IFACE" && -x "$FALLBACK_BIN" && -f "$FALLBACK_ENV" && ! -L "$FALLBACK_ENV" ]] \
-    && [[ "$(fallback_value HOTSPOT_MODE)" == always && "$(fallback_value CLIENT_IFACE)" == "$IFACE" ]]; then
+# other_connection - the Pi is connected some other way than the hotspot
+# now: a cable, a joined Wi-Fi or a mobile modem (bridges such as Podman's
+# don't count)
+other_connection() {
+    local out dev type state con
+    out="$(nmcli -t -e no -f DEVICE,TYPE,STATE,CONNECTION device status 2>/dev/null || true)"
+    while IFS=: read -r dev type state con; do
+        case "$type" in ethernet | wifi | gsm) ;; *) continue ;; esac
+        [[ "$state" == connected* && "$con" != "$CON" ]] && return 0
+    done <<< "$out"
+    return 1
+}
+
+# switch_with_fallback - "on [IFACE]" and "off" with host/hotspot-pi
+# installed: the switch is the boot setting too (HOTSPOT_MODE in
+# /etc/hotspot-fallback.env), applied with hotspot-fallback.sh --apply; the
+# previous settings come back when that fails. on: the hotspot on IFACE (or
+# the current WIFI_IFACE) at every start (always), the preferred Wi-Fi kept
+# on another interface where there is one. off: no hotspot at any start
+# (off), refused while the hotspot is the Pi's only way in; at boot it still
+# opens when the Pi has no other connection.
+switch_with_fallback() {
+    local mode old_iface join_iface target backup rc=0 out modes
+    mode="$(fallback_value HOTSPOT_MODE)"
+    mode="${mode:-fallback}"
     old_iface="$(fallback_value WIFI_IFACE)"
-    [[ "$old_iface" != "$IFACE" ]] || old_iface=""
-    set_fallback WIFI_IFACE "$IFACE"
-    set_fallback CLIENT_IFACE "$old_iface"
-    log "Hotspot to $IFACE; ${old_iface:-no interface} joins the Wi-Fi instead."
-    rc=0
-    err="$("$FALLBACK_BIN" --apply </dev/null 2>&1)" || rc=$?
-    # 3: the hotspot runs, the Wi-Fi wasn't joined (out of range): still switched on
-    (( rc == 0 || rc == 3 )) || fail on "Could not start the hotspot: $(printf '%s' "$err" | tail -n 1)"
-    report on ""
-    log "Hotspot switched on on $IFACE."
-    exit 0
+    # the interface that joins the preferred Wi-Fi in the current mode
+    case "$mode" in
+        always) join_iface="$(fallback_value CLIENT_IFACE)" ;;
+        off) join_iface="$(fallback_value CLIENT_IFACE)"; join_iface="${join_iface:-$old_iface}" ;;
+        *) join_iface="$old_iface" ;;
+    esac
+    [[ -n "$(fallback_value PREFERRED_SSID)" ]] || join_iface=""
+
+    if [[ "$REQUEST" == off ]]; then
+        # an older hotspot-fallback.sh refuses to start with HOTSPOT_MODE=off
+        modes="$("$FALLBACK_BIN" --modes </dev/null 2>/dev/null || true)"
+        grep -qw off <<< "$modes" \
+            || fail off "The hotspot fallback on the Pi is from an older version of Outpost and can't keep the hotspot off: update it with ./manage.sh network install-guard."
+        if [[ -z "$join_iface" ]] && ! other_connection; then
+            fail off "The hotspot is the Pi's only connection: connect a cable or join a Wi-Fi first (Wi-Fi settings), or the Pi could not be reached."
+        fi
+    else
+        target="${IFACE:-$old_iface}"
+        [[ -n "$target" ]] || fail on "No interface for the hotspot: choose one."
+        if [[ "$join_iface" == "$target" ]]; then
+            # the hotspot takes the joining interface: the old hotspot
+            # interface joins instead (two radios), else nothing joins
+            if [[ "$mode" == always && -n "$old_iface" && "$old_iface" != "$target" ]]; then
+                join_iface="$old_iface"
+            else
+                join_iface=""
+            fi
+        fi
+    fi
+
+    backup="$(mktemp "$FALLBACK_ENV.before.XXXXXX")"
+    cp -p "$FALLBACK_ENV" "$backup"
+    if [[ "$REQUEST" == on ]]; then
+        set_fallback WIFI_IFACE "$target"
+        set_fallback CLIENT_IFACE "$join_iface"
+        set_fallback HOTSPOT_MODE always
+        log "Hotspot on $target at every start${join_iface:+; $join_iface joins the Wi-Fi}."
+    else
+        set_fallback HOTSPOT_MODE off
+        log "Hotspot off at every start${join_iface:+; $join_iface joins the Wi-Fi}."
+    fi
+    # the browser that asked may be on the hotspot that is about to change: let its answer out first
+    sleep 3
+    out="$("$FALLBACK_BIN" --apply </dev/null 2>&1)" || rc=$?
+    # on: 3 is the hotspot running without the Wi-Fi joined (out of range): still on
+    if (( rc == 0 )) || [[ "$REQUEST" == on && rc -eq 3 ]]; then
+        rm -f "$backup"
+        report "$REQUEST" ""
+        log "Hotspot switched $REQUEST${target:+ on $target}."
+        exit 0
+    fi
+    replace_fallback "$backup"
+    "$FALLBACK_BIN" --apply </dev/null >/dev/null 2>&1 || true
+    if [[ "$REQUEST" == off ]] && (( rc == 4 )); then
+        fail off "The Pi found no other connection (the Wi-Fi was not joined, no cable): the hotspot stays on."
+    fi
+    fail "$REQUEST" "Could not switch the hotspot $REQUEST: $(printf '%s' "$out" | tail -n 1)"
+}
+
+if [[ -x "$FALLBACK_BIN" && -f "$FALLBACK_ENV" && ! -L "$FALLBACK_ENV" ]]; then
+    switch_with_fallback
 fi
 
 # captured first: `nmcli | grep -q` fails at random under pipefail

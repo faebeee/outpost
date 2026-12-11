@@ -44,7 +44,8 @@ The NetworkManager dispatcher hook
 down. For the hotspot profile it writes the hotspot's address to the hosts
 file (dnsmasq watches the folder, no restart needed) and starts the mDNS
 service on "up", and stops it on "down". So the name follows the hotspot:
-`./manage.sh network hotspot on|off`, `host/hotspot-pi` at boot, or a
+the Network screen's Hotspot card, `./manage.sh network hotspot on|off`,
+`host/hotspot-pi` at boot, or a
 manual `nmcli connection up pi-hotspot`.
 
 Files:

@@ -2214,6 +2214,48 @@
         ]
       }
     },
+    "/api/network/hotspot": {
+      "post": {
+        "operationId": "networkSwitchHotspot",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HotspotSwitchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotspotState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start the hotspot (on an interface: it moves there) or stop it. The host\nhelper switches it a few seconds later; with the hotspot fallback\ninstalled it stays so at every start (off: it still opens when the Pi\nhas no other connection), and stopping is refused while the hotspot is\nthe Pi's only connection (the error in `status`). 409 without the\nhelper. Admins; also ./manage.sh network hotspot on [IFACE]|off.",
+        "tags": [
+          "network"
+        ]
+      }
+    },
     "/api/files/status": {
       "get": {
         "operationId": "filesStatus",
@@ -7918,13 +7960,13 @@
             "description": "the host helper is installed (it has reported at least once)"
           },
           "requested": {
-            "type": "string",
             "nullable": true,
             "description": "the last switch asked for",
             "enum": [
               "on",
               "off"
-            ]
+            ],
+            "type": "string"
           },
           "requestedAt": {
             "type": "number",
@@ -8281,8 +8323,9 @@
           },
           "hotspotMode": {
             "nullable": true,
-            "description": "always: runs at every start; fallback: only when the joined Wi-Fi is out of range",
+            "description": "always: runs at every start; fallback: only when the joined Wi-Fi is out of range; off: stopped on the Hotspot card (opens only when the Pi has no other connection)",
             "enum": [
+              "off",
               "always",
               "fallback"
             ],
@@ -8384,6 +8427,26 @@
             "pattern": "^([A-Z]{2})?$"
           }
         }
+      },
+      "HotspotSwitchRequest": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          },
+          "interface": {
+            "type": "string",
+            "description": "the Wi-Fi interface to run it on (only with \"on\")",
+            "pattern": "^[A-Za-z0-9._-]{1,15}$"
+          }
+        },
+        "required": [
+          "state"
+        ]
       },
       "FilesStatus": {
         "type": "object",

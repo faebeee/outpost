@@ -48,6 +48,9 @@ network_guard_current() {
   for f in outpost-network-guard.sh outpost-network-hotspot.sh; do
     cmp -s "$ROOT_DIR/host/network-guard/$f" "/usr/local/bin/$f" || return 1
   done
+  # the hotspot fallback, where installed, is updated with it
+  [[ ! -f /usr/local/bin/hotspot-fallback.sh ]] \
+    || cmp -s "$ROOT_DIR/host/hotspot-pi/hotspot-fallback.sh" /usr/local/bin/hotspot-fallback.sh
 }
 
 # network_ensure_guard DATA_DIR - the host helper that makes blocking work
@@ -216,7 +219,7 @@ network_ask_hotspot() {
       fi
     fi
     if [[ -z "$ap" && "${UI_ASSUME_YES:-}" != true ]]; then
-      ui_note "Network: switch the Wi-Fi hotspot on in the web app (Network > Wi-Fi), or with ./manage.sh network hotspot on."
+      ui_note "Network: switch the Wi-Fi hotspot on in the web app (Network > Hotspot), or with ./manage.sh network hotspot on."
     fi
     return 0
   fi
@@ -303,8 +306,10 @@ network_usage() {
   network block MAC [NOTE]    cut a device off the hotspot
   network unblock MAC         let it back in
   network hotspot on [IFACE]|off
-                              switch the Wi-Fi hotspot (through the helper; not in the web app)
-  network install-guard       (re)install the blocking helper (sudo)
+                              switch the Wi-Fi hotspot (through the helper, like the
+                              Network screen's Hotspot card); kept at every boot with
+                              host/hotspot-pi (off: opens only without another connection)
+  network install-guard       (re)install the blocking helper (sudo; updates the hotspot fallback too)
   network hotspot-name [NAME] open Outpost at http://NAME.local on the hotspot (sudo; default outpost)
   network portal [popup|quiet|off]
                               the captive portal on the hotspot (sudo; no argument: show it)

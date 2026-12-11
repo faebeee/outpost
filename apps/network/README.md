@@ -19,9 +19,11 @@ Home's `network.hotspotOpen` alert leads there while the hotspot has no
 password) sends the settings to
 `POST /api/network/wifi-setup`; core writes `wifi-setup.request` and root's
 `outpost-network-hotspot.sh` checks every value again, writes
-`/etc/hotspot-fallback.env` and runs `hotspot-fallback.sh --apply`. The bare
-hotspot switch (`./manage.sh network hotspot on|off`) stays the scripts':
-its endpoint accepts only the local token, no browser session.
+`/etc/hotspot-fallback.env` and runs `hotspot-fallback.sh --apply`. The
+Hotspot card above it (`HotspotCard` in `HotspotCard.tsx`) starts and stops
+the hotspot on a chosen interface through `POST /api/network/hotspot`, the
+same switch as `./manage.sh network hotspot on|off`; with the hotspot
+fallback installed the choice is kept at every boot.
 
 The device you are using is marked YOU; blocking it asks first.
 
@@ -81,22 +83,25 @@ core returns.
 - **Hotspot switch** (not in the web app): switching NetworkManager
   connections needs root too.
   Core writes `on`, `on IFACE` or `off` to `hotspot.request`; a second path
-  unit runs `outpost-network-hotspot.sh`, which accepts nothing else. On
-  starts the hotspot with `hotspot-fallback.sh --hotspot` from
-  [`host/hotspot-pi`](../../host/hotspot-pi) (it creates the `pi-hotspot`
-  profile from `/etc/hotspot-fallback.env` if needed), or brings up an
-  existing profile when that is not installed. Off takes the profile
-  down; NetworkManager then joins the preferred Wi-Fi by itself if it is
-  in range. The request may name the interface, `on wlan1` (`install.sh --advanced`
-  asks for it): the helper accepts only a Wi-Fi device NetworkManager
-  knows, starts the hotspot there (`hotspot-fallback.sh --hotspot --iface`,
-  moving it from another interface) and saves it as `WIFI_IFACE` in
-  `/etc/hotspot-fallback.env` for the next boot. The result goes to
-  `hotspot.json`. Only `install.sh` (which
-  writes `hotspot.request` itself, at the very end) and
-  `./manage.sh network hotspot` (core's `POST /api/network/hotspot`, which
-  only the scripts' local token may call; it is not in the OpenAPI
-  document) ask for a switch. Another profile name: `HOTSPOT_CONNECTION=<name>` in
+  unit runs `outpost-network-hotspot.sh`, which accepts nothing else and
+  takes only a Wi-Fi device NetworkManager knows for `IFACE`. With
+  [`host/hotspot-pi`](../../host/hotspot-pi) installed the switch is the
+  boot setting too (`switch_with_fallback`): on sets `HOTSPOT_MODE=always`
+  and `WIFI_IFACE` (the joining interface kept on another radio, swapped
+  when the hotspot takes it), off sets `HOTSPOT_MODE=off`; both are applied
+  with `hotspot-fallback.sh --apply`, and the previous settings come back
+  when that fails. Off is refused while the hotspot is the Pi's only
+  connection (no cable, no Wi-Fi joined, no preferred Wi-Fi to join), and
+  when the installed `hotspot-fallback.sh` doesn't list `off` in
+  `--modes` (an older copy would refuse to start at boot;
+  `install-network-guard.sh` updates it). At boot `off` still opens the
+  hotspot when the Pi has no other connection. Without `host/hotspot-pi`
+  on brings up an existing profile and off takes it down, until the next
+  boot. The result goes to `hotspot.json`. The Network screen's Hotspot
+  card (`HotspotCard.tsx`), `install.sh` (which writes `hotspot.request`
+  itself, at the very end) and `./manage.sh network hotspot` ask for a
+  switch, through core's `POST /api/network/hotspot` (admins, CSRF header;
+  logged as `network.hotspotOn`/`network.hotspotOff`). Another profile name: `HOTSPOT_CONNECTION=<name>` in
   `/etc/outpost-network-guard.env`. A request is never applied at boot;
   `hotspot-fallback.service` decides there.
 - With every report the helper also writes `hotspot-wifi.json` (mode 600,
@@ -131,7 +136,7 @@ only with `--advanced`; otherwise admins choose in the web app.
 ./manage.sh network clients           # every device: MAC, state, IP, signal, name, vendor
 ./manage.sh network block MAC [NOTE]  # block a device
 ./manage.sh network unblock MAC
-./manage.sh network hotspot on [IFACE]|off  # switch the hotspot (through the helper)
+./manage.sh network hotspot on [IFACE]|off  # switch the hotspot (through the helper; kept at every boot)
 ./manage.sh network install-guard     # (re)install the host helper (sudo)
 ./manage.sh network hotspot-name [N]  # http://N.local on the hotspot (host/hotspot-name, sudo)
 ./manage.sh network portal [MODE]     # captive portal: popup, quiet or off (host/hotspot-name, sudo)

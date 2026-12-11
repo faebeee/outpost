@@ -28,8 +28,9 @@ function assertLocal(user: SessionUser | undefined): void {
  * settings (hotspot or a Wi-Fi network, which interface, the country) go
  * through the same host helper, which checks every value again and puts the
  * previous settings back when the Wi-Fi can't be joined: the Network
- * screen's Wi-Fi card (Home warns admins while the hotspot is open). The bare hotspot
- * switch stays the scripts' (./manage.sh network hotspot on|off).
+ * screen's Wi-Fi card (Home warns admins while the hotspot is open). The
+ * hotspot switch (start or stop, on which interface, kept for every start)
+ * is the Hotspot card's and ./manage.sh network hotspot on|off's.
  */
 @ApiTags('network')
 @Controller('api/network')
@@ -189,21 +190,34 @@ export class NetworkController {
     return this.network.scanWifi();
   }
 
-  // ------------------------------------------------ the scripts on the Pi
-
-  /** ./manage.sh network hotspot on [IFACE]|off: asks the host helper to switch the hotspot. Local token only. */
+  /**
+   * Start the hotspot (on an interface: it moves there) or stop it. The host
+   * helper switches it a few seconds later; with the hotspot fallback
+   * installed it stays so at every start (off: it still opens when the Pi
+   * has no other connection), and stopping is refused while the hotspot is
+   * the Pi's only connection (the error in `status`). 409 without the
+   * helper. Admins; also ./manage.sh network hotspot on [IFACE]|off.
+   */
   @Post('hotspot')
   @HttpCode(200)
-  @ApiExcludeEndpoint()
-  switchHotspot(
+  @AdminOnly()
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async switchHotspot(
     @Body() body: HotspotSwitchRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<HotspotState> {
     assertControl(piMonitor, user);
-    assertLocal(user);
-    return this.network.switchHotspot(body.state === 'on', body.interface);
+    const on = body.state === 'on';
+    const state = await this.network.switchHotspot(on, body.interface);
+    // the interface it runs on: the one chosen, else the one set up
+    const iface = on ? (body.interface ?? this.network.wifiSetup().hotspotInterface ?? 'wlan0') : '';
+    this.activity.record(req, on ? 'network.hotspotOn' : 'network.hotspotOff', iface);
+    return state;
   }
+
+  // ------------------------------------------------ the scripts on the Pi
 
   /** ./manage.sh network status, as text. Local token only. */
   @Get('cli/status')

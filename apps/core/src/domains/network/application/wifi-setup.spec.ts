@@ -64,6 +64,15 @@ describe('wifiSetupState', () => {
     assert.equal(s.joinInterface, 'wlan0');
   });
 
+  it('off mode: kept, joining on CLIENT_IFACE, else on the hotspot interface', () => {
+    const off = (client_iface: string) =>
+      wifiSetupState({ ...report, wifi: { hotspot_iface: 'wlan0', hotspot_mode: 'off', client_iface, ssid: 'Home' } }, { requested: null, at: null }, null);
+    assert.equal(off('wlan1').hotspotMode, 'off');
+    assert.equal(off('wlan1').joinInterface, 'wlan1');
+    assert.equal(off('').joinInterface, 'wlan0');
+    assert.equal(wifiSetupState({ ...report, wifi: { hotspot_mode: 'sometimes' } }, { requested: null, at: null }, null).hotspotMode, null);
+  });
+
   it('has nothing without a report', () => {
     const s = wifiSetupState(null, { requested: null, at: null }, null);
     assert.equal(s.helper, false);

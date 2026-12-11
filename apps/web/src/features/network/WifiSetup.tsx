@@ -68,7 +68,7 @@ function initialChoice(s: WifiSetupState) {
   const first = names[0] ?? "";
   // the first that can run a hotspot (a USB stick often can't)
   const firstAp = s.interfaces.find((i) => i.ap !== false)?.name ?? first;
-  const mode: Mode = s.hotspotMode === "fallback" && !!s.joinSsid ? "wifi" : "hotspot";
+  const mode: Mode = (s.hotspotMode === "fallback" || s.hotspotMode === "off") && !!s.joinSsid ? "wifi" : "hotspot";
   const hotspotIface = (mode === "hotspot" ? s.hotspotInterface : null) ?? hotspotNow ?? firstAp;
   const other = names.find((n) => n !== hotspotIface) ?? "";
   return {

@@ -7,13 +7,14 @@
  */
 
 /**
- * always: runs at every start; fallback: only when the joined Wi-Fi is out of range
+ * always: runs at every start; fallback: only when the joined Wi-Fi is out of range; off: stopped on the Hotspot card (opens only when the Pi has no other connection)
  * @nullable
  */
 export type WifiSetupStateHotspotMode = typeof WifiSetupStateHotspotMode[keyof typeof WifiSetupStateHotspotMode] | null;
 
 
 export const WifiSetupStateHotspotMode = {
+  off: 'off',
   always: 'always',
   fallback: 'fallback',
 } as const;

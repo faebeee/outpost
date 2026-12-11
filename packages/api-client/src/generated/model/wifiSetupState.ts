@@ -22,7 +22,7 @@ export interface WifiSetupState {
      */
   hotspotInterface: string | null;
   /**
-     * always: runs at every start; fallback: only when the joined Wi-Fi is out of range
+     * always: runs at every start; fallback: only when the joined Wi-Fi is out of range; off: stopped on the Hotspot card (opens only when the Pi has no other connection)
      * @nullable
      */
   hotspotMode: WifiSetupStateHotspotMode;

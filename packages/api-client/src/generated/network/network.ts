@@ -27,6 +27,8 @@ import type {
 import type {
   BlockRequest,
   HotspotClient,
+  HotspotState,
+  HotspotSwitchRequest,
   NetworkStatus,
   SetDeviceNameRequest,
   WifiSetupRequest,
@@ -819,4 +821,87 @@ export const useNetworkWifiSetupScan = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getNetworkWifiSetupScanMutationOptions(options), queryClient);
+    }
+    export const getNetworkSwitchHotspotUrl = () => {
+
+
+
+
+  return `/api/network/hotspot`
+}
+
+/**
+ * @summary Start the hotspot (on an interface: it moves there) or stop it. The host
+helper switches it a few seconds later; with the hotspot fallback
+installed it stays so at every start (off: it still opens when the Pi
+has no other connection), and stopping is refused while the hotspot is
+the Pi's only connection (the error in `status`). 409 without the
+helper. Admins; also ./manage.sh network hotspot on [IFACE]|off.
+ */
+export const networkSwitchHotspot = async (hotspotSwitchRequest: HotspotSwitchRequest, options?: Parameters<typeof apiFetch>[1]): Promise<HotspotState> => {
+
+  return apiFetch<HotspotState>(getNetworkSwitchHotspotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(hotspotSwitchRequest)
+  }
+);}
+
+
+
+
+
+export const getNetworkSwitchHotspotMutationKey = () => ['networkSwitchHotspot'] as const;
+
+export const getNetworkSwitchHotspotMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSwitchHotspot>>, TError,NetworkSwitchHotspotMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof networkSwitchHotspot>>, TError,NetworkSwitchHotspotMutationVariables, TContext> => {
+
+const mutationKey = getNetworkSwitchHotspotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkSwitchHotspot>>, NetworkSwitchHotspotMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  networkSwitchHotspot(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NetworkSwitchHotspotMutationResult = NonNullable<Awaited<ReturnType<typeof networkSwitchHotspot>>>
+    export type NetworkSwitchHotspotMutationBody = HotspotSwitchRequest
+    export type NetworkSwitchHotspotMutationError = ErrorType<unknown>
+    export type NetworkSwitchHotspotMutationVariables = {data: HotspotSwitchRequest}
+
+    /**
+ * @summary Start the hotspot (on an interface: it moves there) or stop it. The host
+helper switches it a few seconds later; with the hotspot fallback
+installed it stays so at every start (off: it still opens when the Pi
+has no other connection), and stopping is refused while the hotspot is
+the Pi's only connection (the error in `status`). 409 without the
+helper. Admins; also ./manage.sh network hotspot on [IFACE]|off.
+ */
+export const useNetworkSwitchHotspot = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSwitchHotspot>>, TError,NetworkSwitchHotspotMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof networkSwitchHotspot>>,
+        TError,
+        NetworkSwitchHotspotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getNetworkSwitchHotspotMutationOptions(options), queryClient);
     }

@@ -205,6 +205,13 @@ export class Network {
     if (this.store.hotspotHelper() === null) {
       throw new ConflictException('The hotspot switch needs the host helper: run ./manage.sh network install-guard on the Pi.');
     }
+    if (iface) {
+      // the helper's list of Wi-Fi interfaces (it checks again): a typo or a stick without access-point mode fails here, not later
+      const known = this.wifiSetup().interfaces;
+      const found = known.find((i) => i.name === iface);
+      if (known.length > 0 && !found) throw new BadRequestException(`'${iface}' is not a Wi-Fi interface of this Pi.`);
+      if (found?.ap === false) throw new BadRequestException(`'${iface}' can't run a hotspot (no access-point mode): choose another interface.`);
+    }
     this.store.requestHotspot(on, iface);
     return this.hotspotState(await this.snapshot());
   }

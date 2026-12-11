@@ -11,6 +11,11 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+
+- Network: a **Hotspot** card starts and stops the Pi's hotspot and chooses its Wi-Fi interface, with or without containers. The choice is kept across restarts: a started hotspot opens on its interface at every boot, a stopped one stays off, except when the Pi has no other connection (no cable, no Wi-Fi joined), so it can always be reached. Stopping is refused while the hotspot is the Pi's only connection. `./manage.sh network hotspot on|off` now keeps its choice at every boot too.
+- Action needed: with the Network module on an install that is not the Outpost OS image, run `./manage.sh network install-guard` (or `./install.sh`) once after updating: it updates the Pi's network helper and hotspot fallback, which the Hotspot card needs (an update with `--yes` doesn't ask for sudo). The image updates them by itself.
+
 ### Fixed
 
 - The documented command to check the Outpost OS image's signature accepts images signed since the project moved to `github.com/faebeee/outpost`; the install commands, links and update check use the new address too (the old one still redirects).

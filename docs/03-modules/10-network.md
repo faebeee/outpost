@@ -88,9 +88,44 @@ it. If the screen says `Blocking is not enforced`, install it on the Pi:
 ./manage.sh network install-guard
 ```
 
+## Hotspot: start and stop
+
+The **Hotspot** card on top of the screen says whether the Pi's hotspot
+runs (`On` or `Off`) and on which interface, and what it does at the
+next start. Choose the **Interface** and:
+
+- **Start on wlan0** starts the hotspot there. With the hotspot running,
+  the same button reads **Move to wlan1** (another interface was chosen)
+  or **Keep on at every boot** (it runs, but only because the Pi has no
+  other connection, or as the fallback for your Wi-Fi). Interfaces that
+  can't run a hotspot (many USB Wi-Fi sticks) are listed but can't be
+  chosen.
+- **Stop** closes it, after a confirmation: devices on the hotspot lose
+  the Pi, your own too if it is on it.
+
+The choice is **kept across restarts**: a started hotspot opens on its
+interface at every boot, a stopped one stays off. A stopped hotspot still
+opens at boot when the Pi has no other connection (no cable, no Wi-Fi
+joined), so you can always reach the Pi again. For the same reason
+**Stop** is refused while the hotspot is the Pi's only connection:
+connect a cable or join a Wi-Fi first (the Wi-Fi card below).
+
+If the interface you choose is the one that joins your Wi-Fi, the card
+says so: one interface can't do both, so the Pi stops joining it. With
+two interfaces in **Hotspot** mode (the hotspot on one, your Wi-Fi on the
+other), moving the hotspot onto the joining one swaps them instead.
+
+The Pi's network helper switches the hotspot within a minute; the card
+waits for it and shows what went wrong if it failed. Starting and
+stopping are listed in the activity log. The card needs the network
+helper (`./manage.sh network install-guard`); keeping the choice across
+restarts needs the hotspot fallback (`host/hotspot-pi`) too, and the card
+says when it is missing. The Outpost OS image has both, with or without
+containers.
+
 ## Wi-Fi: hotspot or Wi-Fi network
 
-The **Wi-Fi** card on top of the screen shows what each Wi-Fi interface of
+The **Wi-Fi** card below it shows what each Wi-Fi interface of
 the Pi does now (`wlan0: hotspot Outpost`, `wlan1: connected to Home`) and
 switches between two modes:
 
@@ -151,12 +186,10 @@ On the Pi, without the browser:
   and for **On** the hotspot's Wi-Fi interface. The choice is applied at
   the very end of the install, since switching drops every device on the
   hotspot, maybe also the SSH session you are installing over.
-- `./manage.sh network hotspot on` or `off`, any time; `on wlan1` starts it
-  on that Wi-Fi interface (one that can run a hotspot). With a second
-  interface joining a Wi-Fi, moving the hotspot onto that one swaps the
-  two: the other interface joins the Wi-Fi instead, so the Pi keeps both.
-  Otherwise this lasts until the next start: at boot the hotspot fallback
-  decides again from its settings.
+- `./manage.sh network hotspot on` or `off`, any time, the same as the
+  Hotspot card's buttons; `on wlan1` starts it on that Wi-Fi interface
+  (one that can run a hotspot). It is kept across restarts like the card's
+  choice; without the hotspot fallback it lasts until the next start.
 
 If applying fails, see `journalctl -u outpost-network-hotspot.service` on
 the Pi.
@@ -166,8 +199,8 @@ the Pi.
 - `No hotspot found`: the Pi has no Wi-Fi interface in access-point mode
   (or none named `NETWORK_IFACE`). On a Mac there is never a hotspot.
 - `Hotspot is off`: the Pi is connected to another Wi-Fi as a client, so
-  nobody can join it. Devices seen before are still listed. Switch to
-  **Hotspot** in the Wi-Fi card.
+  nobody can join it. Devices seen before are still listed. Start it on
+  the Hotspot card, or switch to **Hotspot** in the Wi-Fi card.
 - `Blocking is not enforced`: the blocking helper is not installed.
 - `Blocking helper failed`: its last run failed; the message and
   `journalctl -u outpost-network-guard.service` say why.

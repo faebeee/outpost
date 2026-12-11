@@ -17,9 +17,11 @@ export class BlockEnforcer {
 }
 
 /**
- * The hotspot's state, read only here: it is switched on the Pi
- * (./install.sh, ./manage.sh network hotspot on|off), through the host
- * helper (host/network-guard, outpost-network-hotspot).
+ * The hotspot's state. Admins switch it on the Network screen's Hotspot
+ * card (POST /api/network/hotspot), the scripts with ./manage.sh network
+ * hotspot on|off, through the host helper (host/network-guard,
+ * outpost-network-hotspot); with the hotspot fallback installed the switch
+ * is kept for every start (WifiSetupState.hotspotMode).
  */
 export class HotspotState {
   /** the hotspot runs now (the interface is in access-point mode) */
@@ -124,9 +126,12 @@ export class SetDeviceNameRequest {
 }
 
 /**
- * Switch the hotspot (hotspot.request for the host helper). Only the
- * scripts on the Pi send it (./manage.sh network hotspot); not in the
- * OpenAPI document, refused for every browser session.
+ * Switch the hotspot (hotspot.request for the host helper): on, on an
+ * interface, or off. With the hotspot fallback installed it is the setting
+ * for every start too: on runs it at every start (hotspotMode always),
+ * off keeps it off (off; it still opens when the Pi has no other
+ * connection). The helper refuses off while the hotspot is the Pi's only
+ * connection. Admins (the Hotspot card) and ./manage.sh network hotspot.
  */
 export class HotspotSwitchRequest {
   @IsIn(['on', 'off'])
@@ -176,8 +181,8 @@ export class WifiSetupState {
   networks!: WifiNetwork[];
   /** the interface of the hotspot now (its settings) */
   hotspotInterface!: string | null;
-  /** always: runs at every start; fallback: only when the joined Wi-Fi is out of range */
-  hotspotMode!: 'always' | 'fallback' | null;
+  /** always: runs at every start; fallback: only when the joined Wi-Fi is out of range; off: stopped on the Hotspot card (opens only when the Pi has no other connection) */
+  hotspotMode!: 'always' | 'fallback' | 'off' | null;
   hotspotSsid!: string | null;
   /** the hotspot has no password (the Outpost OS image starts it open; Home warns admins): the next choice must set one */
   hotspotOpen!: boolean;

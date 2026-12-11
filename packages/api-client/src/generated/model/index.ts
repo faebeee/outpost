@@ -146,6 +146,8 @@ export * from './hostAddress';
 export * from './hotspotClient';
 export * from './hotspotState';
 export * from './hotspotStateRequested';
+export * from './hotspotSwitchRequest';
+export * from './hotspotSwitchRequestState';
 export * from './importRequest';
 export * from './infoEntry';
 export * from './infoIndex';

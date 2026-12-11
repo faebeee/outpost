@@ -7,7 +7,12 @@
 # (HOTSPOT_MODE=fallback, the default). With HOTSPOT_MODE=always the
 # hotspot runs on WIFI_IFACE at every boot, and the preferred WLAN, if
 # any, is joined on a second interface, CLIENT_IFACE (the Outpost OS image
-# starts this way, until its setup in the browser chose otherwise).
+# starts this way, until its setup in the browser chose otherwise). With
+# HOTSPOT_MODE=off (an admin stopped the hotspot on the Network screen) the
+# preferred WLAN is joined (on CLIENT_IFACE, else WIFI_IFACE) and the
+# hotspot stays off, unless the Pi has no other connection at all (no
+# cable, no Wi-Fi joined): then it opens on WIFI_IFACE anyway, so the Pi
+# can always be reached again.
 #
 # Configuration is read from /etc/hotspot-fallback.env (see
 # hotspot-fallback.env.example for the expected variables).
@@ -17,6 +22,7 @@
 # interface to use (default: WIFI_IFACE from the config file).
 #
 # Usage: sudo hotspot-fallback.sh [--iface IFACE] [--hotspot | --apply]
+#        hotspot-fallback.sh --modes
 #
 #   --iface IFACE   use IFACE without asking (also overrides WIFI_IFACE)
 #   --hotspot       skip the preferred WLAN and start the hotspot right
@@ -26,6 +32,11 @@
 #                   radio may be busy as the hotspot). Exits 3 when it could
 #                   not be joined (in fallback mode the hotspot runs then).
 #                   Used by the Wi-Fi setup of Outpost's Network module.
+#                   In off mode it exits 4 when the hotspot had to open
+#                   because the Pi has no other connection.
+#   --modes         print the HOTSPOT_MODE values this version knows (the
+#                   Network module's helper checks for "off" before it
+#                   writes it: an older copy would refuse to start)
 
 set -euo pipefail
 
@@ -70,6 +81,10 @@ while [[ $# -gt 0 ]]; do
         --apply)
             APPLY=true
             shift
+            ;;
+        --modes)
+            echo "fallback always off"
+            exit 0
             ;;
         -h|--help)
             usage
@@ -119,8 +134,8 @@ read_config "$ENV_FILE"
 HOTSPOT_SSID="${HOTSPOT_SSID:-$DEFAULT_HOTSPOT_SSID}"
 HOTSPOT_MODE="${HOTSPOT_MODE:-fallback}"
 case "$HOTSPOT_MODE" in
-    fallback|always) ;;
-    *) die "HOTSPOT_MODE in $ENV_FILE must be fallback or always." ;;
+    fallback|always|off) ;;
+    *) die "HOTSPOT_MODE in $ENV_FILE must be fallback, always or off." ;;
 esac
 
 # PREFERRED_SSID may be empty: no Wi-Fi of its own to look for. A Wi-Fi
@@ -395,6 +410,25 @@ client_connected() {
     return 1
 }
 
+# other_connection SECONDS - the Pi is connected some other way than the
+# hotspot: a cable, a joined Wi-Fi or a mobile modem; waits up to SECONDS.
+# Bridges (Podman's) and other virtual devices don't count.
+other_connection() {
+    local tries="$1" out dev type state con
+    while :; do
+        out="$(nmcli -t -e no -f DEVICE,TYPE,STATE,CONNECTION device status 2>/dev/null || true)"
+        while IFS=: read -r dev type state con; do
+            case "$type" in ethernet | wifi | gsm) ;; *) continue ;; esac
+            [[ "$state" == connected* && "$con" != "$HOTSPOT_CON_NAME" ]] || continue
+            log "Connected on $dev ('$con')."
+            return 0
+        done <<< "$out"
+        (( tries > 0 )) || return 1
+        sleep 1
+        ((tries--))
+    done
+}
+
 # HOTSPOT_MODE=always: the hotspot on WIFI_IFACE, a preferred WLAN only on
 # another interface (CLIENT_IFACE)
 if [[ "$HOTSPOT_MODE" == always && $FORCE_HOTSPOT == false ]]; then
@@ -424,6 +458,36 @@ if [[ "$HOTSPOT_MODE" == always && $FORCE_HOTSPOT == false ]]; then
     fi
     hotspot_on
     exit "$joined"
+fi
+
+# HOTSPOT_MODE=off: no hotspot, the preferred WLAN joined if there is one
+# (on CLIENT_IFACE, else WIFI_IFACE); the hotspot opens anyway on
+# WIFI_IFACE when the Pi has no other connection, so it stays reachable
+if [[ "$HOTSPOT_MODE" == off && $FORCE_HOTSPOT == false ]]; then
+    join_iface="${CLIENT_IFACE:-$WIFI_IFACE}"
+    deactivate_connection "$HOTSPOT_CON_NAME"
+    if [[ -n "$PREFERRED_SSID" ]]; then
+        if iface_exists "$join_iface"; then
+            log "Joining '$PREFERRED_SSID' on $join_iface ..."
+            if join_preferred "$join_iface"; then
+                log "Connected to '$PREFERRED_SSID' on $join_iface."
+            else
+                log "WARNING: Failed to connect to '$PREFERRED_SSID' on $join_iface."
+            fi
+        else
+            log "WARNING: interface '$join_iface' not found: not joining '$PREFERRED_SSID'."
+        fi
+    fi
+    # at boot a cable's address may take a while; after --apply it is there
+    wait_s=30
+    $APPLY && wait_s=10
+    if other_connection "$wait_s"; then
+        log "Hotspot off (HOTSPOT_MODE=off)."
+        exit 0
+    fi
+    log "WARNING: the hotspot is off (HOTSPOT_MODE=off), but the Pi has no other connection: opening it so the Pi can be reached."
+    hotspot_on
+    exit 4
 fi
 
 # --apply in fallback mode: join the preferred WLAN without scanning (the

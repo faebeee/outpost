@@ -58,6 +58,14 @@ joins the preferred Wi-Fi on a second interface (`CLIENT_IFACE`, e.g. a USB
 Wi-Fi stick), if one is set. The [Outpost OS image](05-os-image.md) starts
 this way, and the Wi-Fi card on the Network screen sets these settings ([Choose the Wi-Fi](05-os-image.md#choose-the-wi-fi)).
 
+With `HOTSPOT_MODE=off` (**Stop** on the Network screen's Hotspot card) it
+joins the preferred Wi-Fi, if one is set (on `CLIENT_IFACE`, else
+`WIFI_IFACE`), and leaves the hotspot off, unless the Pi has no other
+connection at all (no cable, no Wi-Fi joined): then it opens the hotspot
+on `WIFI_IFACE` anyway, so the Pi can always be reached.
+**Start** on that card sets `always` again, on the interface chosen there
+([Hotspot: start and stop](../03-modules/10-network.md#hotspot-start-and-stop)).
+
 Phones and laptops can then join the hotspot and open Outpost at the
 Pi's address on that network. The hotspot uses NetworkManager's "shared"
 mode, which gives clients an address by DHCP; the Pi itself is usually
@@ -93,8 +101,8 @@ HOTSPOT_PASSWORD="(random, set by the installer)"
 | Setting | Description |
 |---|---|
 | `WIFI_IFACE` | The Wi-Fi interface of the hotspot, used at boot (see `nmcli device status`). |
-| `HOTSPOT_MODE` | `fallback` (default): the hotspot only when the preferred network is out of range. `always`: the hotspot on `WIFI_IFACE` at every boot. |
-| `CLIENT_IFACE` | With `always`: the interface that joins the preferred network (another one than `WIFI_IFACE`). Empty: none joins. |
+| `HOTSPOT_MODE` | `fallback` (default): the hotspot only when the preferred network is out of range. `always`: the hotspot on `WIFI_IFACE` at every boot. `off`: no hotspot, unless the Pi has no other connection. |
+| `CLIENT_IFACE` | With `always`: the interface that joins the preferred network (another one than `WIFI_IFACE`). Empty: none joins. With `off`: the interface that joins it (empty: `WIFI_IFACE`). |
 | `PREFERRED_SSID` / `PREFERRED_PASSWORD` | The network to join when it is in range. Leave both empty for none: a Wi-Fi connection NetworkManager has of its own (e.g. set in Raspberry Pi Imager) is then kept, and the hotspot opens only without one. An empty password alone is an open network. |
 | `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | The hotspot to open otherwise (WPA2: 8 to 63 characters). The installer sets a random one; the hotspot refuses to start with an empty password or the old example value `hotspotpassword`. The name defaults to `Outpost`. |
 
@@ -129,10 +137,14 @@ The script creates two NetworkManager connection profiles,
 comes into range later, the Pi stays on the hotspot until the next boot or
 until you start the service again.
 `./install.sh --advanced` (with the Network module) asks whether the hotspot should be
-on or off, and on which Wi-Fi interface, and `./manage.sh network hotspot on|off` switches it any time. In the web app, admins switch the
-Pi between the hotspot and your Wi-Fi network on the Network screen, which
-writes these settings; see
-[Wi-Fi: hotspot or Wi-Fi network](../03-modules/10-network.md#wi-fi-hotspot-or-wi-fi-network).
+on or off, and on which Wi-Fi interface, and `./manage.sh network hotspot on|off` switches it any time. In the web app, admins start and stop the
+hotspot and choose its interface on the Network screen's Hotspot card
+([Hotspot: start and stop](../03-modules/10-network.md#hotspot-start-and-stop)),
+and switch the Pi between the hotspot and your Wi-Fi network on its Wi-Fi
+card ([Wi-Fi: hotspot or Wi-Fi network](../03-modules/10-network.md#wi-fi-hotspot-or-wi-fi-network)).
+Both write these settings, so they are kept at every boot.
+`./manage.sh network install-guard` also brings an installed
+`hotspot-fallback.sh` up to the checkout's version.
 
 If you connect to the Pi over SSH through Wi-Fi, keep in mind that the
 connection drops when the Pi switches to the hotspot.

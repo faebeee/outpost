@@ -339,15 +339,22 @@ guide: `docs/03-modules/14-users.md`.
   - a native tool runs with `execFile`/`spawn` and an argument list, never
     through a shell, with a timeout; its input is checked first (MACs,
     interface names, file names);
-  - what only the Pi's own scripts may do (the bare hotspot switch)
-    checks `SessionUser.local` and refuses every browser session, admins
-    included, and stays out of the OpenAPI document
-    (`@ApiExcludeEndpoint()`; `POST /api/network/hotspot`). The Wi-Fi
+  - what only the Pi's own scripts may do (the network module's text
+    reports for `./manage.sh network`) checks `SessionUser.local` and
+    refuses every browser session, admins included, and stays out of the
+    OpenAPI document (`@ApiExcludeEndpoint()`; `GET /api/network/cli/*`).
+    The hotspot switch (`POST /api/network/hotspot`: start, stop, on which
+    interface; the Network screen's Hotspot card and `./manage.sh network
+    hotspot`) and the Wi-Fi
     settings (`/api/network/wifi-setup`: hotspot or a Wi-Fi network, the
     interfaces, the country, the hotspot's password) are an admin's, like the whole Network module
     (`"admin": true`): core only writes the request, root's
     `outpost-network-hotspot.sh` checks every value again and puts the
-    previous settings back when the Wi-Fi can't be joined. They are not
+    previous settings back when the Wi-Fi can't be joined. Both are kept
+    at every boot (`HOTSPOT_MODE` in `/etc/hotspot-fallback.env`:
+    `always`, `fallback` or `off`); the helper refuses to stop the hotspot
+    while it is the Pi's only connection, and `off` still opens it at boot
+    when the Pi has no other one, so the Pi can't be locked out. They are not
     part of the first setup (Home's first steps have no Wi-Fi step): while
     the hotspot is open, Home's attention list shows admins
     `network.hotspotOpen` (amber, linking to `/network`). The image's

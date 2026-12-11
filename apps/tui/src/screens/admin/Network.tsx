@@ -105,7 +105,9 @@ export function NetworkSection({ onBack }: { onBack: () => void }) {
       {w && (
         <Text dimColor wrap="truncate-end">
           Wi-Fi settings:{" "}
-          {w.hotspotMode === "fallback" && w.joinSsid
+          {w.hotspotMode === "off"
+            ? `hotspot stopped${w.joinSsid ? `, joins ${w.joinSsid}${w.joinInterface ? ` with ${w.joinInterface}` : ""}` : ""} (opens only without another connection)`
+            : w.hotspotMode === "fallback" && w.joinSsid
             ? `joins ${w.joinSsid}${w.joinInterface ? ` with ${w.joinInterface}` : ""}, hotspot only when it is out of range`
             : `hotspot${w.hotspotInterface ? ` on ${w.hotspotInterface}` : ""}${w.joinSsid && w.joinInterface ? `, ${w.joinInterface} also joins ${w.joinSsid}` : ""}`}
           {w.country ? ` · country ${w.country}` : ""}
@@ -191,7 +193,7 @@ function WifiForm({ state: s, onDone }: { state: WifiSetupState; onDone: () => v
   const hotspotNow = s.interfaces.find((i) => i.hotspot)?.name ?? null;
   const two = names.length >= 2;
   const hotspotName = s.hotspotSsid ?? "Outpost";
-  const isWifi = s.hotspotMode === "fallback" && !!s.joinSsid;
+  const isWifi = (s.hotspotMode === "fallback" || s.hotspotMode === "off") && !!s.joinSsid;
   const iface = (n: string) => {
     const i = s.interfaces.find((x) => x.name === n);
     const now = !i ? "" : i.hotspot ? "hotspot now" : i.connection ? `on ${i.connection}` : i.state;

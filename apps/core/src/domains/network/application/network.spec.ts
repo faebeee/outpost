@@ -105,6 +105,22 @@ test('hotspot switch: needs the helper, writes hotspot.request, interface only w
   assert.equal(after.error, 'nope');
 });
 
+test('hotspot switch: an interface the helper lists, and one that can run a hotspot', async () => {
+  const { net, data } = make();
+  const devices = [
+    { device: 'wlan0', state: 'connected', connection: 'pi-hotspot', ap: true },
+    { device: 'wlan1', state: 'disconnected', connection: '', ap: false },
+  ];
+  writeFileSync(join(data, 'hotspot.json'), JSON.stringify({ applied_at: 1, request: null, connection: 'pi-hotspot', error: null, wifi_devices: devices, wifi: { hotspot_iface: 'wlan0', hotspot_mode: 'always' } }));
+  assert.equal(await status(net.switchHotspot(true, 'wlan7')), 400);
+  assert.equal(await status(net.switchHotspot(true, 'wlan1')), 400);
+  assert.ok(!existsSync(join(data, 'hotspot.request')));
+  await net.switchHotspot(true, 'wlan0');
+  assert.equal(readFileSync(join(data, 'hotspot.request'), 'utf8'), 'on wlan0\n');
+  await net.switchHotspot(true);
+  assert.equal(readFileSync(join(data, 'hotspot.request'), 'utf8'), 'on\n');
+});
+
 test('no Wi-Fi (iw missing): an empty status, no devices', async () => {
   const root = mkdtempSync(join(tmpdir(), 'network-'));
   const net = new Network({ dataDir: join(root, 'data'), iface: 'wlan9', leasesDir: join(root, 'x'), ouiDir: root, arpPath: join(root, 'arp'), iw: async () => null });
