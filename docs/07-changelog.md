@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.23.0 (2026-12-13)
+
 ### Added
 
 - **A name for your outpost**: Config > Name (admins). The name shows on the login screen, as Home's title, in the browser tab, in the terminal app, and on other outposts in Sync, the list of outposts found on the network and on board posts that came from yours. It used to be settable only on the Sync screen; until you set one it stays the Pi's host name.
