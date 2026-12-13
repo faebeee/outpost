@@ -25,12 +25,164 @@ for the user is in [Everyday commands](../04-operations/01-everyday-commands.md)
 | `lib/app-update.sh`, `lib/run-update.sh` | Updates from the web app: the systemd user units and their runner (`./update.sh --yes`, reports in `CORE_DATA_DIR/update-run/`) |
 | `lib/ssh.sh` | SSH on and off through the root helper `host/ssh` (`install.sh --ssh`, `./manage.sh ssh`) |
 | `lib/drive.sh` | Maps, books and files on a USB drive: the root helper `host/storage` (`./manage.sh storage`, offered by `install.sh`) |
-| `lib/storage.sh` | `prompt_dir` and `resync_dir` (relocatable data) |
 | `lib/modules.sh` | Module registry from the manifests, hooks, `core_api` |
 | `lib/install.sh`, `lib/update.sh`, `lib/migrate.sh` | Steps of `install.sh` and `update.sh`, old layout and old name (offline-pi) migration |
 | `lib/modules/<name>.sh` | One module's hooks |
 
 Put logic in `lib/*.sh` rather than growing the entry scripts.
+
+## What each script does
+
+### get.sh
+
+`curl -fsSL .../get.sh | bash` (arguments go to `install.sh`). It refuses
+root, installs git (apt, dnf or brew), clones to `~/outpost`
+(`OUTPOST_HOME`) or reuses that clone (a new clone is reset to the newest
+release tag), and `exec`s `install.sh` with `/dev/tty` as stdin. All of it
+is in `main()`, so a cut-off download runs nothing.
+
+### install.sh
+
+`[--advanced] [--yes] [--build] [--no-cache] [--plain] [--verbose] [--ssh]
+[--processes]`. Idempotent, five steps, as few questions as possible:
+
+1. **System check**: offers to install Podman and a compose backend
+   (`ensure_podman`: apt or dnf; Homebrew and the Podman machine on
+   macOS), creates `.env` from `.env.example`, adopts old `apps/*`
+   installs (`migrate_old_apps`), detects the vcio device, Podman's
+   storage root and socket (enables `podman.socket`). A first run checks,
+   before any question, what would fail later (`install_preflight`:
+   64-bit, about 2 GB free, `ghcr.io` reachable).
+2. **Storage**: on a first run (or `--advanced`; never with `--yes`,
+   `--large-data-dir`, on the OS image or with the data on a drive
+   already), and only while a usable USB drive is plugged in: whether
+   maps, books and files go on it. The drive chosen
+   (`install_choose_drive`, `drive_list` in `lib/drive.sh`: USB only,
+   never the system's disk) is mounted with sudo by
+   `host/usb-storage/install-usb-storage.sh` (fstab by UUID and a udev
+   rule) and becomes `INSTALL_LARGE_DATA_DIR` (`<mount point>/outpost`).
+3. **Modules**: which ones to install (checkboxes, the current choice as
+   default), then which features are on (`install_choose_features`, the
+   `"switchable": true` screens, all on by default; first run and
+   `--advanced` only). `install_apply_features` writes them to
+   `modules.json` once the data folder is set, through core's API while it
+   runs.
+4. **Data folder** (`OUTPOST_DATA_DIR`, the default without a question on
+   a first run; `storage_configure` puts every `*_DIR` in it under its
+   default name and moves existing data), then each module's configure
+   hook, SSH, then `install_root_tasks`.
+5. A summary, `get_images`, the post-build hooks, `ensure_linger`,
+   `autostart_enable`, then `exec start.sh`.
+
+`--advanced` adds the port, `BIND_ADDRESS`, a folder per `*_DIR` and a
+confirmation before installing; otherwise the defaults (8080, every
+device) are used without asking. Accounts are not asked: the first visit
+to the web app creates the admin.
+
+**Root work is batched.** A step that needs root never runs `sudo` on the
+spot: it queues a function with `root_task FUNCTION LABEL LATER`
+(`lib/install.sh`; the function reads its inputs when it runs, from `.env`
+or a global set when queued). `install_root_tasks`, at the end of step 4,
+lists them, confirms once and runs them after `sudo_begin`
+(`lib/common.sh`: asks for the password once and keeps sudo's timestamp
+fresh until the script ends; Podman's install and a drive's mount, which
+can't wait, call it first). Declined, it prints each LATER command. With
+`--yes` only what was asked for explicitly is queued (`--ssh`, lingering)
+and run without a question.
+
+### Images
+
+`lib/images.sh`. Compose names the images
+`$OUTPOST_REGISTRY/outpost-<service>:$OUTPOST_TAG`, the tag being
+`sha-<commit>` of the checkout (`images_init` in `lib/common.sh`, run by
+`compose`), or `sha-<commit>-local` with local changes. CI
+(`.github/workflows/images.yml`) publishes amd64 and arm64 images of every
+commit on main and every tag, each signed with cosign (keyless).
+
+`get_images` pulls each one (`podman pull`: podman-compose skips services
+with a `build:`) and builds only what is missing, or everything with
+`--build`, `OUTPOST_BUILD=true` or local changes. With cosign on the host
+(`OUTPOST_VERIFY_IMAGES=auto`) it verifies the signature first and pulls
+the signed digest (`pull_image`); a failed check builds the image instead.
+`start.sh` then removes images of other versions (`remove_old_images`).
+
+### start.sh
+
+`[--build] [--no-cache] [--boot]`. Requires `.env` and never prompts.
+
+- Checks every `*_DIR` exists (`active_dir_vars`; with `--boot` it waits up
+  to 2 minutes for a drive to mount); `ensure_core_dirs` creates the
+  folders core mounts for modules that aren't installed.
+- `get_images` (core and the installed modules with a container:
+  `container_modules`), `compose up -d --no-start --force-recreate` for
+  those modules, removes containers of modules no longer installed and
+  the containers and images of retired modules and of modules core now
+  serves (`retired_modules`, `has_container` in `lib/modules.sh`), then
+  `compose up -d --force-recreate core` (core starts the modules).
+  `--force-recreate` is required: podman-compose only replaces a
+  container when the compose config changed, not the image.
+- On macOS it starts the Podman machine if needed and forwards `PORT`
+  from the Mac into it (`macos_expose_port`).
+- Waits until core answers, then prints the local and LAN addresses. The
+  steps' output goes to `start.log` (or `install.log` when run by
+  `install.sh`).
+- `--boot` (`outpost.service`) only `podman start`s the existing core
+  container; without one it does a full start.
+
+### stop.sh
+
+Stops the running `outpost-*` containers, core first (so it can't start a
+module meanwhile), with plain `podman stop`: nothing is removed and
+`modules.json` is untouched, so `./start.sh` restores the same state.
+Needs no `.env`; on macOS a stopped machine counts as stopped.
+
+### update.sh
+
+`[--check] [--yes] [--clean] [--rebuild]`. Installs the newest **release**,
+never the head of `main`.
+
+- Requires `.env` and a git clone on a branch with an upstream and no
+  local changes to tracked files.
+- Fetches with tags, takes the highest `v<version>` tag without a
+  pre-release suffix (`latest_release` in `lib/update.sh`), shows the
+  incoming commits and touched modules, asks (default yes), and checks
+  the tag's signature against `.github/release-signers` of the installed
+  version (`verify_release`; warns while it lists no key).
+- `git merge --ff-only <tag commit>` (a checkout already past the newest
+  release is left alone), then runs the **new** `update.sh`
+  (`--apply <old commit>`), so a changed update procedure applies to the
+  same run. That half lists settings new in `.env.example` and `exec`s
+  the new `install.sh --yes` (`--no-cache` with `--clean`), which keeps
+  every answer, places new `*_DIR`s in the data folder and gets the new
+  images.
+- Never discards local commits or changes; it prints the
+  `git reset --hard <old> && ./start.sh` way back.
+
+### manage.sh
+
+`status`, `start|stop <module>` (through core's API, so the module gates
+and `modules.json` stay right), `logs [module]`, `autostart
+on|off|status`, `ssh on|off|status`, `storage setup|status`, `users`
+(accounts and roles), `users reset-password NAME` (hidden prompt twice,
+logs the account out everywhere: the way back from a forgotten admin
+password), `backup`, `restore`, `tui`, and `<module> <cmd>`.
+
+### uninstall.sh
+
+`[--purge] [--yes]`. Works with or without `.env` and without Podman.
+Shows what it will do and asks once (default no).
+
+- Always removes the containers (`compose down` plus any `outpost-*` left)
+  and the images, and `outpost.service`.
+- Every `*_DIR` is **kept by default**, shown with its size and deleted
+  only after its own confirmation (or `--purge`). Never `/`, `$HOME`,
+  system or top-level folders, a drive's root (`df`), a drive folder under
+  `/media`, `/mnt` or `/Volumes`, or anything containing the checkout
+  (`safe_data_path`).
+- `.env` is removed only when all data was deleted (a missing folder
+  counts as kept: the drive may just be unplugged).
+- Doesn't touch Podman, `podman-restart.service`, lingering or
+  `podman.socket`.
 
 ## Header
 
