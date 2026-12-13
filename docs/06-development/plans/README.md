@@ -8,6 +8,7 @@ built, and git history keeps the plan.
 | Plan | What | Hardware needed |
 |---|---|---|
 | [radio.md](radio.md) | A Radio module: listen to FM, DAB+ and PMR446 through an RTL-SDR dongle | RTL-SDR dongle, antenna, powered USB hub |
+| [mesh.md](mesh.md) | A Mesh module: messages over Meshtastic and MeshCore radios plugged in by USB | A LoRa board with each firmware, a phone with the official apps |
 | [portable.md](portable.md) | A portable download for Linux, macOS and Windows, without an install | Machines of each system to test on |
 
 ## Open items of built plans
