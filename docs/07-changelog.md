@@ -11,7 +11,9 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- Outpost is now free software under the GNU General Public License, version 3 (`LICENSE`).
 
 ## 0.23.0 (2026-12-13)
 

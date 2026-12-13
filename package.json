@@ -1,6 +1,7 @@
 {
   "name": "outpost",
   "version": "0.23.0",
+  "license": "GPL-3.0-only",
   "private": true,
   "description": "outpost: one offline app for a Raspberry Pi, a dashboard (core) and modules behind it",
   "packageManager": "npm@11.19.0",

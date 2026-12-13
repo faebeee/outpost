@@ -270,3 +270,9 @@ Outpost design system: [`DESIGN.md`](DESIGN.md) is the spec and
 (domain, `api:gen`, screen) and how to add a module (an `apps/<name>/`
 directory with a `module.json` manifest, a compose service and optional
 install hooks).
+
+## License
+
+Outpost is free software under the [GNU General Public License, version
+3](LICENSE) (GPL-3.0-only): you may use, study, change and pass it on, and
+what you pass on carries the same license and its source.
