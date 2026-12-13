@@ -36,6 +36,5 @@ short version for coding agents. When the two disagree, fix one of them.
   in the app and written.
 - [Releases](10-releases.md): the version number, keeping the changelog
   and making a release.
-- [Plans](plans/README.md): implementation plans. Sync between two
-  instances and the update check (planned); portal and radio, written before Outpost became one
-  app, kept for reference.
+- [Plans](plans/README.md): what isn't built yet: the Radio module, a
+  portable download, and the open items of built features.

@@ -32,8 +32,9 @@ docs/
   navigation, so keep it short. One H1 per file, on the first line.
 - `docs/07-changelog.md` is the changelog, a single page instead of a
   chapter. How it is kept is described in [Releases](10-releases.md).
-- `docs/06-development/plans/` holds historical plans. They are kept as
-  they are.
+- `docs/06-development/plans/` holds plans for work not built yet. A plan
+  is removed once it is built: the docs then describe the feature, and git
+  history keeps the plan.
 
 ## Links
 
