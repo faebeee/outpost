@@ -2,12 +2,14 @@ import { Screen } from "../../app/Screen";
 import { useT } from "../../app/i18n";
 import { FeatureSwitches } from "../modules/FeatureSwitches";
 import { moduleMessages } from "../modules/messages";
+import { NameCard } from "./NameCard";
 import { SshCard } from "./SshCard";
 import { StorageCard } from "./Storage";
 import "./config.css";
 
 /**
- * Config (admins only): what this outpost offers and how the Pi is set up.
+ * Config (admins only): this outpost's name (NameCard), what it offers and
+ * how the Pi is set up.
  * The features an admin turns on and off (FeatureSwitches), where maps,
  * books and files are kept (StorageCard, /api/system/storage) and SSH on
  * the Pi (SshCard); the read-only .env values stay
@@ -18,6 +20,7 @@ export function ConfigScreen() {
   return (
     <Screen module="config" title={t("label.config")}>
       <div className="config">
+        <NameCard />
         <FeatureSwitches />
         <StorageCard />
         <SshCard />

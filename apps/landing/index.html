@@ -39,7 +39,7 @@
         <a href="docs.html">Docs</a>
       </nav>
       <div class="header-actions">
-        <a class="btn btn-icon" href="https://github.com/faebeee/offline-pi" aria-label="Source code on GitHub" title="Source code on GitHub">
+        <a class="btn btn-icon" href="https://github.com/faebeee/outpost" aria-label="Source code on GitHub" title="Source code on GitHub">
           <i data-icon="external"></i>
         </a>
         <button data-theme-toggle></button>
@@ -215,8 +215,8 @@
             <div class="tile-head"><i data-icon="signal"></i><span class="badge badge-sm">Module</span></div>
             <div>
               <div class="tile-name">Network</div>
-              <p class="lp-tile-text">Who is on the Pi's hotspot: device, vendor, signal. Admins name devices
-                ("Anna's phone") and block those that misbehave.</p>
+              <p class="lp-tile-text">Every interface of the Pi: each Wi-Fi one joins your Wi-Fi or runs the
+                Pi's own hotspot, both at once with a USB stick. A rescue hotspot when nothing else is there.</p>
             </div>
           </li>
           <li class="tile">
@@ -284,7 +284,7 @@
                            └─ core: the web app, the API, logins, HTTPS
                                 ├─ maps       offline map tiles and places
                                 ├─ library    Kiwix books
-                                └─ network    devices on the hotspot
+                                └─ network    Wi-Fi: join or hotspot
                            └─ Ollama on the Pi (optional): the Assistant's language model
                            data: one folder, e.g. on an SSD</code></pre>
         <ul class="lp-list">
@@ -312,8 +312,8 @@
           <h2 class="h2" id="install-title">Raspberry Pi OS, then one command</h2>
         </div>
         <p class="lp-text">
-          Every way ends the same: Outpost with its data in one folder, started at every boot, and an admin account
-          made on the first visit. They differ in what the machine needs while you install.
+          Every way ends the same: Outpost with its data in one folder, started at every boot, and the admin account
+          made by whoever opens it first. They differ in what the machine needs while you install.
         </p>
 
         <div class="lp-install">
@@ -334,20 +334,19 @@
             <h3 class="h3">One command</h3>
             <p class="lp-text">On the Pi (or any Linux machine), as your normal user:</p>
             <div class="lp-cmd">
-              <pre><code data-copy>curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash</code></pre>
+              <pre><code data-copy>curl -fsSL https://raw.githubusercontent.com/faebeee/outpost/main/get.sh | bash</code></pre>
             </div>
             <ol class="lp-steps">
               <li><b>Checks the system.</b> Installs git if it is missing, downloads Outpost to
                 <span class="mono">~/outpost</span> and offers to install Podman and the compose tool.</li>
-              <li><b>Asks only what it must.</b> Which modules you want and, on a first install, which features are
-                on. Root's work is asked for once, with one sudo password.</li>
+              <li><b>Asks only what it must.</b> Whether maps, books and files go on a plugged-in USB drive, which
+                modules and features you want, whether to turn on SSH, and once for everything that needs sudo.</li>
               <li><b>Downloads and starts.</b> The ready-made images for this version, then Outpost itself, and makes it
                 start at every boot.</li>
-              <li><b>Make the admin.</b> Open <span class="mono">http://&lt;pi&gt;:8080</span> right away and create the
-                admin account: whoever opens it first becomes the admin. Then the Connect screen gets everyone else
-                on.</li>
+              <li><b>Create the admin account.</b> Open <span class="mono">http://&lt;pi&gt;:8080</span> right away: whoever
+                opens it first becomes its admin. Then the Connect screen gets everyone else on.</li>
             </ol>
-            <p class="help lp-wrap">Prefer to look first? <span class="mono">git clone https://github.com/faebeee/offline-pi.git ~/outpost
+            <p class="help lp-wrap">Prefer to look first? <span class="mono">git clone https://github.com/faebeee/outpost.git ~/outpost
               &amp;&amp; cd ~/outpost &amp;&amp; ./install.sh</span> does the same. <span class="mono">./install.sh --advanced</span>
               also asks for the port, who may connect and a folder per module.</p>
 
@@ -356,7 +355,7 @@
               <li><b>Without containers.</b> <span class="mono">./install.sh --processes</span>: no Podman; core runs as
                 a plain program with its own Node.js, built on the machine.
                 <a href="docs.html#installation/install--without-containers">Details</a></li>
-              <li><b>Install package.</b> A running Outpost makes a zip of itself for another device (System screen):
+              <li><b>Install package.</b> A running Outpost makes a zip of itself for another device (Backup screen):
                 the program without its data, installed there without internet.
                 <a href="docs.html#installation/install--from-an-install-package">Details</a></li>
               <li><b>macOS.</b> For development and trying it out: the same <span class="mono">./install.sh</span>,
@@ -395,7 +394,7 @@
         <div class="lp-cards">
           <article class="card">
             <div class="lp-card-head"><i data-icon="user"></i><h3 class="h3">Accounts</h3></div>
-            <p>Everything needs a login. Admins start and stop modules, block devices, delete shared data and manage the
+            <p>Everything needs a login. Admins start and stop modules, change the Wi-Fi, delete shared data and manage the
               accounts; users do everything else. Admins see every login and can end one, and an activity log
               shows who did what.</p>
           </article>
@@ -433,7 +432,7 @@
     <footer class="lp-footer">
       <span class="label">Outpost · an offline outpost on a Raspberry Pi</span>
       <span class="lp-footer-links">
-        <a href="https://github.com/faebeee/offline-pi">Source</a>
+        <a href="https://github.com/faebeee/outpost">Source</a>
         <a href="docs.html">Documentation</a>
         <a href="docs.html#changelog">Changelog</a>
       </span>

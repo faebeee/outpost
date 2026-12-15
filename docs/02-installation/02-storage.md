@@ -13,7 +13,7 @@ an SSD mounted at `/mnt/ssd`.
 | `MAPS_DATA_DIR` | `./data/maps` | Map regions (`regions/*.pmtiles`, `regions.json`), unfinished downloads (`downloads/`), your points of interest (`offline-maps.db`), the region catalog | many GB possible |
 | `MAPS_ASSETS_DIR` | `./data/maps-assets` | Map fonts and sprites | about 100 MB |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | Library books (ZIM files in `zim/`), partial downloads, your book selection (`selection.txt`) | MB to hundreds of GB |
-| `NETWORK_DATA_DIR` | `./data/network` | Hotspot block list and the devices seen | a few KB |
+| `NETWORK_DATA_DIR` | `./data/network` | The Wi-Fi helper's requests and reports | a few KB |
 | `FILES_DATA_DIR` | `./data/files` | The shared files, as plain files and folders | grows with every upload |
 
 The ones that grow are `MAPS_DATA_DIR`, `KNOWLEDGE_CONTENT_DIR` and

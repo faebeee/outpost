@@ -165,8 +165,8 @@ Only admins can start and stop modules. See
 - [Config](21-config.md): turn Files, Board, Supplies, Notes, Missions and Chat on and off.
 - [Backup](22-backup.md): back up and restore, and an install package for another device.
 - [Diagnostics](09-diagnostics.md): checks what works and what does not, with a fix for each problem.
-- [Network](10-network.md): who is on the Pi's Wi-Fi hotspot, with MAC
-  address and vendor, and blocking a device.
+- [Network](10-network.md): the Pi's interfaces; each Wi-Fi interface
+  joins a Wi-Fi network or runs a hotspot.
 - [Files](11-files.md): a shared folder on the Pi, to upload and download
   files from any device on its network.
 - [Board](12-board.md): a notice board for news, needs, offers and

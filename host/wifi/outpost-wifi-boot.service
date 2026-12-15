@@ -1,0 +1,14 @@
+[Unit]
+Description=Outpost Network: the rescue hotspot when the Pi has no connection at boot
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/outpost-wifi.sh --boot
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

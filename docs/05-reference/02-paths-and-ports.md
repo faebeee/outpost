@@ -28,7 +28,7 @@ what the login screen needs (see [API](03-api.md#login-and-control-headers)).
 | Home | `/` | | core |
 | Maps | `/maps` | `maps` | core (`MAPS_DATA_DIR`, `MAPS_ASSETS_DIR`, places in `CORE_DATA_DIR/places.json`, planned routes in `routes.json`) |
 | Library | `/library`, `/library/read` (`/library/catalog` leads to `/setup/library`) | `knowledge` | core (`KNOWLEDGE_CONTENT_DIR`) and the `kiwix-serve` it runs |
-| Network | `/network` | `network` | core (`NETWORK_DATA_DIR`, `iw`, the DHCP leases) |
+| Network | `/network` | `network` | core (`NETWORK_DATA_DIR`) and root's Wi-Fi helper `host/wifi` |
 | Translate | `/translate` | `translate` | core (`TRANSLATE_DATA_DIR`, the Bergamot engine in a worker thread) |
 | Setup | `/setup`, `/setup/maps`, `/setup/library`, `/setup/translate`, `/setup/assistant` | `setup` | the modules' domains (admins only) |
 | Assistant | `/assistant` | `assistant` | the host's Ollama (`ASSISTANT_OLLAMA_URL`); the chat over Socket.IO `/assistant` |
@@ -134,9 +134,7 @@ are relative to the project folder.
 
 Core also mounts the host's `/` read-only at `/hostfs` (for `/sys`, the
 mounted disks, Podman's state database and its API socket) and maps
-`VCIO_DEVICE` to `/dev/vcio_gencmd`. Network mounts `NETWORK_LEASES_PATH`
-(`/var/lib/NetworkManager`) read-only at `/leases` for the hotspot's DHCP
-leases.
+`VCIO_DEVICE` to `/dev/vcio_gencmd`.
 
 ## Log files
 

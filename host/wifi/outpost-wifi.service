@@ -1,0 +1,10 @@
+[Unit]
+Description=Outpost Network: apply a Wi-Fi request of the Network screen
+After=NetworkManager.service
+
+# No [Install]: only outpost-wifi.path starts it, when core writes wifi.request.
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/outpost-wifi.sh --request
+StandardOutput=journal
+StandardError=journal

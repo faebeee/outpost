@@ -14,7 +14,7 @@ import { UsersSection } from "./admin/Users";
 const SECTIONS = [
   { id: "users", label: "Users", hint: "accounts, roles, passwords, logins", Section: UsersSection },
   { id: "activity", label: "Activity", hint: "who logged in, changed or deleted what", Section: ActivitySection },
-  { id: "network", label: "Network", hint: "hotspot, Wi-Fi settings, devices", module: "network", Section: NetworkSection },
+  { id: "network", label: "Network", hint: "interfaces: join a Wi-Fi or run a hotspot", module: "network", Section: NetworkSection },
   { id: "sync", label: "Sync", hint: "pair with other outposts, sync now", Section: SyncSection },
   { id: "system", label: "System", hint: "updates, backup, SSH", Section: SystemSection },
   { id: "diagnostics", label: "Diagnostics", hint: "what works and what doesn't", Section: DiagnosticsSection },

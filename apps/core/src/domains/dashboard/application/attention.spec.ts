@@ -123,15 +123,3 @@ test('dashboard: urgent supplies are expired, then expiring by days left, then l
     ['Milk', 'Bread', 'Beans', 'Rice'],
   );
 });
-
-test('attention: an open hotspot is a caution for admins, linking to the Network screen', () => {
-  const items = attention(input({ hotspotOpen: true, needs: 2 }));
-  assert.deepEqual(
-    items.map((a) => [a.kind, a.tone, a.link]),
-    [
-      ['network.hotspotOpen', 'cau', '/network'],
-      ['board.needs', 'info', '/board'],
-    ],
-  );
-  assert.deepEqual(attention(input({ hotspotOpen: false })), []);
-});

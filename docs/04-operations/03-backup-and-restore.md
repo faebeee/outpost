@@ -21,7 +21,7 @@ to make one, how to restore it, and how to copy the data by hand.
 | Supplies list | `CORE_DATA_DIR` (`supplies.json`) | **No.** Your stock list and household settings. |
 | Sync | `CORE_DATA_DIR` (`instance.json`, `sync/`) | Recommended. This device's identity and its paired devices with their secrets (keep the backup private). Without it, pair the devices again; `sync/supplies/` and `sync/files-index.json` are rebuilt by the next sync. |
 | HTTPS certificate | `CORE_DATA_DIR` (`tls/`) | Recommended. Outpost's certificate authority; keep the backup private (`ca.key`). Without it a new one is made, and every phone that installed the old certificate has to install the new one. |
-| Device names | `CORE_DATA_DIR` (`device-names.json`) | Partly: an admin names the devices again on the Network screen. |
+| Wi-Fi of the interfaces | NetworkManager on the Pi (not in a backup) | The jobs set on the Network screen stay on the Pi; on a new device an admin sets them again. |
 | Activity log | `CORE_DATA_DIR` (`activity.json`) | Not needed, unless you want to keep who did what. |
 | Connect Wi-Fi | `CORE_DATA_DIR` (`connect.json`) | Partly: an admin enters the Wi-Fi again on the Connect screen (holds the Wi-Fi password). |
 | Dashboard data | `CORE_DATA_DIR` (`history.json`, `modules.json`) | Not needed: 24 h history, power events and which modules are switched off. Small. |

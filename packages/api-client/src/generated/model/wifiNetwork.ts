@@ -10,6 +10,6 @@ export interface WifiNetwork {
   ssid: string;
   /** 0 to 100 */
   signal: number;
-  /** needs a password */
+  /** has a password */
   secure: boolean;
 }

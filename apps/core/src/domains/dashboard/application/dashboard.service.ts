@@ -20,7 +20,6 @@ import type { Dashboard, DashboardBoard, DashboardMissions, DashboardSetup, Dash
 import { attention, type SystemFacts } from './attention';
 import { systemHealth } from './health';
 import { buildLog, LOG_MAX } from './log';
-import { NetworkService } from '../../network/application/network.service';
 import { setupSteps } from './setup';
 import { StorageStore } from '../../system/infrastructure/storage.store';
 
@@ -63,7 +62,6 @@ export class DashboardService {
     private readonly users: UsersStore,
     private readonly regions: RegistryService,
     private readonly library: ContentDir,
-    private readonly network: NetworkService,
     private readonly storage: StorageStore,
   ) {}
 
@@ -90,17 +88,6 @@ export class DashboardService {
     return s.available ? s.chosen : null;
   }
 
-  /** The hotspot runs without a password (only where its host helper reports it). */
-  private hotspotOpen(): boolean {
-    if (!this.modules.isInstalled('network')) return false;
-    try {
-      const w = this.network.wifiSetup();
-      return w.helper && w.hotspotOpen;
-    } catch {
-      return false;
-    }
-  }
-
   get(user: SessionUser | undefined, now = Date.now()): Dashboard {
     const admin = user?.role === 'admin';
     const on = (id: string) => {
@@ -119,7 +106,6 @@ export class DashboardService {
       attention: attention({
         now,
         system: admin ? this.systemFacts() : null,
-        hotspotOpen: admin && this.hotspotOpen(),
         supplies: supplies?.status ?? null,
         needs: board?.kinds.need.open ?? null,
         missions: missionList,

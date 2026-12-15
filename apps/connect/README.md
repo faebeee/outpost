@@ -13,8 +13,8 @@ A screen core serves itself: this folder holds only its manifest
 ```
 browser ──> core /api/connect ──> ConnectService (apps/core/src/domains/connect)
                                    ├─ the Wi-Fi: CORE_DATA_DIR/connect.json (set by an admin)
-                                   │   or the network module's /api/hotspot/wifi
-                                   │   (hotspot-wifi.json, written by host/network-guard)
+                                   │   or the hotspot that runs (NetworkService.hotspotWifi:
+                                   │   wifi-secrets.json, written by host/wifi)
                                    ├─ the addresses: the host's interfaces (host networking)
                                    └─ TlsService (platform/tls): the certificate authority
 ```

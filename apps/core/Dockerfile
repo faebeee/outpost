@@ -88,10 +88,6 @@ COPY --from=prune /repo/docs /app/docs
 COPY --from=prune /repo/.env.example /app/.env.example
 COPY --from=vcgencmd /usr/local/bin/vcgencmd /usr/local/bin/vcgencmd
 COPY --from=tools /usr/local/bin/pmtiles /usr/local/bin/kiwix-serve /usr/local/bin/kiwix-manage /usr/local/bin/
-# Network: iw (the hotspot's station list) and the IEEE vendor registry
-RUN apt-get update \
- && apt-get install -y --no-install-recommends iw ieee-data \
- && rm -rf /var/lib/apt/lists/*
 
 # Runs as the container's root, which under rootless Podman is the host user
 # (unprivileged). That keeps the host user's `video` group (group_add:

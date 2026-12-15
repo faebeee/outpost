@@ -348,8 +348,7 @@ function installText(runtime: InstallPackageStatus['runtime'], arch: string, ver
 containers: ./install.sh --processes (that needs internet to download Node.js and build).`
       : runtime === 'processes'
         ? `It runs without containers, like the device it was made on: Node.js, the tools and the built app
-are inside, nothing has to be downloaded. Network (the hotspot) also needs the packages iw and
-ieee-data (sudo apt-get install iw ieee-data).`
+are inside, nothing has to be downloaded.`
         : `It holds the project files only: the installer downloads the images or builds them (needs internet).`;
   return `Outpost ${version ?? ''} install package
 ==============================

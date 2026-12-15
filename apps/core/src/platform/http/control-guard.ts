@@ -12,7 +12,7 @@ export function assertCsrf(piMonitor: string | undefined): void {
 }
 
 /**
- * Admin only (module start/stop, blocking devices, the hotspot, deleting
+ * Admin only (module start/stop, the Wi-Fi, deleting
  * shared data, pinning posts, managing accounts): the CSRF header and a
  * logged-in admin. USER comes from @CurrentUser().
  */

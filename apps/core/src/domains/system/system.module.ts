@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { BackupController } from './api/backup.controller';
 import { DriveController } from './api/drive.controller';
 import { PackageController } from './api/package.controller';
+import { OutpostNameController } from './api/outpost-name.controller';
 import { SshController } from './api/ssh.controller';
 import { StorageController } from './api/storage.controller';
 import { SystemController } from './api/system.controller';
@@ -19,7 +20,7 @@ import { SystemEvents } from './system.events';
 
 /** Domain "system": the Pi's health, power, storage, network and containers. */
 @Module({
-  controllers: [SystemController, PackageController, BackupController, SshController, StorageController, DriveController],
+  controllers: [SystemController, PackageController, BackupController, SshController, StorageController, DriveController, OutpostNameController],
   providers: [CollectorService, DriveService, HistoryService, InternetService, UpdateService, PackageService, BackupService, SshStore, StorageStore, UpdateRunStore, SystemEvents],
   exports: [CollectorService, InternetService, UpdateService, HistoryService, StorageStore],
 })

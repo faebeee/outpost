@@ -47,7 +47,7 @@ and is ticked off by itself once it is done:
   the library** (with Library installed), **Record your supplies**: done
   with the first region, book or item.
 - **Make a first backup**: done once a backup was made on the
-  [System](05-system.md) screen, even if its file was deleted since.
+  [Backup](22-backup.md) screen, even if its file was deleted since.
 
 The list disappears when every step is done. **Hide** removes it on this
 device only; another browser still shows it.
@@ -79,12 +79,6 @@ Admins also see the Pi's own trouble here, because only they can act on
 it: under-voltage, a disk 85 % full (red from 95 %), the CPU at 70 °C (red
 from 80 °C) and memory 90 % in use. These open the [System](05-system.md)
 screen. Modules that don't run are in the status bar instead.
-
-With the Network module, admins also see `The hotspot is open: anyone
-nearby can join it` (amber) while the Pi's hotspot has no password
-(`HOTSPOT_OPEN=yes`). It opens the Wi-Fi card on the
-[Network](10-network.md#wi-fi-hotspot-or-wi-fi-network) screen, where
-you set one.
 
 ## System
 

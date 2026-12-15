@@ -1,7 +1,7 @@
 # config
 
-The Config screen (`/config`, admins only): turn the features of this
-outpost on and off (Files, Board, Supplies, Notes, Missions, Chat). User
+The Config screen (`/config`, admins only): name this outpost, turn the
+features of this outpost on and off (Files, Board, Supplies, Notes, Missions, Chat). User
 guide: [docs/03-modules/21-config.md](../../docs/03-modules/21-config.md).
 
 Config is a screen core serves itself: this folder holds only its manifest
@@ -15,4 +15,9 @@ A screen becomes one of them with `"switchable": true` in its manifest; see
 The screen: `apps/web/src/features/config/ConfigScreen.tsx`, with the cards
 `apps/web/src/features/modules/FeatureSwitches.tsx`, `Storage.tsx` (where
 maps, books and files are kept, the system domain's `/api/system/storage`;
-also the first run's question, `StorageWelcome`) and `SshCard.tsx`.
+also the first run's question, `StorageWelcome`), `SshCard.tsx` and
+`NameCard.tsx` (the outpost's name: `PUT /api/system/name`,
+`OutpostNameController` in domain system, stored by `InstanceService` in
+`CORE_DATA_DIR/instance.json`; every account reads it in
+`GET /api/auth/state`, the web app through `useOutpostName()` in
+`app/auth.tsx`, which also sets the browser tab's title).

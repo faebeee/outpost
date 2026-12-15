@@ -29,7 +29,7 @@ On a Raspberry Pi with 64-bit Raspberry Pi OS (or any Linux machine), as
 your normal user:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/faebeee/outpost/main/get.sh | bash
 ```
 
 It installs git if needed, clones Outpost to `~/outpost` (or
@@ -45,7 +45,7 @@ Details: [Install](01-install.md#one-command).
 The same without `get.sh`:
 
 ```sh
-git clone https://github.com/faebeee/offline-pi.git ~/outpost
+git clone https://github.com/faebeee/outpost.git ~/outpost
 cd ~/outpost
 ./install.sh
 ```
@@ -66,10 +66,9 @@ Details: [Install](01-install.md#without-containers).
 ### Install package (from another outpost)
 
 An Outpost that runs can make an **install package** for another device
-(System screen, admins): a zip of the program with what installing would
+([Backup](../03-modules/22-backup.md#install-on-another-device) screen, admins): a zip of the program with what installing would
 download, but none of its data. Unpack it on the new device and run
-`./install.sh`. Made without containers it needs no internet (the
-Network module also needs the packages `iw` and `ieee-data`); made with
+`./install.sh`. Made without containers it needs no internet; made with
 containers the new device needs Podman installed first. The new
 device needs the same processor type (arm64 or amd64).
 

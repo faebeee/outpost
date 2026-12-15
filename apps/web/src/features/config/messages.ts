@@ -3,6 +3,11 @@ import { defineMessages } from "../../app/i18n";
 /** Config screen: the SSH card (the features have theirs in modules/messages.ts). */
 export const configMessages = defineMessages({
   en: {
+    nameTitle: "Name",
+    nameLabel: "Name of this outpost",
+    nameHelp: "Shown on the login screen, in the browser tab and on Home, and on other outposts when they sync with this one or find it on the network.",
+    nameSave: "Save",
+    nameSaved: "This outpost is now called “{name}”.",
     sshTitle: "SSH",
     sshSwitch: "Log in from another computer",
     sshHelp: "SSH opens a terminal on the Pi for anyone who knows the password of one of its system accounts (not an Outpost account), for example to run ./manage.sh.",
@@ -19,6 +24,11 @@ export const configMessages = defineMessages({
     didNotWork: "Did not work",
   },
   de: {
+    nameTitle: "Name",
+    nameLabel: "Name dieses Outposts",
+    nameHelp: "Steht auf der Anmeldeseite, im Browser-Tab und auf der Startseite, und auf anderen Outposts, wenn sie sich mit diesem abgleichen oder ihn im Netzwerk finden.",
+    nameSave: "Speichern",
+    nameSaved: "Dieser Outpost heisst jetzt „{name}“.",
     sshTitle: "SSH",
     sshSwitch: "Von einem anderen Computer anmelden",
     sshHelp: "SSH öffnet ein Terminal auf dem Pi für alle, die das Passwort eines seiner Systemkonten kennen (kein Outpost-Konto), zum Beispiel für ./manage.sh.",
@@ -35,6 +45,11 @@ export const configMessages = defineMessages({
     didNotWork: "Hat nicht geklappt",
   },
   fr: {
+    nameTitle: "Nom",
+    nameLabel: "Nom de cet outpost",
+    nameHelp: "Affiché sur l’écran de connexion, dans l’onglet du navigateur et sur l’accueil, et sur les autres outposts lorsqu’ils se synchronisent avec celui-ci ou le trouvent sur le réseau.",
+    nameSave: "Enregistrer",
+    nameSaved: "Cet outpost s’appelle maintenant « {name} ».",
     sshTitle: "SSH",
     sshSwitch: "Connexion depuis un autre ordinateur",
     sshHelp: "SSH ouvre un terminal sur le Pi à toute personne qui connaît le mot de passe d’un de ses comptes système (pas un compte Outpost), par exemple pour lancer ./manage.sh.",
@@ -51,6 +66,11 @@ export const configMessages = defineMessages({
     didNotWork: "Échec",
   },
   it: {
+    nameTitle: "Nome",
+    nameLabel: "Nome di questo outpost",
+    nameHelp: "Compare nella schermata di accesso, nella scheda del browser e nella Home, e sugli altri outpost quando si sincronizzano con questo o lo trovano sulla rete.",
+    nameSave: "Salva",
+    nameSaved: "Questo outpost ora si chiama «{name}».",
     sshTitle: "SSH",
     sshSwitch: "Accesso da un altro computer",
     sshHelp: "SSH apre un terminale sul Pi a chiunque conosca la password di uno dei suoi account di sistema (non un account Outpost), per esempio per usare ./manage.sh.",

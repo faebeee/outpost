@@ -11,8 +11,8 @@ export type CatalogBookState = typeof CatalogBookState[keyof typeof CatalogBookS
 
 export const CatalogBookState = {
   missing: 'missing',
-  installed: 'installed',
   available: 'available',
   downloading: 'downloading',
+  installed: 'installed',
   queued: 'queued',
 } as const;

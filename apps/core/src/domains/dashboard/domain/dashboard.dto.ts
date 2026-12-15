@@ -10,7 +10,6 @@ export const ATTENTION_KINDS = [
   'system.disk',
   'system.temp',
   'system.memory',
-  'network.hotspotOpen',
   'supplies.expired',
   'supplies.water',
   'supplies.expiring',
@@ -30,7 +29,6 @@ export class AttentionItem {
     | 'system.disk'
     | 'system.temp'
     | 'system.memory'
-    | 'network.hotspotOpen'
     | 'supplies.expired'
     | 'supplies.water'
     | 'supplies.expiring'

@@ -1,4 +1,4 @@
-import { getSyncStatusQueryKey, syncRename, type PeerView, type SyncInstance } from "@outpost/api-client";
+import { getAuthStateQueryKey, getSyncStatusQueryKey, syncRename, type PeerView, type SyncInstance } from "@outpost/api-client";
 import { toast } from "@outpost/ui/outpost.js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -81,7 +81,10 @@ function ThisDevice({ instance }: { instance: SyncInstance }) {
       setEditing(false);
       toast(t("renamed", { name: i.name }));
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: getSyncStatusQueryKey() }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: getSyncStatusQueryKey() });
+      void qc.invalidateQueries({ queryKey: getAuthStateQueryKey() });
+    },
   });
   return (
     <article className="card">

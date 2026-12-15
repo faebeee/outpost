@@ -3,7 +3,7 @@
   "num": 3,
   "label": "Network",
   "icon": "signal",
-  "description": "The Pi's Wi-Fi: hotspot or your Wi-Fi network, and who is on the hotspot (MAC address, vendor, signal, a block switch per device). Admins only.",
+  "description": "The Pi's interfaces: each Wi-Fi interface joins a Wi-Fi network or runs a hotspot, also both at once with two. Admins only.",
   "service": "core",
   "path": "/network/",
   "dirs": ["NETWORK_DATA_DIR"],

@@ -1,9 +1,9 @@
 # Config
 
-Config is where admins choose what this outpost offers. Not every outpost
-needs everything: Config has a switch for each of Files, Board, Supplies,
-Notes, Missions and Chat, the choice where maps, books and files are kept,
-and a switch for SSH on the Pi. Open it with Config,
+Config is where admins name this outpost and choose what it offers. Not
+every outpost needs everything: Config has the outpost's name, a switch for
+each of Files, Board, Supplies, Notes, Missions and Chat, the choice where
+maps, books and files are kept, and a switch for SSH on the Pi. Open it with Config,
 the first entry of the admin bar (`/config`). Only admins can open it (see
 [Users and login](14-users.md#admins-and-users)).
 
@@ -11,6 +11,28 @@ The other places to change the Pi: the optional modules (Maps, Library,
 Network) are started with START on their screen and stopped with
 `./manage.sh stop` (see [System](05-system.md#starting-and-stopping-modules)),
 and the values in `.env` are shown, read only, on [Settings](08-settings.md).
+
+## Name
+
+The Name card gives this outpost a name of your own, such as `Basecamp`
+or `Hütte Nord` (up to 40 characters, one line). Until you choose one, the
+outpost is called like the Pi's host name. The name shows:
+
+- on the login screen and in the header above it;
+- as Home's title and in the browser tab (`Maps · Basecamp`);
+- on other outposts: in their Sync screen, for a paired device (from its
+  next sync), and in the list of outposts found on the network;
+- on board posts that travel to other outposts (`from Basecamp`), in the
+  name of a sync bundle, on the hotspot's welcome page, and in the Assistant's
+  answers;
+- in the terminal app (`./manage.sh tui`) and as the default name of a new
+  hotspot on the Network screen.
+
+It is only a label: the address (`<host>.local`, see
+[Network and hotspot](../02-installation/03-network-and-hotspot.md)), the
+pairings and the HTTPS certificate stay as they are. Sync's card **This
+device** renames the outpost too, as does Admin > Sync in the terminal app.
+Every rename is written to the activity log (Users).
 
 ## Features
 

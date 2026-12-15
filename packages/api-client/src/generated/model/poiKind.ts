@@ -19,9 +19,9 @@ export const PoiKind = {
   danger: 'danger',
   comms: 'comms',
   power: 'power',
-  blocked: 'blocked',
   medical: 'medical',
   place: 'place',
   resource: 'resource',
   landing: 'landing',
+  blocked: 'blocked',
 } as const;

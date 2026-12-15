@@ -38,7 +38,7 @@ their screen and stopped with `./manage.sh stop`.
 | [Sync](apps/sync/README.md) (core) | `/sync` | `/api/sync` | | Share board posts, supplies, files, map regions and books with another outpost: paired devices over the network, or bundles on a USB drive. Admins only. |
 | [Maps](apps/maps/README.md) (core) | `/maps` | `/api/maps` | | Self-hosted vector maps: download a region once, then pan, zoom and search with no internet connection. |
 | [Assistant](apps/assistant/README.md) (core) | `/assistant` | `/api/assistant` | | Ask a language model through the Ollama installed on the Pi, without internet; only its models are listed. Shown once `./install.sh` found Ollama and you said yes. |
-| [Network](apps/network/README.md) (core) | `/network` | `/api/network` | | The Pi's Wi-Fi (hotspot or a Wi-Fi network, interfaces, country) and who is on the hotspot: MAC address, vendor (offline IEEE registry), IP, hostname, signal, traffic; block and unblock devices (through the host helper [`host/network-guard`](host/network-guard)). Admins only. |
+| [Network](apps/network/README.md) (core) | `/network` | `/api/network` | | The Pi's interfaces: each Wi-Fi interface joins a Wi-Fi network or runs a hotspot (both at once with two), kept across restarts, a rescue hotspot when the Pi has no connection; the Wi-Fi country (through the host helper [`host/wifi`](host/wifi)). Admins only. |
 | [Files](apps/files/README.md) (core) | `/files` | `/api/files` | | A shared folder for everyone on the Pi's network: upload, download, folders, rename; uploads and downloads stream through `/api/files/raw/`. |
 | [Board](apps/board/README.md) (core) | `/board` | `/api/board` | | Notice board: notices, needs, offers and check-ins; needs and offers can be marked done. |
 | [Chat](apps/chat/README.md) (core) | `/chat` | `/api/chat` | | Messages between the accounts of this outpost: one room for everyone and private conversations of two accounts. |
@@ -46,22 +46,23 @@ their screen and stopped with `./manage.sh stop`.
 | [Library](apps/knowledge/README.md) (core) | `/library` | `/api/library` | `8082` (`kiwix-serve`, run by core) | Offline Wikipedia, medical and survival guides via `kiwix-serve`; you choose the books on the Library screen, core downloads them. |
 | [Translate](apps/translate/README.md) (core) | `/translate` | `/api/translate` | | Translate text between languages on the Pi without internet (Bergamot, the engine of Firefox's translations); admins download the languages (57, from 40 to 140 MB each). |
 
-Outpost is one container, core. Maps, Library and Network are still
-chosen at install, but core serves them; for the Library it runs
+Outpost is one container, core. Maps, Library, Network and Translate are
+still chosen at install, but core serves them; for the Library it runs
 `kiwix-serve` on `127.0.0.1` only. The LAN sees just `PORT` (8080), where
 core serves the one web app ([`apps/web`](apps/web/README.md)), the one API
 (`/api/<domain>/`, Swagger UI at `/api/docs`) and the modules' raw files
 (`/svc/<module>/`: map tiles, kiwix articles).
 
-[`host/hotspot-pi`](host/hotspot-pi) is a host-level extra (no container):
-join a known Wi-Fi at boot or open a hotspot so phones can reach the Pi.
-[`host/hotspot-name`](host/hotspot-name/README.md) lets devices on that
+[`host/wifi`](host/wifi/README.md) is the Network module's host-level
+helper (no container): it applies what the Network screen sets per
+interface and opens a rescue hotspot when the Pi has no connection.
+[`host/hotspot-name`](host/hotspot-name/README.md) lets devices on a
 hotspot open Outpost at `http://outpost.local`, and shows them the
 welcome page as soon as they join (captive portal).
 [`host/usb-storage`](host/usb-storage) mounts a USB stick or SSD at every
 boot and whenever it is plugged in, for the maps and library data.
 [`host/storage`](host/storage/README.md) lets admins choose such a drive in
-the web app (right after the first admin is made, and on the Backup screen):
+the web app (right after the first admin is made, and on the Config screen):
 it mounts the drive and moves maps, books and shared files onto it.
 
 ## Quick start
@@ -74,7 +75,7 @@ with your Wi-Fi, a user and SSH set in Imager's settings, and log in with
 Then, on the Pi (or any Linux machine), as your normal user:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/faebeee/outpost/main/get.sh | bash
 ```
 
 Then open `http://<pi>:8080/` right away and **create the admin account**
@@ -82,14 +83,20 @@ Then open `http://<pi>:8080/` right away and **create the admin account**
 first becomes its admin. Every later visit needs a login; admins add accounts on the
 Users screen. See [Users and login](docs/03-modules/14-users.md).
 
-That installs git if needed, clones Outpost to `~/outpost` and runs
-`install.sh`, which asks only:
+That installs git if needed, clones Outpost to `~/outpost` (`OUTPOST_HOME`)
+at the newest release and runs `install.sh`, which asks only:
 
-1. which modules (Maps, Library, Network; Files, Board, Supplies, Notes,
-   Missions and Sync are always there),
-2. where to keep the data (one folder, e.g. on an SSD),
-3. a module's own questions, if it has any (Network: whether to install its
-   host helper).
+1. whether maps, books and files go on a USB drive (only when one is
+   plugged in),
+2. which modules (Maps, Library, Network, Translate; and the Assistant when
+   Ollama is installed),
+3. which features are on (Files, Board, Supplies, Notes, Missions, Chat;
+   all by default, switched later on the Config screen),
+4. whether to turn on SSH,
+5. one confirmation for everything that needs root (sudo asked once).
+
+The data folder (`~/outpost/data`), the port (8080) and access (every
+device) take their defaults; `--advanced` asks for them too.
 
 It installs Podman if needed, downloads the ready-made images of this
 version (built by CI for arm64 and amd64; built locally only when there are
@@ -103,7 +110,17 @@ goes to `install.log`; on an error the installer shows its end.
 ./install.sh --plain     # line-by-line prompts instead of menus (also used without a terminal)
 ./install.sh --verbose   # show the download/build output instead of a progress line
 ./install.sh --processes # run without containers: no Podman, core with its own Node.js
+./install.sh --ssh       # turn on SSH without asking
+./install.sh --large-data-dir=/media/ssd/outpost  # maps, books and files there
 ```
+
+Pass options to the one-line install after `bash -s --`. To read the code
+first, clone it by hand (`git clone https://github.com/faebeee/outpost.git
+~/outpost && cd ~/outpost && ./install.sh`), or take `get.sh` with its
+checksum from the newest release. A running Outpost also makes an
+**install package** for another device (Backup screen): a zip that
+installs there without internet. Every way, compared:
+[Installation](docs/02-installation/README.md).
 
 Re-run `./install.sh` (or the one-line command) any time to add or remove
 modules, reconfigure one, or move the data to another disk: answer with the
@@ -195,9 +212,8 @@ documents every variable. The main ones:
 | `MAPS_DATA_DIR` | `./data/maps` | Map regions (GBs) and unfinished downloads. Point at the SSD. |
 | `MAPS_ASSETS_DIR` | `./data/maps-assets` | Map fonts and sprites (~100 MB). |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files chosen on the Library screen (MB to hundreds of GB). Point at the SSD. |
-| `NETWORK_DATA_DIR` | `./data/network` | Hotspot block list and devices seen (a few KB). |
+| `NETWORK_DATA_DIR` | `./data/network` | The Wi-Fi helper's requests and reports (a few KB). |
 | `TRANSLATE_DATA_DIR` | `./data/translate` | Translate's language models (40 to 140 MB per language). |
-| `NETWORK_IFACE` / `NETWORK_LEASES_PATH` | | Hotspot interface (empty: auto) and its DHCP leases folder. |
 | `FILES_DATA_DIR` | `./data/files` | The shared files (grows with every upload). Point at the SSD. |
 | `FILES_MAX_UPLOAD_MB` / `FILES_MIN_FREE_MB` | `4096` / `1024` | Largest upload; free space every upload must leave. |
 | `KNOWLEDGE_PORT` | `8082` | Internal (loopback) port of the Library's `kiwix-serve`. |

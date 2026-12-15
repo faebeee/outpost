@@ -11,14 +11,11 @@
 #
 # Re-run it to change a setting; it keeps the current ones otherwise.
 #
-# Usage: sudo ./install-hotspot-name.sh [--name NAME] [--connection PROFILE]
-#                                       [--portal popup|quiet|off] [--port PORT]
+# Usage: sudo ./install-hotspot-name.sh [--name NAME] [--portal popup|quiet|off]
+#                                       [--port PORT]
 #
 #   --name NAME           the name without ".local" (a-z, 0-9, -; default:
 #                         the current one, else outpost)
-#   --connection PROFILE  the hotspot's NetworkManager profile (default: the
-#                         current one, else pi-hotspot, as made by
-#                         host/hotspot-pi)
 #   --portal MODE         the captive portal: popup (phones show the welcome
 #                         page by themselves), quiet (phones are told they
 #                         are online, no page) or off (default: the current
@@ -40,10 +37,9 @@ DNSMASQ_CONF="$DNSMASQ_DIR/outpost-hotspot-name.conf"
 HOSTS_DIR="/var/lib/outpost-hotspot-name"
 SHARE_DIR="/usr/local/share/outpost-hotspot-name"
 
-usage() { echo "Usage: sudo $0 [--name NAME] [--connection PROFILE] [--portal popup|quiet|off] [--port PORT]"; }
+usage() { echo "Usage: sudo $0 [--name NAME] [--portal popup|quiet|off] [--port PORT]"; }
 
 NAME=""
-CON=""
 PORTAL=""
 PORT=""
 while [[ $# -gt 0 ]]; do
@@ -52,10 +48,6 @@ while [[ $# -gt 0 ]]; do
             [[ $# -ge 2 && -n "$2" ]] || { usage >&2; exit 1; }
             NAME="$2"; shift 2 ;;
         --name=*) NAME="${1#--name=}"; shift ;;
-        --connection)
-            [[ $# -ge 2 && -n "$2" ]] || { usage >&2; exit 1; }
-            CON="$2"; shift 2 ;;
-        --connection=*) CON="${1#--connection=}"; shift ;;
         --portal)
             [[ $# -ge 2 && -n "$2" ]] || { usage >&2; exit 1; }
             PORTAL="$2"; shift 2 ;;
@@ -82,13 +74,11 @@ fi
 # keep the current settings unless given
 if [[ -f "$ENV_PATH" ]]; then
     [[ -n "$NAME" ]] || NAME="$(sed -n 's/^NAME=//p' "$ENV_PATH" | head -n 1)"
-    [[ -n "$CON" ]] || CON="$(sed -n 's/^CONNECTION=//p' "$ENV_PATH" | head -n 1)"
     [[ -n "$PORTAL" ]] || PORTAL="$(sed -n 's/^PORTAL=//p' "$ENV_PATH" | head -n 1)"
     [[ -n "$PORT" ]] || PORT="$(sed -n 's/^PORT=//p' "$ENV_PATH" | head -n 1)"
 fi
 NAME="$(printf '%s' "${NAME:-outpost}" | tr '[:upper:]' '[:lower:]')"
 NAME="${NAME%.local}"
-CON="${CON:-pi-hotspot}"
 PORTAL="${PORTAL:-off}"
 PORT="${PORT:-8080}"
 case "$PORTAL" in
@@ -101,10 +91,6 @@ if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( PORT < 1 || PORT > 65535 )); then
 fi
 if [[ ! "$NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
     echo "ERROR: '$NAME' is not a valid name: letters a-z, digits and '-', at most 63 characters." >&2
-    exit 1
-fi
-if [[ "$CON" == *$'\n'* || "$CON" == *=* ]]; then
-    echo "ERROR: '$CON' is not a valid profile name." >&2
     exit 1
 fi
 
@@ -139,8 +125,8 @@ echo "Installing the captive portal's names to $SHARE_DIR/portal-hosts"
 install -d -m 755 "$SHARE_DIR"
 install -m 644 "$SCRIPT_DIR/portal-hosts" "$SHARE_DIR/portal-hosts"
 
-echo "Writing $ENV_PATH (name: $NAME, hotspot profile: $CON, portal: $PORTAL, port: $PORT)"
-printf '# Written by install-hotspot-name.sh; re-run it to change.\nNAME=%s\nCONNECTION=%s\nPORTAL=%s\nPORT=%s\n' "$NAME" "$CON" "$PORTAL" "$PORT" > "$ENV_PATH.tmp"
+echo "Writing $ENV_PATH (name: $NAME, portal: $PORTAL, port: $PORT)"
+printf '# Written by install-hotspot-name.sh; re-run it to change.\nNAME=%s\nPORTAL=%s\nPORT=%s\n' "$NAME" "$PORTAL" "$PORT" > "$ENV_PATH.tmp"
 chmod 644 "$ENV_PATH.tmp"
 mv -f "$ENV_PATH.tmp" "$ENV_PATH"
 
@@ -170,10 +156,10 @@ systemctl enable NetworkManager-dispatcher.service >/dev/null 2>&1 || true
 
 "$BIN_PATH" --apply
 
+# a hotspot of Outpost's (host/wifi) runs now; captured first: `nmcli | grep -q` fails at random under pipefail
 hotspot_up=false
-if nmcli -t -f NAME connection show --active 2>/dev/null | grep -Fx -- "$CON" >/dev/null; then
-    hotspot_up=true
-fi
+active="$(nmcli -t -f NAME connection show --active 2>/dev/null || true)"
+grep -Eq '^outpost-(hotspot-|rescue$)' <<< "$active" && hotspot_up=true
 
 if [[ "$PORTAL" == off ]]; then
     cat <<EOF
@@ -198,7 +184,7 @@ if [[ "$hotspot_up" == true && "$dns_changed" == true ]]; then
     cat <<EOF
 The hotspot runs now: $NAME.local is announced over mDNS already. The DNS
 answer for older devices starts with the hotspot's next start (reboot, or
-./manage.sh network hotspot off, then on).
+set its interface again on the Network screen).
 
 EOF
 fi

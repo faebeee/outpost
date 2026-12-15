@@ -14,7 +14,7 @@ import { alertsSupported, setAlerts, useAlertsOn } from "../features/home/alerts
 import { toast } from "@outpost/ui/outpost.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { createContext, useCallback, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Banner, Icon, ThemeToggle } from "../ui/outpost";
 import { Dialog } from "./Dialog";
 import { DriveGate } from "./DriveGate";
@@ -50,6 +50,24 @@ type Me = { user: Account; isAdmin: boolean };
 const MeContext = createContext<Me | null>(null);
 
 /** The logged-in account. Only used inside <AuthGate>, so it is always there. */
+/**
+ * This outpost's name (Config > Name; the host name until an admin gives
+ * one): in the header of the login screens, the browser tab, Home.
+ * From the auth state, which every screen has loaded already.
+ */
+export function useOutpostName(): string {
+  const state = useAuthState({ query: { staleTime: 60_000, retry: 1 } });
+  return state.data?.name || "Outpost";
+}
+
+/** The browser tab's title: "<screen> · <name>", or the name alone. */
+export function useTabTitle(screen: string | null): void {
+  const name = useOutpostName();
+  useEffect(() => {
+    document.title = screen ? `${screen} · ${name}` : name;
+  }, [screen, name]);
+}
+
 export function useMe(): Me {
   const me = useContext(MeContext);
   if (!me) throw new Error("useMe() outside <AuthGate>");
@@ -118,11 +136,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
 /** The frame of the login, setup and welcome screens: header with the theme, a centred card. */
 export function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
+  const name = useOutpostName();
+  useTabTitle(title === name ? null : title);
   return (
     <div className="auth">
       <header className="header">
         <div className="header-title">
-          <span className="label">Outpost</span>
+          <span className="label">{name}</span>
           <h1 className="h1">{title}</h1>
         </div>
         <div className="header-actions">

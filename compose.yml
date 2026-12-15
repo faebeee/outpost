@@ -59,8 +59,6 @@ services:
       KNOWLEDGE_PATH: /app/knowledge
       NETWORK_PATH: /app/network
       TRANSLATE_PATH: /app/translate
-      # NetworkManager's dnsmasq leases, through the read-only host root
-      NETWORK_LEASES: /hostfs${NETWORK_LEASES_PATH:-/var/lib/NetworkManager}
     volumes:
       - ${CORE_DATA_DIR:-./data/core}:/app/data
       # the Files screen's shared folder (grows with every upload)
@@ -70,8 +68,8 @@ services:
       - ${MAPS_ASSETS_DIR:-./data/maps-assets}:/app/maps-assets
       # Library: the books (large) and library.xml
       - ${KNOWLEDGE_CONTENT_DIR:-./data/knowledge}:/app/knowledge
-      # Network: block list, seen devices, hotspot request (the host
-      # helpers in host/network-guard watch this folder)
+      # Network: the Wi-Fi requests and reports (root's helper in
+      # host/wifi watches this folder)
       - ${NETWORK_DATA_DIR:-./data/network}:/app/network
       # Translate: the language models (40 to 140 MB per language)
       - ${TRANSLATE_DATA_DIR:-./data/translate}:/app/translate

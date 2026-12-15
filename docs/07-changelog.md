@@ -13,6 +13,30 @@ under **Unreleased**.
 
 Nothing yet.
 
+## 0.23.0 (2026-12-13)
+
+### Added
+
+- **A name for your outpost**: Config > Name (admins). The name shows on the login screen, as Home's title, in the browser tab, in the terminal app, and on other outposts in Sync, the list of outposts found on the network and on board posts that came from yours. It used to be settable only on the Sync screen; until you set one it stays the Pi's host name.
+
+### Changed
+
+- **Network is rebuilt around the Pi's interfaces.** The screen lists every interface (Wi-Fi and cable; cables are shown only), and each Wi-Fi interface has its own page where an admin gives it one job: **join a Wi-Fi network** or **run a hotspot** (name and password). With two Wi-Fi interfaces (e.g. a USB stick) one runs the hotspot while the other joins your Wi-Fi. Jobs are kept across restarts; a change that fails or would leave the Pi without any connection is undone. When the Pi has no connection at all a minute after a start, it opens a **rescue hotspot**, so it can always be reached. The Wi-Fi country stays on the Network screen. The Admin > Network section of `./manage.sh tui` works the same way.
+- A new root helper, `host/wifi`, does this. Its first install takes over the old hotspot settings (`/etc/hotspot-fallback.env`: the hotspot and the Wi-Fi joined become profiles of the new helper, the hotspot's name and password the rescue hotspot's) and removes the helpers it replaces, `host/hotspot-pi` and `host/network-guard`.
+- Action needed: with the Network module on an install that is not the Outpost OS image, run `./manage.sh network install-helper` (or `./install.sh`) once after updating: until then the Network screen can't change the Wi-Fi (an update with `--yes` doesn't ask for sudo). The Outpost OS image does it by itself.
+- Outpost OS image: the hotspot no longer starts open. It gets `HOTSPOT_PASSWORD` from `outpost.conf`, else a made-up password written to `outpost-setup.txt` and shown with the QR code on the Pi's screen. `HOTSPOT=on` gives `WIFI_IFACE` the hotspot job, `WIFI_SSID` is joined on a second Wi-Fi interface (or on `WIFI_IFACE` with `HOTSPOT=off`).
+- The hotspot name (`<name>.local`) and the captive portal follow every hotspot Outpost runs, the rescue hotspot included. `install-hotspot-name.sh` no longer takes `--connection`.
+
+### Removed
+
+- Network's list of devices on the hotspot, their names, and blocking them (with `./manage.sh network clients|block|unblock` and the firewall table `inet outpost_network`). Blocks set before are lifted when the new helper is installed. Their data stays on disk until you run `./manage.sh network cleanup` (it asks first; `--purge` doesn't), which also removes the old helpers where the new one isn't installed. Home's "The hotspot is open" alert is gone with the open hotspot.
+- `./manage.sh network hotspot on|off` and `install-guard`: use the Network screen and `./manage.sh network install-helper`. `./install.sh --advanced` no longer asks about the hotspot.
+- The settings `NETWORK_IFACE` and `NETWORK_LEASES_PATH`; core's image no longer carries `iw` and `ieee-data`, and process mode no longer asks to install them.
+
+### Fixed
+
+- The documented command to check the Outpost OS image's signature accepts images signed since the project moved to `github.com/faebeee/outpost`; the install commands, links and update check use the new address too (the old one still redirects).
+
 ## 0.22.0 (2026-12-11)
 
 ### Added

@@ -36,6 +36,8 @@ short version for coding agents. When the two disagree, fix one of them.
   in the app and written.
 - [Releases](10-releases.md): the version number, keeping the changelog
   and making a release.
-- [Plans](plans/README.md): implementation plans. Sync between two
-  instances and the update check (planned); portal and radio, written before Outpost became one
-  app, kept for reference.
+- [Subsystems](11-subsystems.md): how the larger parts work inside: start
+  and boot, SSH, the USB drive, sessions, HTTPS, sync, the Wi-Fi helper,
+  backups, updates, process mode, the OS image.
+- [Plans](plans/README.md): what isn't built yet: the Radio module, a
+  portable download, and the open items of built features.
