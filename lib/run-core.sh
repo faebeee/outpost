@@ -57,7 +57,7 @@ if runtime_systemd; then unset OUTPOST_UPDATE_SPAWN; else export OUTPOST_UPDATE_
 export HOST_ROOT=/
 # the modules' folders are the host's *_DIR paths (module-dirs.ts falls
 # back to them); compose's in-container paths must not leak in
-unset MAPS_PATH MAPS_ASSETS_PATH KNOWLEDGE_PATH NETWORK_PATH TRANSLATE_PATH
+unset MAPS_PATH MAPS_ASSETS_PATH KNOWLEDGE_PATH NETWORK_PATH TRANSLATE_PATH MESH_PATH
 
 # .runtime's tools; /usr/sbin (nmcli's and the like on Debian), which a
 # user's PATH and a systemd user unit often lack

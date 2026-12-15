@@ -45,6 +45,13 @@ keep or to send to whoever helps you.
 - For every installed module: configured, container created, switched on,
   running, healthy and answering. A module started only minutes ago is
   marked, since a module that keeps crashing restarts again and again.
+- **Mesh radio** (while [Mesh](25-mesh.md) is installed and on): whether
+  the radio is connected, and what it reports about itself. A warning for no
+  radio, a channel busy more than 25 % of the time, this radio sending more
+  than 8 % of an hour (Europe allows 10 % on 868 MHz), a battery at 20 % or
+  less, many corrupt packets or a full send queue. Worth a look: frames
+  Outpost couldn't read, or no report from a Meshtastic radio within
+  40 minutes (its device telemetry is off).
 
 **Storage**
 

@@ -206,6 +206,10 @@ export function SetupMaps() {
           missionWaypoints={[]}
           showMissions={false}
           onOpenMission={noop}
+          meshNodes={[]}
+          showMesh={false}
+          onWriteMesh={noop}
+          outpost={null}
           routes={[]}
           selectedRouteId={null}
           onRouteSelect={noop}

@@ -1,0 +1,14 @@
+{
+  "id": "mesh",
+  "num": 20,
+  "label": "Mesh",
+  "icon": "antenna",
+  "description": "Messages over a LoRa radio plugged in by USB (Meshtastic or MeshCore), kilometres without any network.",
+  "service": "core",
+  "path": "/mesh/",
+  "dirs": ["MESH_DATA_DIR"],
+  "optional": true,
+  "requires": [],
+  "dependsOn": [],
+  "nav": "apps"
+}

@@ -15,8 +15,8 @@ export type TranslateLanguageState = typeof TranslateLanguageState[keyof typeof 
 export const TranslateLanguageState = {
   missing: 'missing',
   failed: 'failed',
-  downloading: 'downloading',
-  installed: 'installed',
   queued: 'queued',
+  installed: 'installed',
+  downloading: 'downloading',
   partial: 'partial',
 } as const;

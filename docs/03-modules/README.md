@@ -3,7 +3,7 @@
 Outpost is one web app. Open `http://<pi>:8080` in any browser on the
 same network or hotspot as the Pi (the port is `PORT` in `.env`, 8080 by
 default). Every module is a screen of that app: Maps, Library,
-Network, Translate, Assistant, Files, Board, Chat, Supplies, Notes and Missions, plus System, Logs, Info, Settings, Config, Backup, Setup, Diagnostics,
+Network, Translate, Mesh, Assistant, Files, Board, Chat, Supplies, Notes and Missions, plus System, Logs, Info, Settings, Config, Backup, Setup, Diagnostics,
 Users and Sync, which are always there. This chapter explains how to use each
 screen.
 

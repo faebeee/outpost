@@ -3476,6 +3476,270 @@
         ]
       }
     },
+    "/api/mesh/status": {
+      "get": {
+        "operationId": "meshStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeshStatus"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The radio's connection, which radio it is, and the size and rate limits of a message.",
+        "tags": [
+          "mesh"
+        ]
+      }
+    },
+    "/api/mesh/check": {
+      "post": {
+        "operationId": "meshCheck",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeshStatus"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Look for the radio now instead of at the next retry (every 10 s while\nnone is found; longer after an error): after plugging it in. Answers\nwith the status once that attempt is over.",
+        "tags": [
+          "mesh"
+        ]
+      }
+    },
+    "/api/mesh/stats": {
+      "get": {
+        "operationId": "meshStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeshStats"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Statistics: what the radio reports about itself (Meshtastic: battery,\nchannel load, airtime, packet counters, about every 30 minutes), the USB\nlink as seen from here, and the messages and nodes kept.",
+        "tags": [
+          "mesh"
+        ]
+      }
+    },
+    "/api/mesh/conversations": {
+      "get": {
+        "operationId": "meshConversations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MeshConversation"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The radio's channels, then the direct conversations with nodes, newest first.",
+        "tags": [
+          "mesh"
+        ]
+      }
+    },
+    "/api/mesh/conversations/{id}/messages": {
+      "get": {
+        "operationId": "meshMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeshPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A page of a conversation's messages, oldest first: the newest, or those older than `before`.",
+        "tags": [
+          "mesh"
+        ]
+      }
+    },
+    "/api/mesh/nodes": {
+      "get": {
+        "operationId": "meshNodes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MeshNode"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The nodes heard on the mesh, most recently heard first.",
+        "tags": [
+          "mesh"
+        ]
+      }
+    },
+    "/api/mesh/messages": {
+      "post": {
+        "operationId": "meshSend",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeshSendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeshMessage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a text to a channel or a node. 429 with `retryAfter` (seconds) when the mesh's rate limit is reached.",
+        "tags": [
+          "mesh"
+        ]
+      }
+    },
+    "/api/mesh/read": {
+      "post": {
+        "operationId": "meshRead",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeshReadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Note what the one asking has read in a conversation, up to a message id.",
+        "tags": [
+          "mesh"
+        ]
+      }
+    },
+    "/api/location": {
+      "get": {
+        "operationId": "locationCurrent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutpostLocation"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The outpost's position, the newest any source knows; null when none knows one.",
+        "tags": [
+          "location"
+        ]
+      }
+    },
     "/api/notes": {
       "get": {
         "operationId": "notesList",
@@ -9190,9 +9454,9 @@
             "enum": [
               "missing",
               "available",
-              "downloading",
+              "queued",
               "installed",
-              "queued"
+              "downloading"
             ]
           }
         },
@@ -9399,8 +9663,8 @@
             "description": "parsed from the line (Nest, JSON, Python logging); \"log\" when unknown",
             "enum": [
               "error",
-              "warn",
               "log",
+              "warn",
               "verbose",
               "debug",
               "fatal"
@@ -9978,6 +10242,725 @@
           "hostname",
           "counts",
           "checks"
+        ]
+      },
+      "MeshPosition": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "at": {
+            "type": "number",
+            "description": "unix seconds: when the fix was taken, if the radio says (Meshtastic), else when Outpost received it"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude",
+          "at"
+        ]
+      },
+      "MeshRadio": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "this radio's node id: \"!a1b2c3d4\" (Meshtastic) or the first 6 bytes of its public key in hex (MeshCore)"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Meshtastic's 4-character short name, null for MeshCore"
+          },
+          "firmware": {
+            "type": "string",
+            "enum": [
+              "meshtastic",
+              "meshcore"
+            ]
+          },
+          "firmwareVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "description": "the board, as the firmware names it"
+          },
+          "position": {
+            "nullable": true,
+            "description": "the radio's own position, the last one it reported; null when it never reported one",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeshPosition"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "firmware",
+          "firmwareVersion",
+          "model",
+          "position"
+        ]
+      },
+      "MeshLimits": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "number",
+            "description": "to a channel"
+          },
+          "direct": {
+            "type": "number",
+            "description": "to a single node"
+          }
+        },
+        "required": [
+          "channel",
+          "direct"
+        ]
+      },
+      "MeshStatus": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "error",
+              "connecting",
+              "off",
+              "connected",
+              "no-device"
+            ],
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "nullable": true,
+            "description": "the radio's serial device on the host (MESH_DEVICE), null when none is set up"
+          },
+          "radio": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeshRadio"
+              }
+            ]
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "why it isn't connected, in English"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/MeshLimits"
+          },
+          "sendPerMinute": {
+            "type": "number",
+            "description": "messages this outpost may send per minute, all accounts together"
+          }
+        },
+        "required": [
+          "state",
+          "device",
+          "radio",
+          "error",
+          "limits",
+          "sendPerMinute"
+        ]
+      },
+      "MeshRadioStats": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "number",
+            "nullable": true,
+            "description": "unix seconds of the last report, null before the first"
+          },
+          "uptimeSeconds": {
+            "type": "number",
+            "nullable": true
+          },
+          "batteryLevel": {
+            "type": "number",
+            "nullable": true,
+            "description": "percent; 101 means powered (no battery, or charging)"
+          },
+          "voltage": {
+            "type": "number",
+            "nullable": true,
+            "description": "volts"
+          },
+          "channelUtilization": {
+            "type": "number",
+            "nullable": true,
+            "description": "percent of the last minute the channel was busy (everyone's traffic and noise)"
+          },
+          "airUtilTx": {
+            "type": "number",
+            "nullable": true,
+            "description": "percent of the last hour this radio was sending"
+          },
+          "packetsTx": {
+            "type": "number",
+            "nullable": true,
+            "description": "counts since the radio started"
+          },
+          "packetsRx": {
+            "type": "number",
+            "nullable": true
+          },
+          "packetsRxBad": {
+            "type": "number",
+            "nullable": true,
+            "description": "received but corrupt"
+          },
+          "packetsRxDupe": {
+            "type": "number",
+            "nullable": true,
+            "description": "received again (heard through several relays)"
+          },
+          "packetsRelayed": {
+            "type": "number",
+            "nullable": true,
+            "description": "passed on for others"
+          },
+          "relaysCanceled": {
+            "type": "number",
+            "nullable": true,
+            "description": "not passed on, because another relay did"
+          },
+          "packetsTxDropped": {
+            "type": "number",
+            "nullable": true,
+            "description": "couldn't be sent (the queue was full)"
+          },
+          "nodesOnline": {
+            "type": "number",
+            "nullable": true,
+            "description": "nodes heard in the last two hours, and all it knows"
+          },
+          "nodesTotal": {
+            "type": "number",
+            "nullable": true
+          },
+          "noiseFloor": {
+            "type": "number",
+            "nullable": true,
+            "description": "dBm: the radio's measure of background noise"
+          },
+          "heapFreeBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "heapTotalBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "queueFree": {
+            "type": "number",
+            "nullable": true,
+            "description": "free places in its send queue, and the queue's size"
+          },
+          "queueMax": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "at",
+          "uptimeSeconds",
+          "batteryLevel",
+          "voltage",
+          "channelUtilization",
+          "airUtilTx",
+          "packetsTx",
+          "packetsRx",
+          "packetsRxBad",
+          "packetsRxDupe",
+          "packetsRelayed",
+          "relaysCanceled",
+          "packetsTxDropped",
+          "nodesOnline",
+          "nodesTotal",
+          "noiseFloor",
+          "heapFreeBytes",
+          "heapTotalBytes",
+          "queueFree",
+          "queueMax"
+        ]
+      },
+      "MeshLinkStats": {
+        "type": "object",
+        "properties": {
+          "connectedSince": {
+            "type": "number",
+            "nullable": true,
+            "description": "unix seconds the current connection started, null while not connected"
+          },
+          "connections": {
+            "type": "number",
+            "description": "connections made (more than one: the radio was unplugged or restarted)"
+          },
+          "bytesIn": {
+            "type": "number"
+          },
+          "bytesOut": {
+            "type": "number"
+          },
+          "framesIn": {
+            "type": "number"
+          },
+          "framesOut": {
+            "type": "number"
+          },
+          "framesUnreadable": {
+            "type": "number",
+            "description": "frames that came in but couldn't be read"
+          },
+          "lastFrameAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "unix seconds of the last frame from the radio"
+          }
+        },
+        "required": [
+          "connectedSince",
+          "connections",
+          "bytesIn",
+          "bytesOut",
+          "framesIn",
+          "framesOut",
+          "framesUnreadable",
+          "lastFrameAt"
+        ]
+      },
+      "MeshMessageCounts": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "number"
+          },
+          "sent": {
+            "type": "number"
+          },
+          "delivered": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "received24h": {
+            "type": "number"
+          },
+          "sent24h": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "received",
+          "sent",
+          "delivered",
+          "failed",
+          "received24h",
+          "sent24h"
+        ]
+      },
+      "MeshNodeCounts": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "heard15m": {
+            "type": "number"
+          },
+          "heard1h": {
+            "type": "number"
+          },
+          "heard24h": {
+            "type": "number"
+          },
+          "located": {
+            "type": "number",
+            "description": "with a position"
+          }
+        },
+        "required": [
+          "total",
+          "heard15m",
+          "heard1h",
+          "heard24h",
+          "located"
+        ]
+      },
+      "MeshLoadSample": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "number"
+          },
+          "channelUtilization": {
+            "type": "number",
+            "nullable": true
+          },
+          "airUtilTx": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "at",
+          "channelUtilization",
+          "airUtilTx"
+        ]
+      },
+      "MeshStats": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "error",
+              "connecting",
+              "off",
+              "connected",
+              "no-device"
+            ]
+          },
+          "firmware": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "meshtastic",
+              "meshcore"
+            ]
+          },
+          "radio": {
+            "nullable": true,
+            "description": "null until the radio reported anything about itself",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeshRadioStats"
+              }
+            ]
+          },
+          "link": {
+            "$ref": "#/components/schemas/MeshLinkStats"
+          },
+          "messages": {
+            "$ref": "#/components/schemas/MeshMessageCounts"
+          },
+          "nodes": {
+            "$ref": "#/components/schemas/MeshNodeCounts"
+          },
+          "load": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeshLoadSample"
+            }
+          }
+        },
+        "required": [
+          "state",
+          "firmware",
+          "radio",
+          "link",
+          "messages",
+          "nodes",
+          "load"
+        ]
+      },
+      "MeshMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "conversation": {
+            "type": "string",
+            "description": "\"ch:<index>\" or \"node:<id>\""
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "description": "the sending node's id; null for MeshCore channel messages, which carry only a name"
+          },
+          "fromName": {
+            "type": "string",
+            "description": "the sender's name as known when it arrived"
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "type": "number",
+            "description": "unix seconds, when it arrived or was written here"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "sent from this outpost"
+          },
+          "state": {
+            "nullable": true,
+            "description": "messages sent here: their state; null for received ones",
+            "enum": [
+              "failed",
+              "queued",
+              "sent",
+              "delivered"
+            ],
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "why it failed, in English"
+          },
+          "snr": {
+            "type": "number",
+            "nullable": true
+          },
+          "hops": {
+            "type": "number",
+            "nullable": true
+          },
+          "sentBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "admins only: the account that sent it from this outpost (never transmitted)"
+          }
+        },
+        "required": [
+          "id",
+          "conversation",
+          "from",
+          "fromName",
+          "text",
+          "at",
+          "mine",
+          "state",
+          "error",
+          "snr",
+          "hops",
+          "sentBy"
+        ]
+      },
+      "MeshConversation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "channel"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "the channel's or the node's name"
+          },
+          "last": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeshMessage"
+              }
+            ]
+          },
+          "unread": {
+            "type": "number",
+            "description": "messages newer than what the one asking has read"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "last",
+          "unread"
+        ]
+      },
+      "MeshPage": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "description": "oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeshMessage"
+            }
+          },
+          "more": {
+            "type": "boolean",
+            "description": "there are older ones (ask again with before = the first id)"
+          }
+        },
+        "required": [
+          "messages",
+          "more"
+        ]
+      },
+      "MeshNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastHeard": {
+            "type": "number",
+            "nullable": true,
+            "description": "unix seconds, null when never heard"
+          },
+          "snr": {
+            "type": "number",
+            "nullable": true,
+            "description": "signal to noise ratio of the last packet, dB"
+          },
+          "hops": {
+            "type": "number",
+            "nullable": true,
+            "description": "hops away, null when unknown"
+          },
+          "battery": {
+            "type": "number",
+            "nullable": true,
+            "description": "percent, null when unknown (Meshtastic only)"
+          },
+          "latitude": {
+            "type": "number",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true,
+            "description": "MeshCore: chat, repeater, room or sensor; Meshtastic: the node's role, e.g. CLIENT"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "lastHeard",
+          "snr",
+          "hops",
+          "battery",
+          "latitude",
+          "longitude",
+          "kind"
+        ]
+      },
+      "MeshSendRequest": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "conversation",
+          "text"
+        ]
+      },
+      "MeshReadRequest": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "string"
+          },
+          "upTo": {
+            "type": "number",
+            "description": "the newest message id seen",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "conversation",
+          "upTo"
+        ]
+      },
+      "OutpostPosition": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "at": {
+            "type": "number",
+            "description": "unix seconds: when the fix was taken, if the source says, else when it was received"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "mesh"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "description": "what gave it, as a person recognises it: the radio's name (from the radio: show as text)"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude",
+          "at",
+          "source",
+          "from"
+        ]
+      },
+      "OutpostLocation": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "nullable": true,
+            "description": "the newest position any source knows; null when none knows one",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutpostPosition"
+              }
+            ]
+          }
+        },
+        "required": [
+          "position"
         ]
       },
       "NoteOrigin": {
@@ -11542,9 +12525,9 @@
             "enum": [
               "missing",
               "failed",
-              "downloading",
-              "installed",
               "queued",
+              "installed",
+              "downloading",
               "partial"
             ]
           },
@@ -12911,6 +13894,39 @@
           "intervalMs",
           "snapshot",
           "live"
+        ]
+      },
+      "MeshMessageEvent": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/MeshMessage"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "MeshNodeEvent": {
+        "type": "object",
+        "properties": {
+          "node": {
+            "$ref": "#/components/schemas/MeshNode"
+          }
+        },
+        "required": [
+          "node"
+        ]
+      },
+      "MeshStatusEvent": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/MeshStatus"
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "LogBatch": {

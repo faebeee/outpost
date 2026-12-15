@@ -17,6 +17,8 @@ import { InternetService } from '../../system/application/internet.service';
 import { DiagCheck, DiagCounts, DiagnosticsReport } from '../domain/diagnostics.dto';
 import { usbStorageEntry } from '../infrastructure/fstab';
 import { hostUser, IdMapper, type HostUser } from '../infrastructure/host-users';
+import { MeshService } from '../../mesh/application/mesh.service';
+import { radioHealth } from '../../mesh/application/radio-health';
 
 type Status = DiagCheck['status'];
 type Group = DiagCheck['group'];
@@ -95,6 +97,7 @@ export class DiagnosticsService {
     private readonly collector: CollectorService,
     private readonly internet: InternetService,
     private readonly users: UsersStore,
+    private readonly mesh: MeshService,
   ) {}
 
   /** Runs every check; parallel requests share one run. */
@@ -114,6 +117,7 @@ export class DiagnosticsService {
     const checks = [
       ...(await this.setup(overview.version)),
       ...(await this.moduleChecks()),
+      ...this.meshRadio(),
       ...(await this.storage(overview.paths, mounts, ids, user)),
       ...this.host(),
     ];
@@ -313,6 +317,14 @@ export class DiagnosticsService {
       details: [...details, c?.memoryBytes != null && `Memory ${fmtBytes(c.memoryBytes)}`],
       fix: status === 'fail' ? `See the Logs screen (${logsOf}); restart it with ./manage.sh stop ${id} and ./manage.sh start ${id}.` : null,
     });
+  }
+
+  /** Mesh's radio, while Mesh is installed and on: connected, and what its statistics say. */
+  private meshRadio(): DiagCheck[] {
+    const m = this.modules.list().find((x) => x.id === 'mesh');
+    if (!m?.installed || !m.enabled) return [];
+    const h = radioHealth(this.mesh.getStatus(), this.mesh.getStats());
+    return [check('modules', 'mesh:radio', 'Mesh radio', h.status, h.summary, { module: 'mesh', details: h.details, fix: h.fix })];
   }
 
   // -------------------------------------------------------------- storage --

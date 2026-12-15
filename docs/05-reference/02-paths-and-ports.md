@@ -30,6 +30,7 @@ what the login screen needs (see [API](03-api.md#login-and-control-headers)).
 | Library | `/library`, `/library/read` (`/library/catalog` leads to `/setup/library`) | `knowledge` | core (`KNOWLEDGE_CONTENT_DIR`) and the `kiwix-serve` it runs |
 | Network | `/network` | `network` | core (`NETWORK_DATA_DIR`) and root's Wi-Fi helper `host/wifi` |
 | Translate | `/translate` | `translate` | core (`TRANSLATE_DATA_DIR`, the Bergamot engine in a worker thread) |
+| Mesh | `/mesh` | `mesh` | core (`MESH_DATA_DIR`; the radio `MESH_DEVICE`, inside the container `/hostfs` + that path) |
 | Setup | `/setup`, `/setup/maps`, `/setup/library`, `/setup/translate`, `/setup/assistant` | `setup` | the modules' domains (admins only) |
 | Assistant | `/assistant` | `assistant` | the host's Ollama (`ASSISTANT_OLLAMA_URL`); the chat over Socket.IO `/assistant` |
 | Files | `/files` | `files` | core (`FILES_DATA_DIR`) |
@@ -131,6 +132,7 @@ are relative to the project folder.
 | `NETWORK_DATA_DIR` | `./data/network` | network: `/app/data` |
 | `TRANSLATE_DATA_DIR` | `./data/translate` | core: `/app/translate` |
 | `FILES_DATA_DIR` | `./data/files` | core: `/app/files` |
+| `MESH_DATA_DIR` | `./data/mesh` | core: `/app/mesh` |
 
 Core also mounts the host's `/` read-only at `/hostfs` (for `/sys`, the
 mounted disks, Podman's state database and its API socket) and maps

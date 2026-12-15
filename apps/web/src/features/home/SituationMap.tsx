@@ -1,4 +1,4 @@
-import { useMapsPois, useMapsRegions, useMissionsWaypoints } from "@outpost/api-client";
+import { useLocationCurrent, useMapsPois, useMapsRegions, useMissionsWaypoints } from "@outpost/api-client";
 import { Link } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { useT } from "../../app/i18n";
@@ -25,6 +25,8 @@ export function SituationMap() {
   // Missions may be turned off by an admin: places only then
   const missionsOn = useFeatureOn("missions");
   const waypoints = useMissionsWaypoints({ query: { enabled: running && missionsOn, refetchInterval: 30_000 } });
+  // where the outpost itself is (its Mesh radio's GPS), when anything knows
+  const outpost = useLocationCurrent({ query: { enabled: running, refetchInterval: 60_000 } });
   const placeList = pois.data?.pois ?? [];
   const waypointList = waypoints.data ?? [];
 
@@ -37,7 +39,7 @@ export function SituationMap() {
   else
     body = (
       <Suspense fallback={<p className="help dash-map-note">{t("mapLoading")}</p>}>
-        <MiniMap regions={regions.data.regions} pois={placeList} waypoints={waypointList} />
+        <MiniMap regions={regions.data.regions} pois={placeList} waypoints={waypointList} outpost={outpost.data?.position ?? null} />
       </Suspense>
     );
 

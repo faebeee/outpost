@@ -52,6 +52,7 @@ on the home page.
 | Supplies | `/supplies` | Your emergency stock: what, how much, where, best-before dates, and how long the water lasts. |
 | Library | `/library` | Offline Wikipedia, medical and survival guides (Kiwix). You choose the books on the Library screen. |
 | Translate | `/translate` | Translate text between languages on the Pi, without internet. An admin downloads the languages first. |
+| Mesh | `/mesh` | Text messages over a LoRa radio (Meshtastic or MeshCore) plugged into the Pi: kilometres without any network. |
 | System | `/system` | Pi health: temperature, input voltage, throttling, CPU, memory, storage, network, containers. |
 | Logs | `/logs` | Log lines of core and every installed module, live and filterable. |
 | Info | `/info` | This documentation. |

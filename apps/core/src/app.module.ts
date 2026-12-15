@@ -20,6 +20,8 @@ import { SuppliesModule } from './domains/supplies/supplies.module';
 import { SyncModule } from './domains/sync/sync.module';
 import { SystemModule } from './domains/system/system.module';
 import { TranslateModule } from './domains/translate/translate.module';
+import { MeshModule } from './domains/mesh/mesh.module';
+import { LocationModule } from './domains/location/location.module';
 import { UsersModule } from './domains/users/users.module';
 import { PlatformModule } from './platform/platform.module';
 
@@ -30,6 +32,6 @@ import { PlatformModule } from './platform/platform.module';
  * feature = a new domain module listed here (see AGENTS.md).
  */
 @Module({
-  imports: [PlatformModule, UsersModule, ModulesModule, SystemModule, MapsModule, NetworkModule, FilesModule, BoardModule, ChatModule, SuppliesModule, LibraryModule, LogsModule, InfoModule, SettingsModule, DiagnosticsModule, NotesModule, MissionsModule, SyncModule, AssistantModule, ConnectModule, SearchModule, DashboardModule, TranslateModule],
+  imports: [PlatformModule, UsersModule, ModulesModule, SystemModule, MapsModule, NetworkModule, FilesModule, BoardModule, ChatModule, SuppliesModule, LibraryModule, LogsModule, InfoModule, SettingsModule, DiagnosticsModule, NotesModule, MissionsModule, SyncModule, AssistantModule, ConnectModule, SearchModule, DashboardModule, TranslateModule, LocationModule, MeshModule],
 })
 export class AppModule {}

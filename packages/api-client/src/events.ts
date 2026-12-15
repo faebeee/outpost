@@ -8,7 +8,7 @@
  */
 import { io, type Socket } from "socket.io-client";
 import { apiTransport } from "./fetcher";
-import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantExecuted, AssistantFailed, AssistantProposal, AssistantState, AssistantTool, BoardChanged, ChatDeleted, ChatMessageEvent, ChatRead, Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SuppliesChanged, SystemInit, UpdateStatus } from "./generated/model";
+import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantExecuted, AssistantFailed, AssistantProposal, AssistantState, AssistantTool, BoardChanged, ChatDeleted, ChatMessageEvent, ChatRead, Job, LogBatch, LogFollowError, MeshMessageEvent, MeshNodeEvent, MeshStatusEvent, MissionsChanged, NotesChanged, RunState, Snapshot, SuppliesChanged, SystemInit, UpdateStatus } from "./generated/model";
 
 export interface ServerEvents {
   "/assistant": {
@@ -65,6 +65,14 @@ export interface ServerEvents {
     /** this account read a conversation, on this or another of its devices */
     read: (data: ChatRead) => void;
   };
+  "/mesh": {
+    /** a message arrived from the radio, or one sent here changed state (in this account's view) */
+    message: (data: MeshMessageEvent) => void;
+    /** a node was heard or changed */
+    node: (data: MeshNodeEvent) => void;
+    /** the radio connected, disconnected or changed */
+    status: (data: MeshStatusEvent) => void;
+  };
   "/supplies": {
     /** items or the settings changed (both lists empty: reload everything) */
     changed: (data: SuppliesChanged) => void;
@@ -105,6 +113,7 @@ export interface ClientEvents {
   "/missions": Record<string, never>;
   "/board": Record<string, never>;
   "/chat": Record<string, never>;
+  "/mesh": Record<string, never>;
   "/supplies": Record<string, never>;
   "/modules": Record<string, never>;
 }

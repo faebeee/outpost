@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MeshModule } from '../mesh/mesh.module';
 import { SettingsModule } from '../settings/settings.module';
 import { SystemModule } from '../system/system.module';
 import { DiagnosticsController } from './api/diagnostics.controller';
@@ -9,7 +10,7 @@ import { DiagnosticsService } from './application/diagnostics.service';
  * (folder permissions, free space, the USB drive) and the host. Read only.
  */
 @Module({
-  imports: [SettingsModule, SystemModule],
+  imports: [SettingsModule, SystemModule, MeshModule],
   controllers: [DiagnosticsController],
   providers: [DiagnosticsService],
 })

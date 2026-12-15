@@ -9,11 +9,13 @@ import {
   type GeoJSONSource,
   type MapMouseEvent,
 } from "../../app/maplibre";
-import type { MissionWaypoint, Route } from "@outpost/api-client";
+import type { MeshNode, MissionWaypoint, OutpostPosition, Route } from "@outpost/api-client";
 import { DraftLayer, RouteLayer } from "./routeLayer";
 import { routeMessages } from "./routeMessages";
 import { ROUTE_POINTS_MAX, routeMetres } from "./routes";
+import { MeshLayer, located } from "./meshLayer";
 import { MissionLayer } from "./missionLayer";
+import { OutpostMarker, positionTime } from "./outpostMarker";
 import { parseCoords } from "./parseCoords";
 import { translate, useT } from "../../app/i18n";
 import { mapsMessages } from "./messages";
@@ -75,6 +77,14 @@ type Props = {
   /** none: Missions is turned off, so no waypoint layer and no button for it */
   onToggleMissions?: () => void;
   onOpenMission: (missionId: string) => void;
+  /** nodes the Mesh radio heard, drawn (those with a position) when showMesh is on */
+  meshNodes: MeshNode[];
+  showMesh: boolean;
+  /** none: Mesh isn't on, so no node layer and no button for it */
+  onToggleMesh?: () => void;
+  onWriteMesh: (nodeId: string) => void;
+  /** where this outpost is (GET /api/location): a marker, and where "locate" goes when the browser can't tell */
+  outpost: OutpostPosition | null;
   /** the saved routes, drawn as lines; a tap on one selects it */
   routes: Route[];
   selectedRouteId: string | null;
@@ -108,6 +118,11 @@ export function MapView({
   showMissions,
   onToggleMissions,
   onOpenMission,
+  meshNodes,
+  showMesh,
+  onToggleMesh,
+  onWriteMesh,
+  outpost,
   routes,
   selectedRouteId,
   onRouteSelect,
@@ -141,6 +156,12 @@ export function MapView({
   const openMission = useRef(onOpenMission);
   openMission.current = onOpenMission;
   const missionLayer = useRef<MissionLayer | null>(null);
+  const writeMesh = useRef(onWriteMesh);
+  writeMesh.current = onWriteMesh;
+  const meshLayer = useRef<MeshLayer | null>(null);
+  const outpostMarker = useRef<OutpostMarker | null>(null);
+  const outpostRef = useRef(outpost);
+  outpostRef.current = outpost;
   // Measure distance: points tapped on the map, drawn as a line
   const [measuring, setMeasuring] = useState(false);
   const [measure, setMeasure] = useState<LonLat[]>([]);
@@ -273,6 +294,10 @@ export function MapView({
       watch.current = null;
       missionLayer.current?.remove();
       missionLayer.current = null;
+      meshLayer.current?.remove();
+      meshLayer.current = null;
+      outpostMarker.current?.remove();
+      outpostMarker.current = null;
       draftLayer.current?.remove();
       draftLayer.current = null;
       routeLayer.current?.remove();
@@ -330,6 +355,22 @@ export function MapView({
     missionLayer.current ??= new MissionLayer(instance, (id) => openMission.current(id));
     missionLayer.current.set(showMissions ? missionWaypoints : []);
   }, [missionWaypoints, showMissions, ready]);
+
+  // The mesh layer: nodes the Mesh radio heard with a position, switched on and off
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !ready) return;
+    meshLayer.current ??= new MeshLayer(instance, (id) => writeMesh.current(id));
+    meshLayer.current.set(showMesh ? meshNodes : []);
+  }, [meshNodes, showMesh, ready]);
+
+  // This outpost, where its GPS (Mesh's radio) says it is
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !ready) return;
+    outpostMarker.current ??= new OutpostMarker(instance);
+    outpostMarker.current.set(outpost);
+  }, [outpost, ready]);
 
   // The saved routes: lines, the selected one on top in the accent colour.
   useEffect(() => {
@@ -513,8 +554,18 @@ export function MapView({
   function locate() {
     const instance = map.current;
     if (!instance) return;
+    // the browser can't say where it is: the outpost's own position is the next best (people are near it)
+    const fallback = (reason: string) => {
+      const p = outpostRef.current;
+      if (!p) {
+        toast(reason);
+        return;
+      }
+      instance.easeTo({ center: [p.longitude, p.latitude], zoom: Math.max(instance.getZoom(), 14) });
+      toast(tm()("outpostInstead", { when: positionTime(p) }));
+    };
     if (!("geolocation" in navigator) || !window.isSecureContext) {
-      toast(tm()("needsHttps"));
+      fallback(tm()("needsHttps"));
       return;
     }
     follow.current = true;
@@ -550,11 +601,7 @@ export function MapView({
         setOwnFix(null);
         if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
         watch.current = null;
-        toast(
-          err.code === err.PERMISSION_DENIED
-            ? tm()("blocked")
-            : tm()("noFix"),
-        );
+        fallback(err.code === err.PERMISSION_DENIED ? tm()("blocked") : tm()("noFix"));
       },
       { enableHighAccuracy: true, maximumAge: 10_000 },
     );
@@ -787,6 +834,18 @@ export function MapView({
             onClick={onToggleMissions}
           >
             <Icon name="waypoint" />
+          </button>
+        )}
+        {onToggleMesh && (
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label={showMesh ? t("hideMeshNodes") : t("showMeshNodes")}
+            title={showMesh ? t("meshNodesShown", { count: meshNodes.filter(located).length }) : t("meshNodesHidden")}
+            aria-pressed={showMesh}
+            onClick={onToggleMesh}
+          >
+            <Icon name="antenna" />
           </button>
         )}
         <div className="group" role="group" aria-label={t("zoom")}>

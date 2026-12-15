@@ -27,6 +27,7 @@ DATA_DIR_VARS=(
   KNOWLEDGE_CONTENT_DIR=./data/knowledge
   NETWORK_DATA_DIR=./data/network
   TRANSLATE_DATA_DIR=./data/translate
+  MESH_DATA_DIR=./data/mesh
   FILES_DATA_DIR=./data/files
 )
 # podman.socket was enabled by install.sh for core; other tools may use it.

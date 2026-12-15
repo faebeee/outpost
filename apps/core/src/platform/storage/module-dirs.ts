@@ -2,7 +2,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 
 /**
  * The data folders of the modules core serves itself (Maps, Library,
- * Network, Translate) and the native tools they need.
+ * Network, Translate, Mesh) and the native tools they need.
  *
  * In the container, compose mounts each folder at a fixed path and says so
  * in the `*_PATH` variable (core also sees the whole .env, whose `*_DIR`
@@ -31,6 +31,8 @@ export const MODULE_DIRS = {
   network: dir('NETWORK_PATH', 'NETWORK_DATA_DIR', 'network'),
   /** models/ (the language models of Translate), the catalog cache, partial downloads */
   translate: dir('TRANSLATE_PATH', 'TRANSLATE_DATA_DIR', 'translate'),
+  /** mesh.json: the messages and nodes of the Mesh module's radio */
+  mesh: dir('MESH_PATH', 'MESH_DATA_DIR', 'mesh'),
 } as const;
 
 /** The native tools; on PATH in core's image, configurable for development. */

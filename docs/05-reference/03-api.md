@@ -199,6 +199,30 @@ Mission plans. Live updates: Socket.IO `/missions` (`changed`).
 | `PATCH` | `missions/:id` | Change fields; a list given replaces the whole list |
 | `DELETE` | `missions/:id` | Delete it (admins and its creator) |
 
+## mesh
+
+The Mesh module's LoRa radio. Every account reads and sends; 404 while
+Mesh isn't installed. Live updates: Socket.IO `/mesh`.
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `mesh/status` | The connection (`off`, `no-device`, `connecting`, `connected`, `error`), the radio (name, firmware, its own `position`), the size and rate limits of a message |
+| `GET` | `mesh/conversations` | The radio's channels, then direct conversations, with unread counts |
+| `GET` | `mesh/conversations/:id/messages` | A page of a conversation (`ch:<0-7>` or `node:<id>`), older ones with `?before=<message id>` |
+| `GET` | `mesh/nodes` | The nodes heard, most recently heard first |
+| `GET` | `mesh/stats` | Statistics: what the radio reports about itself (Meshtastic: battery, channel load, airtime, packet counters), the USB link, messages and nodes kept, the channel load of each report since core started |
+| `POST` | `mesh/messages` | Send (`conversation`, `text`); 400 when too many bytes, 429 over the rate limit, 503 without a radio |
+| `POST` | `mesh/read` | Mark a conversation read for this account (`conversation`, `upTo`) |
+
+## location
+
+Where this outpost is, from a GPS on the Pi: today the radio of
+[Mesh](../03-modules/25-mesh.md). Every account may read it.
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `location` | `{ position }`: latitude, longitude, `at` (unix seconds of the fix), `source` (`mesh`) and `from` (the radio's name); `position` is null when nothing knows where the outpost is |
+
 ## sync
 
 Sharing with other outposts; admins only. Live updates: Socket.IO `/sync`
@@ -263,6 +287,7 @@ session cookie), like the API.
 | `/system` | `init` on connect (history, the last 15 minutes, the latest snapshot), then `snapshot` per sample | |
 | `/maps` | `job` on every change of a watched job, until it is done, failed or cancelled | `watchJob` / `unwatchJob` with a job id |
 | `/logs` | `entries` (new lines of a followed source, in batches), `followError` (the stream failed or ended) | `follow` / `unfollow` with a source (`core` or a module id) |
+| `/mesh` | `message` (a message arrived, or one sent here changed state), `node` (a node was heard), `status` (the radio connected, disconnected, or moved) | |
 
 ## Errors
 

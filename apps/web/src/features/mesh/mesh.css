@@ -1,0 +1,106 @@
+/* Mesh: the Chat screen's layout (../chat/chat.css) plus what a radio adds. Tokens only. */
+
+.mesh-group {
+  margin: var(--space-3) 0 0;
+  color: var(--fg3);
+}
+
+/* under a message: its state, hops and signal, who sent it from here (admins) */
+.mesh-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--fg3);
+  font: 500 11px/16px var(--font-mono);
+}
+
+.chat-msg.is-mine .mesh-facts {
+  justify-content: flex-end;
+}
+
+.mesh-error,
+.mesh-over {
+  color: var(--crit);
+}
+
+.mesh-node {
+  align-items: flex-start;
+}
+
+.mesh-node-kv {
+  margin-top: var(--space-1);
+}
+
+.mesh-node-kv dt,
+.mesh-node-kv dd {
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* Nodes and Radio, side by side above the conversations */
+.mesh-side-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.mesh-side-actions .btn {
+  flex: 1 1 0;
+}
+
+/* the radio's statistics (RadioStats.tsx) */
+.mesh-stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.mesh-stats section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mesh-stats h3 {
+  margin: 0;
+  color: var(--fg3);
+}
+
+.mesh-load {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mesh-load-row {
+  display: grid;
+  grid-template-columns: minmax(8em, auto) 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mesh-load-value {
+  font: 500 12px/16px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* channel load per report since core started, oldest left */
+.mesh-history {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 40px;
+  padding-block-start: var(--space-1);
+  border-block-end: 1px solid var(--line2);
+}
+
+.mesh-history i {
+  flex: 1 1 0;
+  max-inline-size: 8px;
+  background: var(--info);
+}
+
+.mesh-history i.is-busy {
+  background: var(--cau);
+}

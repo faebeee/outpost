@@ -1,0 +1,19 @@
+/* "This outpost" on a map (outpostMarker.ts): a square, the accent colour,
+   a dot inside; faded when the position is old. Tokens only. */
+.mk-outpost .mk-shape {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--acc);
+  background: var(--map);
+  box-shadow:
+    inset 0 0 0 3px var(--map),
+    inset 0 0 0 9px var(--acc);
+}
+
+.mk-outpost.is-stale {
+  opacity: 0.55;
+}
+
+.mk-outpost.is-stale .mk-shape {
+  border-style: dashed;
+}

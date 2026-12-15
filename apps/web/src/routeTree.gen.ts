@@ -20,6 +20,7 @@ import { Route as DiagnosticsRouteImport } from './routes/diagnostics'
 import { Route as FilesRouteImport } from './routes/files'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as MapsRouteImport } from './routes/maps'
+import { Route as MeshRouteImport } from './routes/mesh'
 import { Route as MissionsRouteImport } from './routes/missions'
 import { Route as NotesRouteImport } from './routes/notes'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -95,6 +96,11 @@ const LogsRoute = LogsRouteImport.update({
 const MapsRoute = MapsRouteImport.update({
   id: '/maps',
   path: '/maps',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeshRoute = MeshRouteImport.update({
+  id: '/mesh',
+  path: '/mesh',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MissionsRoute = MissionsRouteImport.update({
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/files': typeof FilesRoute
   '/logs': typeof LogsRoute
   '/maps': typeof MapsRoute
+  '/mesh': typeof MeshRoute
   '/missions': typeof MissionsRoute
   '/notes': typeof NotesRoute
   '/settings': typeof SettingsRoute
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/files': typeof FilesRoute
   '/logs': typeof LogsRoute
   '/maps': typeof MapsRoute
+  '/mesh': typeof MeshRoute
   '/missions': typeof MissionsRoute
   '/notes': typeof NotesRoute
   '/settings': typeof SettingsRoute
@@ -284,6 +292,7 @@ export interface FileRoutesById {
   '/files': typeof FilesRoute
   '/logs': typeof LogsRoute
   '/maps': typeof MapsRoute
+  '/mesh': typeof MeshRoute
   '/missions': typeof MissionsRoute
   '/notes': typeof NotesRoute
   '/settings': typeof SettingsRoute
@@ -320,6 +329,7 @@ export interface FileRouteTypes {
     | '/files'
     | '/logs'
     | '/maps'
+    | '/mesh'
     | '/missions'
     | '/notes'
     | '/settings'
@@ -354,6 +364,7 @@ export interface FileRouteTypes {
     | '/files'
     | '/logs'
     | '/maps'
+    | '/mesh'
     | '/missions'
     | '/notes'
     | '/settings'
@@ -388,6 +399,7 @@ export interface FileRouteTypes {
     | '/files'
     | '/logs'
     | '/maps'
+    | '/mesh'
     | '/missions'
     | '/notes'
     | '/settings'
@@ -423,6 +435,7 @@ export interface RootRouteChildren {
   FilesRoute: typeof FilesRoute
   LogsRoute: typeof LogsRoute
   MapsRoute: typeof MapsRoute
+  MeshRoute: typeof MeshRoute
   MissionsRoute: typeof MissionsRoute
   NotesRoute: typeof NotesRoute
   SettingsRoute: typeof SettingsRoute
@@ -523,6 +536,13 @@ declare module '@tanstack/react-router' {
       path: '/maps'
       fullPath: '/maps'
       preLoaderRoute: typeof MapsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mesh': {
+      id: '/mesh'
+      path: '/mesh'
+      fullPath: '/mesh'
+      preLoaderRoute: typeof MeshRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/missions': {
@@ -687,6 +707,7 @@ const rootRouteChildren: RootRouteChildren = {
   FilesRoute: FilesRoute,
   LogsRoute: LogsRoute,
   MapsRoute: MapsRoute,
+  MeshRoute: MeshRoute,
   MissionsRoute: MissionsRoute,
   NotesRoute: NotesRoute,
   SettingsRoute: SettingsRoute,

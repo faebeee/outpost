@@ -44,6 +44,7 @@ their screen and stopped with `./manage.sh stop`.
 | [Chat](apps/chat/README.md) (core) | `/chat` | `/api/chat` | | Messages between the accounts of this outpost: one room for everyone and private conversations of two accounts. |
 | [Supplies](apps/supplies/README.md) (core) | `/supplies` | `/api/supplies` | | The household's emergency stock: what, how much, where, best-before dates; warns about expired, expiring and low items and says how many days the water lasts. |
 | [Library](apps/knowledge/README.md) (core) | `/library` | `/api/library` | `8082` (`kiwix-serve`, run by core) | Offline Wikipedia, medical and survival guides via `kiwix-serve`; you choose the books on the Library screen, core downloads them. |
+| [Mesh](apps/mesh/README.md) (core) | `/mesh` | `/api/mesh` | | Text messages over a LoRa radio plugged in by USB (Meshtastic or MeshCore): channels, direct messages, the nodes heard; every account sends under the radio's name. |
 | [Translate](apps/translate/README.md) (core) | `/translate` | `/api/translate` | | Translate text between languages on the Pi without internet (Bergamot, the engine of Firefox's translations); admins download the languages (57, from 40 to 140 MB each). |
 
 Outpost is one container, core. Maps, Library, Network and Translate are
@@ -173,6 +174,7 @@ The data stays where it was.
 ./manage.sh backup /media/usb   # back up accounts, notes, ... (--files: shared files too)
 ./manage.sh restore FILE.zip    # restore a backup (the replaced data is kept)
 ./manage.sh knowledge list      # module commands, see ./manage.sh help
+./manage.sh mesh send ch:0 "hi" # a message over the LoRa radio (Mesh)
 ```
 
 `update.sh` installs releases only (the newest `v<version>` tag, never the
@@ -214,6 +216,8 @@ documents every variable. The main ones:
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files chosen on the Library screen (MB to hundreds of GB). Point at the SSD. |
 | `NETWORK_DATA_DIR` | `./data/network` | The Wi-Fi helper's requests and reports (a few KB). |
 | `TRANSLATE_DATA_DIR` | `./data/translate` | Translate's language models (40 to 140 MB per language). |
+| `MESH_DATA_DIR` | `./data/mesh` | Mesh's messages and the nodes heard (a few MB). |
+| `MESH_DEVICE` | `/dev/null` | The LoRa radio's serial device (set by `install.sh`); `/dev/null`: none. |
 | `FILES_DATA_DIR` | `./data/files` | The shared files (grows with every upload). Point at the SSD. |
 | `FILES_MAX_UPLOAD_MB` / `FILES_MIN_FREE_MB` | `4096` / `1024` | Largest upload; free space every upload must leave. |
 | `KNOWLEDGE_PORT` | `8082` | Internal (loopback) port of the Library's `kiwix-serve`. |

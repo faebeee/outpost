@@ -59,6 +59,7 @@ services:
       KNOWLEDGE_PATH: /app/knowledge
       NETWORK_PATH: /app/network
       TRANSLATE_PATH: /app/translate
+      MESH_PATH: /app/mesh
     volumes:
       - ${CORE_DATA_DIR:-./data/core}:/app/data
       # the Files screen's shared folder (grows with every upload)
@@ -73,10 +74,14 @@ services:
       - ${NETWORK_DATA_DIR:-./data/network}:/app/network
       # Translate: the language models (40 to 140 MB per language)
       - ${TRANSLATE_DATA_DIR:-./data/translate}:/app/translate
+      # Mesh: the messages and nodes heard (a few MB)
+      - ${MESH_DATA_DIR:-./data/mesh}:/app/mesh
       # Host root, read-only: /sys, /etc/os-release, every mounted filesystem
       # (storage card), podman's state DB and healthcheck logs (containers
-      # card), and podman.socket (module start/stop; connecting to a unix
-      # socket works on a read-only mount).
+      # card), podman.socket (module start/stop; connecting to a unix
+      # socket works on a read-only mount), and the host's live /dev (its
+      # devtmpfs stays writable): Mesh opens MESH_DEVICE there, so a radio
+      # plugged in later is found without creating the container again.
       - /:/hostfs:ro,rslave
     devices:
       # Firmware mailbox for vcgencmd; /dev/null when not on a Pi.

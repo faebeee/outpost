@@ -11,7 +11,7 @@ import { coords, toast } from "@outpost/ui/outpost.js";
 import { bytes } from "../../app/format";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { getMissionsWaypointsQueryKey, useMissionsWaypoints } from "@outpost/api-client";
+import { getMeshNodesQueryKey, getMissionsWaypointsQueryKey, useLocationCurrent, useMeshNodes, useMissionsWaypoints } from "@outpost/api-client";
 import { useSocketEvent } from "../../app/realtime";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LngLatBounds, type Map as MapLibreMap } from "../../app/maplibre";
@@ -50,12 +50,28 @@ type PanelView = "regions" | "places" | "routes";
  * Maps (SetupMaps); here a running download only shows its progress.
  */
 const SHOW_MISSIONS_KEY = "outpost-maps-missions";
-function readShowMissions(): boolean {
+const SHOW_MESH_KEY = "outpost-maps-mesh";
+/** A layer's switch, remembered per browser; on unless switched off. */
+function readShown(key: string): boolean {
   try {
-    return localStorage.getItem(SHOW_MISSIONS_KEY) !== "0";
+    return localStorage.getItem(key) !== "0";
   } catch {
     return true;
   }
+}
+function storeShown(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? "1" : "0");
+  } catch {
+    /* storage unavailable: the choice lasts until the page is left */
+  }
+}
+
+/** Keeps the mesh layer's nodes live; mounted only while Mesh runs and the layer is on. */
+function MeshNodesLive(): null {
+  const qc = useQueryClient();
+  useSocketEvent("/mesh", "node", () => void qc.invalidateQueries({ queryKey: getMeshNodesQueryKey() }));
+  return null;
 }
 
 export function MapsScreen({ place, route }: { place?: string; route?: string } = {}) {
@@ -83,7 +99,7 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
 
   // --- the waypoints of open missions (a layer, on by default, remembered per browser) ---
   const navigate = useNavigate();
-  const [showMissions, setShowMissions] = useState(readShowMissions);
+  const [showMissions, setShowMissions] = useState(() => readShown(SHOW_MISSIONS_KEY));
   // Missions may be turned off by an admin: then no layer and no button for it
   const missionsOn = useFeatureOn("missions");
   const missionWaypoints = useMissionsWaypoints({ query: { enabled: running && missionsOn && showMissions, staleTime: 60_000 } });
@@ -91,11 +107,20 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
   const toggleMissions = () => {
     const next = !showMissions;
     setShowMissions(next);
-    try {
-      localStorage.setItem(SHOW_MISSIONS_KEY, next ? "1" : "0");
-    } catch {
-      /* storage unavailable: the choice lasts until the page is left */
-    }
+    storeShown(SHOW_MISSIONS_KEY, next);
+  };
+
+  // --- the nodes the Mesh radio heard, with a position (a layer like the waypoints) ---
+  const [showMesh, setShowMesh] = useState(() => readShown(SHOW_MESH_KEY));
+  const meshOn = useFeatureOn("mesh");
+  const meshNodes = useMeshNodes({ query: { enabled: running && meshOn && showMesh, staleTime: 30_000, refetchInterval: 60_000 } });
+  // where the outpost itself is (its Mesh radio's GPS), when anything knows
+  const outpost = useLocationCurrent({ query: { enabled: running, staleTime: 30_000, refetchInterval: 60_000 } });
+
+  const toggleMesh = () => {
+    const next = !showMesh;
+    setShowMesh(next);
+    storeShown(SHOW_MESH_KEY, next);
   };
 
   // --- points of interest ---
@@ -488,6 +513,7 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
           )}
         </aside>
 
+        {meshOn && showMesh && <MeshNodesLive />}
         <MapView
           regions={regions}
           theme={theme}
@@ -506,6 +532,11 @@ export function MapsScreen({ place, route }: { place?: string; route?: string } 
           showMissions={missionsOn && showMissions}
           onToggleMissions={missionsOn ? toggleMissions : undefined}
           onOpenMission={(id) => void navigate({ to: "/missions", search: { id } })}
+          meshNodes={meshNodes.data ?? []}
+          showMesh={meshOn && showMesh}
+          onToggleMesh={meshOn ? toggleMesh : undefined}
+          onWriteMesh={(id) => void navigate({ to: "/mesh", search: { c: `node:${id}` } })}
+          outpost={outpost.data?.position ?? null}
           routes={routeDraft?.id ? routes.routes.filter((r) => r.id !== routeDraft.id) : routes.routes}
           selectedRouteId={selectedRoute}
           onRouteSelect={(id) => selectRoute(id, false)}

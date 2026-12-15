@@ -1,6 +1,8 @@
 # Plan: Mesh module, Meshtastic and MeshCore radios over USB
 
-> **Status (2026-12-13):** planned, nothing started.
+> **Status (2026-12-13):** M1 to M6 built and tested against fake radios (unit
+> tests, and core end to end on a pseudo-terminal). Open: the M0 hardware spike
+> with real radios, its fixtures, and the security review.
 
 ## What it is
 
@@ -42,7 +44,7 @@ core: domain mesh
   ├─ MeshtasticDriver framing 0x94 0xC3 + length, ToRadio/FromRadio protobufs
   ├─ MeshCoreDriver   companion frames ('<'/'>' + length), commands and pushes
   └─ MeshStore        messages, nodes, channels (JsonFile in MESH_DATA_DIR, bounded)
-core ──/dev/mesh-radio (container) or MESH_DEVICE (process mode)──> the USB radio
+core ──/hostfs + MESH_DEVICE (container) or MESH_DEVICE (process mode)──> the USB radio
 ```
 
 The radio is the only thing that transmits. Everything that comes from it
@@ -67,7 +69,7 @@ store or the screen.
 the serial port without a native module, in a container and in process
 mode.
 
-- [ ] `LICENSE` with the GPL-3.0 text (from gnu.org), `"license":
+- [x] `LICENSE` with the GPL-3.0 text (from gnu.org), `"license":
   "GPL-3.0-only"` in the root `package.json`, a License section in the
   root `README.md`, the landing site's footer. No line in the changelog
   needed beyond "Outpost is now licensed under GPL-3.0".
@@ -84,6 +86,10 @@ mode.
   still reach it (Podman resolves the link at creation)? If not, decide:
   a udev rule that restarts core, or a clear "plug the radio back in and
   restart" on the screen.
+- [ ] A radio with a GPS: does Meshtastic pass its own position reports
+  to the USB client as it moves (the driver expects it), and does
+  MeshCore's SelfInfo follow the GPS? If Meshtastic doesn't, ask for the
+  configuration again every few minutes.
 - [ ] Record the frames of both sessions as test fixtures
   (`domains/mesh/infrastructure/fixtures/`, no real keys or positions).
 - [ ] Write the outcome into this plan.
@@ -96,24 +102,25 @@ container.
 
 **Goal:** the module installs, finds the radio and shows its state.
 
-- [ ] `apps/mesh/module.json` (`"service": "core"`, `"optional": true`,
+- [x] `apps/mesh/module.json` (`"service": "core"`, `"optional": true`,
   `"path": "/mesh/"`, `"dirs": ["MESH_DATA_DIR"]`, `"nav": "apps"`) and
   README.
-- [ ] Compose: the volume, `MESH_PATH`, `devices:
-  ${MESH_DEVICE:-/dev/null}:/dev/mesh-radio`; `MODULE_DIRS`,
+- [x] Compose: the volume, `MESH_PATH` (no `devices:` entry: core opens
+  the radio through `/hostfs/dev`, so it can be plugged in later); `MODULE_DIRS`,
   `core_mounted_dirs`; `.env.example`.
-- [ ] `lib/modules/mesh.sh`: `mesh_configure` lists `/dev/serial/by-id/*`
+- [x] `lib/modules/mesh.sh`: `mesh_configure` lists `/dev/serial/by-id/*`
   (one radio: taken; several: `ui_select`; none: a note to plug it in and
   run `./install.sh` again) and checks the account is in `dialout`
   (otherwise a `root_task` adds it; a new login is needed in process
-  mode). The OS image's account `outpost` is in `dialout` from the start.
-- [ ] `infrastructure/serial.ts`: `stty` through `execFile` with a
+  mode).
+- [x] `infrastructure/serial.ts`: `stty` through `execFile` with a
   timeout, the device opened as a stream, reconnect with backoff when it
-  disappears (`ENOENT`, `EIO`), at most one open port.
-- [ ] `MeshService` attached with `ModulesService.attach()` (start/stop on
+  disappears (`ENOENT`, `EIO`), at most one open port. *Built as `serial-port.ts`; the back-off and reconnect live in `MeshService`.*
+- [x] `MeshService` attached with `ModulesService.attach()` (start/stop on
   the module's gate). `GET /api/mesh/status`: no radio, connecting,
   connected (firmware, node name and id, firmware version), error.
-- [ ] Tests: the serial wrapper against a pipe pair, reconnect.
+- [ ] Tests: the serial wrapper against a pipe pair, reconnect. *Reconnect is tested in
+  `mesh.service.spec.ts`; the serial wrapper only by hand, on a pseudo-terminal.*
 
 **Done when:** the Mesh screen's gate shows "connected" with the radio's
 name after `./install.sh`, and "no radio" after unplugging.
@@ -122,18 +129,18 @@ name after `./install.sh`, and "no radio" after unplugging.
 
 **Goal:** messages and nodes from a Meshtastic radio.
 
-- [ ] `@meshtastic/protobufs`, pinned.
-- [ ] Framing: `0x94 0xC3`, a 16-bit length (at most 512), the
+- [x] `@meshtastic/protobufs`, pinned.
+- [x] Framing: `0x94 0xC3`, a 16-bit length (at most 512), the
   `FromRadio`; anything else skipped byte by byte; a frame too long
   dropped.
-- [ ] Handshake: `want_config_id`, collecting `my_info`, `node_info`,
+- [x] Handshake: `want_config_id`, collecting `my_info`, `node_info`,
   `channel`, `config` until `config_complete_id`; a heartbeat so the
   serial session doesn't time out.
-- [ ] Received `TEXT_MESSAGE_APP` packets (broadcast on a channel, or to
+- [x] Received `TEXT_MESSAGE_APP` packets (broadcast on a channel, or to
   our node), `ROUTING_APP` acks and errors matched to sent messages by
   packet id, node updates (name, last heard, SNR, hops, battery,
   position).
-- [ ] Send: a `MeshPacket` with the text (UTF-8, at most the firmware's
+- [x] Send: a `MeshPacket` with the text (UTF-8, at most the firmware's
   payload size in bytes), to a channel index or a node, `want_ack`.
 - [ ] Tests on the M0 fixtures: handshake, a message each way, an ack, a
   broken frame, debug text in the stream.
@@ -145,16 +152,16 @@ through a test call arrives with an ack.
 
 **Goal:** the same for a MeshCore radio.
 
-- [ ] Frames: `<` + 16-bit length to the radio, `>` + length from it, with
+- [x] Frames: `<` + 16-bit length to the radio, `>` + length from it, with
   the same bounds and resync as M2.
-- [ ] App start and device query (name, public key, firmware), the
+- [x] App start and device query (name, public key, firmware), the
   contacts (other nodes, by public key prefix), the channels.
-- [ ] Messages: the radio announces waiting messages; core fetches them
+- [x] Messages: the radio announces waiting messages; core fetches them
   one by one until none is left (contact and channel messages). Sent
   messages: the radio's confirmation, matched to the message.
-- [ ] Send to a contact (end-to-end encrypted by the radio) or to a
+- [x] Send to a contact (end-to-end encrypted by the radio) or to a
   channel, within MeshCore's text limit.
-- [ ] Autodetect (`MESH_FIRMWARE=auto`): the Meshtastic handshake first,
+- [x] Autodetect (`MESH_FIRMWARE=auto`): the Meshtastic handshake first,
   MeshCore's app start after a short silence; the result kept until the
   radio changes.
 - [ ] Tests on the M0 fixtures, as in M2.
@@ -166,22 +173,22 @@ detects both.
 
 **Goal:** everything the screen needs, the same for both firmwares.
 
-- [ ] `MeshStore` (`JsonFile`, `MESH_DATA_DIR/mesh.json`): messages
+- [x] `MeshStore` (`JsonFile`, `MESH_DATA_DIR/mesh.json`): messages
   (`MAX_MESSAGES`, a `ByteBudget`, oldest dropped first), nodes
   (`MAX_NODES`, the least recently heard dropped), conversations (a
   channel or a node). Text and names bounded and stored as given, shown
-  as text only (never HTML).
-- [ ] DTOs and `MeshController`: `status`, `conversations`,
+  as text only (never HTML). *No `ByteBudget`: every string is cut, so the counts alone bound the file (about 7 MB at worst).*
+- [x] DTOs and `MeshController`: `status`, `conversations`,
   `messages?conversation=&before=` (pages), `nodes`, `send` (every
   account; CSRF header), `markRead`. `sentBy` only in admins' views.
-- [ ] The send queue: one message on air at a time, `MESH_SEND_PER_MINUTE`
+- [x] The send queue: one message on air at a time, `MESH_SEND_PER_MINUTE`
   for the whole device, per account a smaller share; a full queue answers
   429 with when to try again. Size checked in **bytes** against the
   firmware's limit (the API says the limit, the screen counts down).
-- [ ] `mesh.events.ts` (`/mesh`): `message`, `ack`, `node`, `status`;
-  registered in `events.ts`.
-- [ ] `npm run api:gen`.
-- [ ] Tests: the limits, the queue, a page of messages, a user can't see
+- [x] `mesh.events.ts` (`/mesh`): `message`, `ack`, `node`, `status`;
+  registered in `events.ts`. *No `ack` event: a message's new state comes as `message`.*
+- [x] `npm run api:gen`.
+- [x] Tests: the limits, the queue, a page of messages, a user can't see
   `sentBy`.
 
 **Done when:** sending through the API from two accounts works, the
@@ -191,18 +198,18 @@ rate limit holds, and a message from the mesh arrives as a socket event.
 
 **Goal:** reading and writing messages on a phone, without explanation.
 
-- [ ] `routes/mesh.tsx`, `features/mesh/`: `<Screen module="mesh">` in
+- [x] `routes/mesh.tsx`, `features/mesh/`: `<Screen module="mesh">` in
   `<ModuleGate id="mesh">`. Conversations on the left (channels first,
   then nodes, unread counts), the conversation on the right (one column
   on a phone).
-- [ ] Compose: bytes left, Enter sends, the state of each sent message
+- [x] Compose: bytes left, Enter sends, the state of each sent message
   (queued, sent, delivered, failed with the reason), the rate limit's
   "try again in N s".
-- [ ] Nodes: name, short id, last heard, hops, SNR, battery; a message
+- [x] Nodes: name, short id, last heard, hops, SNR, battery; a message
   to a node starts from here.
-- [ ] A banner when no radio is connected or the firmware isn't known.
-- [ ] `messages.ts` in English, German, French and Italian.
-- [ ] Missing components in `packages/ui` with tokens only, noted in the
+- [x] A banner when no radio is connected or the firmware isn't known.
+- [x] `messages.ts` in English, German, French and Italian.
+- [x] Missing components in `packages/ui` with tokens only, noted in the
   `DESIGN.md` changelog.
 
 **Done when:** a non-technical person on the hotspot reads the channel
@@ -210,15 +217,15 @@ and answers a message within a minute.
 
 ### M6: Commands, docs, release
 
-- [ ] `./manage.sh mesh status|nodes|send <channel|node> <text>` through
+- [x] `./manage.sh mesh status|nodes|send <channel|node> <text>` through
   `core_api`.
-- [ ] `docs/03-modules/`: the page (supported radios and firmwares,
+- [x] `docs/03-modules/`: the page (supported radios and firmwares,
   plugging it in, what everyone can do, the limits, that settings are
   changed in the official app until M7); rows in the module tables (root
   `README.md`, `docs/01-overview/README.md`); `apps/mesh/README.md`.
-- [ ] `uninstall.sh`: `MESH_DATA_DIR`. The `dialout` membership stays
+- [x] `uninstall.sh`: `MESH_DATA_DIR`. The `dialout` membership stays
   (removing a group could break other tools).
-- [ ] Changelog under `## Unreleased`.
+- [x] Changelog under `## Unreleased`.
 - [ ] Run `/security-review` on the module.
 
 **Done when:** a fresh install with a radio plugged in needs only
@@ -228,7 +235,6 @@ and answers a message within a minute.
 
 - Radio settings for admins in Setup > Mesh: region, node name, channels
   and their keys.
-- Nodes with a position as a layer on Maps.
 - Board alerts sent to a chosen channel; Home's log notes incoming
   messages; "Who's OK?" check-ins over the mesh.
 - A second radio (one per firmware) at the same time.

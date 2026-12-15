@@ -54,8 +54,9 @@ device only; another browser still shows it.
 
 ## Situation map
 
-The offline map with every saved place and the waypoints of open missions
-(planning, ready, active), framed on them. Drag and zoom with two fingers,
+The offline map with every saved place, the waypoints of open missions
+(planning, ready, active) and the outpost itself when it knows where it is
+(see [Maps](02-maps.md#this-outpost)), framed on them. Drag and zoom with two fingers,
 or with Ctrl and the mouse wheel, so the page still scrolls. Tap a place
 to open it on the [Maps](02-maps.md) screen, a waypoint to see its mission.
 Without Maps, or before a region is downloaded, the panel says so.

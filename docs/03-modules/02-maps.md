@@ -30,7 +30,10 @@ places sits next to it. On a phone it is a sheet at the bottom.
 - **Locate** (bottom right): shows your own position and follows it. The
   browser only allows this on HTTPS or on `localhost`, so on a phone
   connected over the network it usually shows a message instead. The context
-  line shows `GNSS ±8 M` (the accuracy) while you have a position.
+  line shows `GNSS ±8 M` (the accuracy) while you have a position. When
+  the browser can't tell where you are (no HTTPS, location blocked, no fix)
+  but the outpost knows where it is (see [This outpost](#this-outpost)),
+  the map goes to the outpost instead and says so.
 - **Cache badge** (top left): `TILES CACHED · <REGION>` when the map
   centre is inside a downloaded region, `NOT CACHED · OUTSIDE REGIONS` when
   it is not. Outside your regions the map is empty.
@@ -252,6 +255,29 @@ mission**. Done and cancelled missions are not shown.
 The pin button in the map controls (under the list button) shows and hides
 this layer; the choice is remembered in each browser. Mission waypoints are
 moved and edited on the Missions screen, not here.
+
+## This outpost
+
+When the outpost knows where it is, the map shows it as a square mark
+labelled OUTPOST. Today that position comes from the GPS of the radio of
+[Mesh](25-mesh.md) (a radio with a GPS, or one with a fixed position set
+in its own app). Tap the mark for which radio said so and when. A position
+more than two hours old is drawn faded, with a dashed outline: the outpost may
+have moved since. The last position stays on the map while the radio is
+unplugged.
+
+## Mesh nodes
+
+With [Mesh](25-mesh.md) installed and a radio connected, the map also
+shows every node the radio heard that shares its position: a round mark
+with the node's short name. The position is the node's last report, so a
+node not heard for two hours is drawn faded, with a dashed ring. Tap one
+for when it was last heard, its hops, signal and battery, and **Write a
+message**, which opens the direct conversation with it on the Mesh screen.
+
+The antenna button in the map controls shows and hides this layer; the
+choice is remembered in each browser. The layer updates by itself as
+nodes report new positions.
 
 ## Search
 
