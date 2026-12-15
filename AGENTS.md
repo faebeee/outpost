@@ -21,7 +21,7 @@ read the page for the area you touch before changing it.
 | The web app | `docs/06-development/04-web-app.md`, `DESIGN.md` |
 | Step by step: a feature, a module | `docs/06-development/06-adding-a-feature.md`, `07-adding-a-module.md` |
 | What each script does, prompts, hooks | `docs/06-development/08-scripts.md` |
-| Start and boot, SSH, USB drive, sessions, HTTPS, sync, Wi-Fi helper, backup, install package, updates, process mode, OS image, offline web app | `docs/06-development/11-subsystems.md` |
+| Start and boot, SSH, USB drive, sessions, HTTPS, sync, Wi-Fi helper, backup, install package, updates, process mode, Pis with the former OS image, offline web app | `docs/06-development/11-subsystems.md` |
 | Releases | `docs/06-development/10-releases.md` |
 | Work not built yet | `docs/06-development/plans/` |
 

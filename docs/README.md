@@ -30,7 +30,7 @@ Read it wherever is easiest:
 ## When Outpost does not start
 
 1. Run `./manage.sh status` in the project folder to see what runs (on
-   the Outpost OS image: `sudo outpost status`).
+   a Pi set up with the former Outpost OS image: `sudo outpost status`).
 2. Read [Troubleshooting](04-operations/05-troubleshooting.md).
 3. Follow the logs with `./manage.sh logs` (core) or
    `./manage.sh logs <module>`.
