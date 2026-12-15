@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.25.0 (2026-12-15)
+
 ### Added
 
 - Many more books to choose in Setup > Library: more medical books (MDWiki, Medicine LibreTexts, the Borden Institute's textbooks, Gutenberg's medicine books, WikiMed in German, French and Italian), gardening and food storage, repair and off-grid know-how (Appropedia, energypedia, home improvement, car and bicycle repair, iFixit in German, French and Italian), US Army field manuals, and three new topics: Radio / Electronics, Learning / Science (open textbooks, Wikibooks, Vikidia) and Literature (Wikisource, Project Gutenberg). General reference now offers the whole Wikipedia, its best articles, Wiktionary and Wikivoyage in English, German, French and Italian.
