@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.24.0 (2026-12-15)
+
 ### Removed
 
 - The Outpost OS image (the ready-made card for a Raspberry Pi) is no longer built or attached to releases. To set up a new Pi, write Raspberry Pi OS Lite (64-bit) with Raspberry Pi Imager (with SSH on), log in and run the one-line install: see Installation > Install > Prepare the Raspberry Pi. A Pi already set up with the image keeps working and updating with `sudo outpost update`. The System screen's setting for the note before the console login, which only did something on the image, is gone; the note stays on there.
