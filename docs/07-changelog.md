@@ -11,9 +11,19 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+
+- Many more books to choose in Setup > Library: more medical books (MDWiki, Medicine LibreTexts, the Borden Institute's textbooks, Gutenberg's medicine books, WikiMed in German, French and Italian), gardening and food storage, repair and off-grid know-how (Appropedia, energypedia, home improvement, car and bicycle repair, iFixit in German, French and Italian), US Army field manuals, and three new topics: Radio / Electronics, Learning / Science (open textbooks, Wikibooks, Vikidia) and Literature (Wikisource, Project Gutenberg). General reference now offers the whole Wikipedia, its best articles, Wiktionary and Wikivoyage in English, German, French and Italian.
+
 ### Changed
 
 - Outpost is now free software under the GNU General Public License, version 3 (`LICENSE`).
+
+## 0.24.0 (2026-12-15)
+
+### Removed
+
+- The Outpost OS image (the ready-made card for a Raspberry Pi) is no longer built or attached to releases. To set up a new Pi, write Raspberry Pi OS Lite (64-bit) with Raspberry Pi Imager (with SSH on), log in and run the one-line install: see Installation > Install > Prepare the Raspberry Pi. A Pi already set up with the image keeps working and updating with `sudo outpost update`. The System screen's setting for the note before the console login, which only did something on the image, is gone; the note stays on there.
 
 ## 0.23.0 (2026-12-13)
 

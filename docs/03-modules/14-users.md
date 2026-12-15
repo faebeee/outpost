@@ -17,8 +17,7 @@ As long as no account exists, Outpost shows `Welcome` and
 No code is needed, so an outpost is set up from a phone or laptop without
 a screen on the Pi. That also means **whoever opens Outpost first becomes
 its admin**: create the account right after the install, before others
-can reach the Pi (on the Outpost OS image's open hotspot, anyone nearby
-can). `./start.sh` reminds you while no account exists.
+can reach the Pi (on an open hotspot, anyone nearby can). `./start.sh` reminds you while no account exists.
 
 An outpost that was installed before accounts existed shows the same screen
 on the first visit after the update.

@@ -56,8 +56,8 @@ drive_status() {
 
 # install_drive FRESH - install.sh: the helper on a first run (and with
 # --advanced), queued without a question (root_task; the batch's one
-# confirmation covers it), never unattended (--yes; the OS image installs it
-# itself); updated when it is from another version. After the data folder
+# confirmation covers it), never unattended (--yes; with
+# OUTPOST_HOST_HELPERS=external whoever runs install.sh installs it); updated when it is from another version. After the data folder
 # is set: the helper watches CORE_DATA_DIR/storage/.
 install_drive() {
   local fresh="${1:-false}"
@@ -151,8 +151,9 @@ install_usable_drives() {
 }
 
 # install_choose_drive FRESH - ask, choose, mount; sets INSTALL_LARGE_DATA_DIR.
-# Not asked with --yes, --large-data-dir, on the OS image (its admins choose
-# in the web app) or when the data is on a drive already.
+# Not asked with --yes, --large-data-dir, with OUTPOST_HOST_HELPERS=external
+# (host/storage's run: its admins chose in the web app) or when the data is
+# on a drive already.
 install_choose_drive() {
   local fresh="${1:-false}" line dev uuid fs label size mp out chosen=""
   local -a drives=() items=()

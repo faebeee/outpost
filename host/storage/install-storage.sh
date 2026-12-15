@@ -12,7 +12,7 @@
 # and moves no data. Undo it with uninstall-storage.sh.
 #
 # Re-run it after moving CORE_DATA_DIR or updating Outpost
-# (./manage.sh storage setup; the OS image does it after every update).
+# (./manage.sh storage setup; devices of the former OS image after every update).
 #
 # Usage: sudo ./install-storage.sh [--data-dir DIR] [--user NAME]
 #

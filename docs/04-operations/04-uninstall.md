@@ -2,9 +2,8 @@
 
 `uninstall.sh` removes Outpost from the Pi. It always removes the
 containers and images. Your data is kept unless you confirm deleting it.
-On the [Outpost OS image](../02-installation/05-os-image.md) run
-`sudo outpost uninstall`; to start over completely, write the image to
-the card again.
+To start over completely, write Raspberry Pi OS to the card again and
+install Outpost anew.
 
 ```sh
 ./uninstall.sh            # asks before deleting anything

@@ -74,10 +74,9 @@ off).
 When the Pi has **no connection at all** a minute after a start (no
 cable, no Wi-Fi joined, no hotspot of its own), it opens the rescue
 hotspot on the first Wi-Fi interface that can run one, so you can always
-reach it. Its name and password are set when the helper is installed (the
-Outpost OS image: your `HOTSPOT_SSID` and `HOTSPOT_PASSWORD`, else
-`Outpost` and a made-up password, written to `outpost-setup.txt`); on the
-Pi they are in `/etc/outpost-wifi.env`. It runs until you give that
+reach it. Its name and password are set when the helper is installed
+(the old hotspot's, else `Outpost` and a made-up password); on the Pi
+they are in `/etc/outpost-wifi.env`. It runs until you give that
 interface a job, or until the next start. Change it with:
 
 ```bash
@@ -89,7 +88,7 @@ interface a job, or until the next start. Change it with:
 Outpost itself runs without root rights, so a small helper on the Pi
 changes the Wi-Fi (`host/wifi`, see
 [Network and hotspot](../02-installation/03-network-and-hotspot.md#wi-fi-and-hotspot)).
-`./install.sh` offers to install it; the Outpost OS image has it. Without
+`./install.sh` offers to install it. Without
 it the screen says `The Wi-Fi helper is not installed` and nothing can be
 changed. Install or update it on the Pi:
 

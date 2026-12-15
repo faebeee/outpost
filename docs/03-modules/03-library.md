@@ -31,8 +31,12 @@ Books are chosen by admins, in Setup > Library (admin bar; the old address
 (core refuses it). At the top, the **starter set** banner ticks WikiMed,
 Military medicine, NHS Medicines A-Z and CD3WD (first aid, medicines and
 water, about 2.4 GB) in one go (TICK ALL); it goes away once the Pi keeps
-all four. Below it, ALL lists the curated books by topic and ON THIS BOX
-only the books the Pi keeps or that you have just ticked. Each row has a
+all four. Below it, ALL lists the curated books by topic (medical and
+first aid; food, water and growing; shelter, repair and off-grid; general
+survival; radio and electronics; general reference; learning and science;
+literature) and ON THIS BOX only the books the Pi keeps or that you have
+just ticked. Wikipedia, WikiMed, iFixit, Wiktionary, Wikivoyage and Project
+Gutenberg are also offered in German, French and Italian. Each row has a
 short description, the language and an approximate size. The book that is
 downloading shows its progress in its row. A badge says where a book
 stands:

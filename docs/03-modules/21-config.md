@@ -91,5 +91,5 @@ log (Users).
 
 The switch needs a small helper on the Pi that runs as root. Until it is
 set up, the card says to run `./manage.sh ssh setup` on the Pi once; the
-installer offers it on a first install, and the Outpost OS image has it.
+installer offers it on a first install.
 Details and the commands for the Pi's terminal: [SSH](../02-installation/01-install.md#ssh).

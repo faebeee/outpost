@@ -70,7 +70,7 @@ for pair in "screen-blank:$SCREEN_BLANK" "disk-spindown:$DISK_SPINDOWN"; do
 done
 
 if [[ "$DISK_SPINDOWN" != 0 ]] && ! command -v hdparm >/dev/null 2>&1; then
-    if [[ "${OUTPOST_OFFLINE_INSTALL:-false}" != true ]] && command -v apt-get >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then
         echo "Installing hdparm (disk spin-down)"
         apt-get install -y hdparm
     else

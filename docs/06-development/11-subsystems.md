@@ -50,9 +50,7 @@ The Config screen and the terminal app's Admin > System switch SSH
 - `ssh/` is local to the device (not in backups).
 - `install.sh` queues the helper on a first run (`install_ssh` after the
   data folder, `lib/ssh.sh`, a `root_task`; `--ssh` also turns SSH on).
-  `./manage.sh ssh setup|on|off|status`. The OS image installs it in
-  `host_helpers` and turns SSH on at its first start (`enable_ssh`,
-  `SSH=on` in `outpost.conf` by default). `uninstall.sh` leaves SSH and
+  `./manage.sh ssh setup|on|off|status`. `uninstall.sh` leaves SSH and
   the helper alone.
 
 ## Storage on a USB drive
@@ -91,8 +89,8 @@ Storage (`StorageCard`), and Home's first step `storage`
   container mode `start.sh` still refuses to start without the folders.
 - `storage/` is local to the device (not in backups). `install.sh` queues
   the helper on a first run without a question (`install_drive`,
-  `lib/drive.sh`, a `root_task`), `./manage.sh storage setup|status`, the
-  OS image installs it in `host_helpers`; `uninstall.sh` leaves it alone
+  `lib/drive.sh`, a `root_task`), `./manage.sh storage setup|status`;
+  `uninstall.sh` leaves it alone
   (`host/storage/uninstall-storage.sh`).
 
 ## Accounts and sessions
@@ -128,7 +126,7 @@ User guide: [Users](../03-modules/14-users.md).
   secret in `ps`), on macOS through `podman machine ssh` so it is local.
 - **First run**: while no account exists, `POST /api/auth/setup` creates
   the admin, without a code (an outpost is set up without a screen, from a
-  phone on the OS image's hotspot), so whoever comes first is admin.
+  phone or laptop), so whoever comes first is admin.
   `start.sh` prints a reminder (`needs_admin`).
 - **Web**: `apps/web/src/app/auth.tsx`: `AuthGate` (wraps the frame in
   `routes/__root.tsx`, shows the first-run setup or the login), `useMe()`
@@ -251,8 +249,6 @@ are an admin's, like the whole module (`"admin": true`).
 - The text reports for `./manage.sh network` (`GET /api/network/cli/*`)
   check `SessionUser.local` and refuse every browser session; they are not
   in the OpenAPI document.
-- The image's hotspot has a password from the start (`HOTSPOT_PASSWORD` in
-  `outpost.conf`, else a made-up one in `outpost-setup.txt`).
 
 ## Backup and restore
 
@@ -356,21 +352,15 @@ known).
   branch on `is_process_mode`. Switching to it stops (never removes) this
   checkout's core container; switching back stops the process.
 
-## Outpost OS image
+## Pis set up with the former Outpost OS image
 
-`sudo image/build-image.sh` builds a Raspberry Pi OS Lite image with
-Outpost on it: process mode, built, every module's tools, the map fonts,
-the `APT_PACKAGES` of `image/image.lock`. Details in `image/README.md`.
-`image/build-local.sh` builds it from the checkout as it is (uncommitted
-changes as a snapshot commit; macOS: in the rootful Podman machine), to
-test a change without CI.
-
-Its first start (`image/files/outpost-firstboot`, root) runs
-`./install.sh --yes --processes` as the account `outpost` **without
-internet**, then the host helpers as root (`outpost-firstboot
---host-helpers`, also after `outpost install|update`).
-`verify-offline.sh` proves in every build, with the network cut off, that
-nothing the install fetches is missing.
+The ready-made card image is no longer built; new Pis start from
+Raspberry Pi OS Lite and the one-line install. Pis flashed with it keep
+updating from this repository: `sudo outpost install|update` runs
+`./install.sh` with `OUTPOST_HOST_HELPERS=external`, then their
+`outpost-firstboot --host-helpers` (installed in `/usr/local`) installs
+the host helpers as root. Don't break `lib/update.sh`'s tag fix, the
+`image` flag of the update run, or the scripts in `host/` they call.
 
 ## The web app offline
 

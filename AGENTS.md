@@ -21,7 +21,7 @@ read the page for the area you touch before changing it.
 | The web app | `docs/06-development/04-web-app.md`, `DESIGN.md` |
 | Step by step: a feature, a module | `docs/06-development/06-adding-a-feature.md`, `07-adding-a-module.md` |
 | What each script does, prompts, hooks | `docs/06-development/08-scripts.md` |
-| Start and boot, SSH, USB drive, sessions, HTTPS, sync, Wi-Fi helper, backup, install package, updates, process mode, OS image, offline web app | `docs/06-development/11-subsystems.md` |
+| Start and boot, SSH, USB drive, sessions, HTTPS, sync, Wi-Fi helper, backup, install package, updates, process mode, Pis with the former OS image, offline web app | `docs/06-development/11-subsystems.md` |
 | Releases | `docs/06-development/10-releases.md` |
 | Work not built yet | `docs/06-development/plans/` |
 
@@ -47,12 +47,11 @@ packages/api-client/             # @outpost/api-client: generated from core's Op
 packages/maps-shared/            # map types and limits for the web app
 host/<helper>/                   # root helpers without a container: wifi, hotspot-name,
                                  #   usb-storage, power-save, ssh, storage
-image/                           # the Outpost OS image (Raspberry Pi OS + Outpost, offline first start)
 docs/                            # the documentation (Markdown chapters), shown by Info
 assets/                          # logo sources; render.sh makes the copies
 scripts/                         # release notes, the ready-made runtime build
 data/                            # gitignored default home of every *_DIR
-.github/                         # workflows (images, ci, os-image), dependabot, release-signers
+.github/                         # workflows (images, ci), dependabot, release-signers
 ```
 
 ## Monorepo
@@ -378,24 +377,18 @@ grep -q ... <<< "$x"`); the same for `awk '... exit'` and `head` on a long
 stream. CI runs `bash -n` and `shellcheck -x -S warning` on every script:
 keep both clean.
 
-### Outpost OS image (`image/`)
+### Root's helpers run by someone else
 
-Its first start runs `./install.sh --yes --processes` **without
-internet** (details: "Outpost OS image" in `11-subsystems.md`).
-
-- **Nothing the install fetches may be missing from the image.** Every
-  download path in `lib/runtime.sh` checks `runtime_offline` (refused
-  under `OUTPOST_OFFLINE_INSTALL=true`); a new download in an install or
-  start step gets the same check, and its file goes onto the image
-  (`prepare-outpost.sh`, `image.lock`). A new apt package an installer or
-  host helper needs goes into `APT_PACKAGES`. `verify-offline.sh` proves
-  it in every build.
-- **Nothing per device on the image**: no `.env`, no data folder.
-- A host helper the install would offer with sudo checks
-  `OUTPOST_HOST_HELPERS=external`: the image installs it as root
-  afterwards (`outpost-firstboot --host-helpers`).
-- Inputs pinned like the rest; the scripts in `image/files/` have no
-  `.sh` and are listed in `ci.yml`.
+`OUTPOST_HOST_HELPERS=external` tells `install.sh` that whoever runs it
+installs the host helpers as root afterwards, so a step that would offer
+one with sudo skips it (`network_helpers_external`, `install_drive`,
+`install_ssh`, `install_choose_drive`). Root's `host/storage` helper runs
+`install.sh` that way, and so do Pis set up with the former Outpost OS image
+(their `outpost-firstboot --host-helpers`, installed in `/usr/local`, runs
+after `sudo outpost install|update`; the image is no longer built, but those
+devices keep updating from this repository: don't break `lib/update.sh`'s
+tag fix, the `image` flag of the update run, or the scripts in `host/` they
+call).
 
 ### Install package and backups
 

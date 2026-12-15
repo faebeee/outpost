@@ -20,7 +20,7 @@ browser ──> core authMiddleware (platform/auth) ── every /api/ and /svc/
   says `setup: true` and the web app asks for the admin account
   (`POST /api/auth/setup`, refused once any account exists; `UsersStore.create`
   checks again after hashing, so only one request wins). No code: an
-  outpost is set up without a screen (the OS image's hotspot), so whoever
+  outpost is set up without a screen (from a phone or laptop), so whoever
   opens it first becomes the admin; `start.sh` reminds you while none
   exists. Core deletes a `setup.code` left by an older version.
 - **Sessions**: `outpost_session`, an httpOnly, SameSite=Strict cookie with

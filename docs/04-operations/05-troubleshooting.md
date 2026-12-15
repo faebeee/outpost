@@ -140,13 +140,13 @@ connect a cable or a second Wi-Fi interface first. What the helper did:
 
 **Cause:** no interface joins a Wi-Fi in range and none runs a hotspot.
 **Fix:** restart the Pi and wait a minute: without any connection it opens
-the rescue hotspot (its name and password: `outpost-setup.txt` on an
-Outpost OS image, `/etc/outpost-wifi.env` on the Pi). Join it, open
+the rescue hotspot (its name and password: `/etc/outpost-wifi.env` on the Pi, or
+`outpost-setup.txt` on a card written with the former Outpost OS image). Join it, open
 Outpost and set the Wi-Fi on the Network screen. Or connect a cable.
 
 ## An update says "Could not reach the git remote"
 
-On a Pi set up from an Outpost OS image up to 0.18.1, `sudo outpost update`
+On a Pi set up from the former Outpost OS image up to 0.18.1, `sudo outpost update`
 (and the update from the web app) can stop with *Could not reach the git
 remote (no internet?)* although the Pi is online. The image carries its
 own version's release tag without its signature, and the fetch refuses to
@@ -158,7 +158,7 @@ sudo outpost update
 ```
 
 Newer versions do this by themselves (and say what git answered when a
-fetch really fails), and newer images carry the signed tag.
+fetch really fails).
 
 ## The installer builds the images instead of downloading them
 

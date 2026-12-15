@@ -31,7 +31,5 @@ dist-test/
 /images/
 /offline/
 
-# the Outpost OS image build (image/build-image.sh)
-/image/.cache/
-/image/.work/
-/image/out/
+# leftovers of the former Outpost OS image build (removed; multi-GB)
+/image/

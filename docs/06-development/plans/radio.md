@@ -61,8 +61,7 @@ the spike (R0) shows the own receiver can't do a must-have.
 Either way:
 
 - **Host setup** by a root helper, `host/radio/` with its installer and
-  uninstaller (queued with `root_task` by `radio_configure`, installed by
-  `host_helpers` on the OS image): `/etc/modprobe.d/outpost-radio.conf`
+  uninstaller (queued with `root_task` by `radio_configure`): `/etc/modprobe.d/outpost-radio.conf`
   blacklisting `dvb_usb_rtl28xxu` (else the kernel's DVB-T driver takes
   the dongle) and a udev rule giving the Outpost account access to the
   dongle's USB IDs.
@@ -107,8 +106,7 @@ heard in the browser on a phone.
   (`radio_configure`: find the dongle, queue `host/radio`), the domain
   with the supervised receiver, `/svc/radio/stream`, its folders and tools
   (steps 1 to 5 and 8 of "Adding a module").
-- [ ] `host/radio/install-radio.sh` and `uninstall-radio.sh`, in
-  `host_helpers` of the OS image.
+- [ ] `host/radio/install-radio.sh` and `uninstall-radio.sh`.
 - [ ] The screen: what's playing, the presets, play and stop, the shared
   tuning ("everyone hears this station"), translated in the four
   languages.

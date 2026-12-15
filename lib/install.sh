@@ -225,7 +225,8 @@ install_host_check() {
 # another computer, switched by admins in the web app and the TUI through a
 # root helper (host/ssh). --ssh switches it on without asking; otherwise
 # asked on a first run (FRESH=true) and with --advanced, never unattended
-# (--yes; the OS image installs the helper itself). What needs root is
+# (--yes; with OUTPOST_HOST_HELPERS=external whoever runs install.sh
+# installs the helper). What needs root is
 # queued (root_task), done at the end of step 4.
 install_ssh() {
   local fresh="${1:-false}"

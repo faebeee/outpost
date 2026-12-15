@@ -8,14 +8,36 @@
 - Optional: an SSD for maps, books and shared files.
 
 Everything else (git, Podman, a compose backend) the installer offers to
-install for you. No internet at the Pi? Use the
-[Outpost OS image](05-os-image.md) instead. Outpost can also run without Podman, see
-[Without containers](#without-containers).
+install for you. No internet at the device? Copy Outpost from one that
+runs, with an [install package](#from-an-install-package). Outpost can
+also run without Podman, see [Without containers](#without-containers).
 
 Run everything as your normal user, not as root. Outpost uses rootless
 Podman and needs `sudo` only for what has to run as root (installing
 packages, mounting a drive, the small host helpers, lingering). It asks for
 your sudo password at most once per run.
+
+## Prepare the Raspberry Pi
+
+Outpost installs on Raspberry Pi OS, set up the usual way:
+
+1. Install **Raspberry Pi Imager** on a computer
+   ([raspberrypi.com/software](https://www.raspberrypi.com/software/)).
+2. Choose your Pi model, then **Raspberry Pi OS Lite (64-bit)** (under
+   *Raspberry Pi OS (other)*; the desktop version works too, it just uses
+   more memory), and the microSD card or SSD to write to.
+3. In the settings Imager offers before writing (*Edit settings*):
+   - a **host name** (e.g. `outpost`: the Pi is then `outpost.local`),
+   - a **user name and password** (the account Outpost runs as),
+   - your **Wi-Fi** and its country, unless the Pi uses a network cable,
+   - under *Services*, **Enable SSH** (with a password or your key).
+4. Write the card, put it into the Pi and start it. After a minute or two
+   it is on your network.
+5. Log in from your computer: `ssh <user>@outpost.local` (or the Pi's IP
+   address, which your router shows).
+
+Then run the one command below on the Pi. The Pi needs internet while
+Outpost installs; afterwards it doesn't.
 
 ## One command
 
@@ -300,9 +322,8 @@ cleanly when it shuts down. `./manage.sh autostart off` turns that off.
 
 After logging in, the home page lists every installed module. Next steps:
 
-- **Maps**: download a region. See [Maps](../03-modules/02-maps.md).
-- **Library**: choose books, start with the emergency set. See
-  [Library](../03-modules/03-library.md).
+- **Setup** (admin bar): download map regions, books and translation
+  languages. See [Setup](../03-modules/24-setup.md).
 
 ## Re-running install.sh
 

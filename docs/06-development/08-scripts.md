@@ -54,7 +54,7 @@ is in `main()`, so a cut-off download runs nothing.
    before any question, what would fail later (`install_preflight`:
    64-bit, about 2 GB free, `ghcr.io` reachable).
 2. **Storage**: on a first run (or `--advanced`; never with `--yes`,
-   `--large-data-dir`, on the OS image or with the data on a drive
+   `--large-data-dir`, `OUTPOST_HOST_HELPERS=external` or with the data on a drive
    already), and only while a usable USB drive is plugged in: whether
    maps, books and files go on it. The drive chosen
    (`install_choose_drive`, `drive_list` in `lib/drive.sh`: USB only,
