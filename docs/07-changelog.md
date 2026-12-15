@@ -11,7 +11,9 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Removed
+
+- The Outpost OS image (the ready-made card for a Raspberry Pi) is no longer built or attached to releases. To set up a new Pi, write Raspberry Pi OS Lite (64-bit) with Raspberry Pi Imager (with SSH on), log in and run the one-line install: see Installation > Install > Prepare the Raspberry Pi. A Pi already set up with the image keeps working and updating with `sudo outpost update`. The System screen's setting for the note before the console login, which only did something on the image, is gone; the note stays on there.
 
 ## 0.23.0 (2026-12-13)
 
@@ -41,9 +43,6 @@ Nothing yet.
 
 ### Added
 - **Sync shares Translate's languages**: turn on Translate in a paired device's sharing settings (all languages or the ones you choose), or export it in a bundle, and the other outpost gets them without internet. Each file is checked against its checksum like a download from Mozilla; newer models replace older ones, older ones are never taken. The receiving device shows them on its Translate screen as a download while they arrive. Both devices need this version.
-
-### Removed
-- The Outpost OS image (the ready-made card for a Raspberry Pi) is no longer built or attached to releases. To set up a new Pi, write Raspberry Pi OS Lite (64-bit) with Raspberry Pi Imager (with SSH on), log in and run the one-line install: see Installation > Install > Prepare the Raspberry Pi. A Pi already set up with the image keeps working and updating with `sudo outpost update`. The System screen's setting for the note before the console login, which only did something on the image, is gone; the note stays on there.
 
 ## 0.21.1 (2026-12-11)
 
