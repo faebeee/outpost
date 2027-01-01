@@ -31,7 +31,7 @@ RUN npx turbo run build --filter=@outpost/core
 # Raspberry Pi firmware CLI (voltages, PMIC rails, throttle flags). It is not
 # in Debian, so build it from raspberrypi/utils; it is a single C file that
 # talks to /dev/vcio_gencmd, which compose.yml maps into the container.
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS vcgencmd
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS vcgencmd
 # a fixed commit of raspberrypi/utils (master moves; bump it on purpose)
 ARG RPI_UTILS_REF=cf42db188fda72ecf2bd46b9acd5c114b6cc6fb9
 RUN apt-get update \
@@ -47,7 +47,7 @@ RUN git init -q /src \
 # downloads), kiwix-serve and kiwix-manage (Library; static builds). Their
 # versions and checksums are in tools.lock (read here, never sourced), the
 # same list process mode downloads them from (lib/runtime.sh).
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS tools
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS tools
 ARG TARGETARCH
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
